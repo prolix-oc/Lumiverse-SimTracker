@@ -2536,7 +2536,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
     if (activeRingDrag && activeRingDrag.ring === ring) {
       if (activeRingDrag.lastDay !== day) {
         activeRingDrag.lastDay = day;
-        playOrganSound("dial-tick", ring, { gain: 0.28, rate: 0.92 + (day / 28) * 0.22 });
+        playOrganSound("dial-tick", ring, { gain: 0.28, rate: 0.86 + (day / 28) * 0.14 });
       }
       ring.style.setProperty("--cycle-accent", info.accentVar);
       if (activeRingDrag.strongEl) activeRingDrag.strongEl.textContent = String(day);
@@ -2654,7 +2654,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
         lastDay: 1,
       };
       ring.classList.add("is-grabbed");
-      playOrganSound("dial-tick", ring, { gain: 0.34, rate: 0.88 });
+      playOrganSound("dial-tick", ring, { gain: 0.30, rate: 0.86 });
       updateRingScrubAt(ring, pointer.clientX, pointer.clientY, true);
       try { ring.setPointerCapture(pointer.pointerId); } catch { /* ignore */ }
       return;
@@ -2740,7 +2740,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       const zone = ring.closest(".pt-bio-zone");
       triggerZoneTransientClass(zone, "pt-fx-ring-snap", 620);
       const info = describeCycleDay(lastDay);
-      playOrganSound("dial-tick", ring, { gain: 0.36, rate: 1.18 });
+      playOrganSound("dial-tick", ring, { gain: 0.32, rate: 0.94 });
       showZoneHud(zone, `Dial · Day ${lastDay} (${info.phase})`, 950);
       return;
     }
@@ -2857,7 +2857,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       if (panelSfx) panelSfx.checked = nextEnabled;
       if (nextEnabled) {
         unlockOrganAudio();
-        playOrganSound("viscous-drip", sfxBtn, { gain: 0.48, rate: 1.08 });
+        playOrganSound("dial-tick", sfxBtn, { gain: 0.34, rate: 0.92 });
       }
       return;
     }

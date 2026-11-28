@@ -51,17 +51,17 @@ const HTML_AUDIO_POOL_SIZE = 10;
 const SFX_STORAGE_KEY = "sst_pt_sfx_enabled";
 
 const MIN_INTERVAL_MS: Record<OrganSoundKind, number> = {
-  "slap-heavy": 48,
-  "slap-firm": 44,
-  "grab-squish": 55,
-  "schlick-in": 55,
-  "schlick-out": 55,
-  "squelch-tight": 58,
-  "fluid-slosh": 90,
-  "viscous-drip": 75,
-  "semen-spurt": 48,
-  "milk-spray": 52,
-  "dial-tick": 22,
+  "slap-heavy": 46,
+  "slap-firm": 42,
+  "grab-squish": 52,
+  "schlick-in": 44,
+  "schlick-out": 44,
+  "squelch-tight": 54,
+  "fluid-slosh": 72,
+  "viscous-drip": 58,
+  "semen-spurt": 46,
+  "milk-spray": 48,
+  "dial-tick": 20,
 };
 
 interface DecodedSampleAsset {
@@ -435,13 +435,14 @@ export function unlockOrganAudio(): void {
 
 function playViaWebAudio(
   ctx: AudioContext,
+  kind: OrganSoundKind,
   asset: DecodedSampleAsset,
   gain: number,
   rate: number,
   pan: number,
   brightness: number,
 ): boolean {
-  if (!webAudioMaster || activeWebVoices >= 14) return false;
+  if (!webAudioMaster || activeWebVoices >= 16) return false;
   try {
     const buffer = ensureAssetAudioBuffer(ctx, asset);
     const src = ctx.createBufferSource();
@@ -453,13 +454,38 @@ function playViaWebAudio(
 
     let tail: AudioNode = src;
 
-    if (Math.abs(brightness - 1) > 0.05 && typeof ctx.createBiquadFilter === "function") {
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = Math.max(580, Math.min(10500, 4600 * brightness));
-      filter.Q.value = 0.65;
-      tail.connect(filter);
-      tail = filter;
+    if (typeof ctx.createBiquadFilter === "function") {
+      if (kind === "dial-tick") {
+        // Velvet damped mechanical detent: warm low-mid cushion + smooth high roll-off (zero shrillness)
+        const bodyShelf = ctx.createBiquadFilter();
+        bodyShelf.type = "lowshelf";
+        bodyShelf.frequency.value = 320;
+        bodyShelf.gain.value = 2.6;
+        tail.connect(bodyShelf);
+        tail = bodyShelf;
+
+        const softLp = ctx.createBiquadFilter();
+        softLp.type = "lowpass";
+        softLp.frequency.value = Math.max(950, Math.min(1650, 1380 * brightness));
+        softLp.Q.value = 0.52;
+        tail.connect(softLp);
+        tail = softLp;
+      } else if (brightness < 0.96) {
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = Math.max(1200, Math.min(10500, 7800 * brightness));
+        filter.Q.value = 0.62;
+        tail.connect(filter);
+        tail = filter;
+      } else if (brightness > 1.04) {
+        // Splashy wet sheen boost for high-wetness strokes, letdowns, and liquid releases
+        const wetShelf = ctx.createBiquadFilter();
+        wetShelf.type = "highshelf";
+        wetShelf.frequency.value = 2200;
+        wetShelf.gain.value = Math.min(4.8, (brightness - 1.0) * 11.0);
+        tail.connect(wetShelf);
+        tail = wetShelf;
+      }
     }
 
     if (Math.abs(pan) > 0.02 && typeof ctx.createStereoPanner === "function") {
@@ -570,18 +596,22 @@ export function playOrganSound(
   roundRobinCursor.set(kind, cursor + 1);
 
   const root = contextNode?.closest?.(".pulse-tabbed-root");
-  const xrayBoost = root?.querySelector<HTMLInputElement>(".pt-xray-toggle")?.checked ? 1.16 : 1.0;
+  const isDialTick = kind === "dial-tick";
+  const xrayBoost = !isDialTick && root?.querySelector<HTMLInputElement>(".pt-xray-toggle")?.checked ? 1.16 : 1.0;
 
   const gain = Math.max(0.02, Math.min(1.2, options.gain ?? 0.72));
-  const rateJitter = 0.95 + Math.random() * 0.1;
-  const rate = Math.max(0.58, Math.min(1.52, (options.rate ?? 1.0) * rateJitter));
+  const rateJitter = isDialTick ? 0.985 + Math.random() * 0.03 : 0.95 + Math.random() * 0.1;
+  const rawRate = (options.rate ?? 1.0) * rateJitter;
+  const rate = isDialTick
+    ? Math.max(0.76, Math.min(1.04, rawRate))
+    : Math.max(0.58, Math.min(1.52, rawRate));
   const pan = Math.max(-1, Math.min(1, options.pan ?? 0));
-  const brightness = Math.max(0.42, Math.min(1.45, (options.brightness ?? 1.0) * xrayBoost));
+  const brightness = Math.max(0.42, Math.min(1.48, (options.brightness ?? 1.0) * xrayBoost));
 
   if (!options.forceHtmlAudio) {
     const ctx = ensureWebAudioGraph();
     if (ctx && ctx.state === "running") {
-      if (playViaWebAudio(ctx, variation, gain, rate, pan, brightness)) {
+      if (playViaWebAudio(ctx, kind, variation, gain, rate, pan, brightness)) {
         return true;
       }
     } else if (ctx && ctx.state === "suspended") {
@@ -711,13 +741,13 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
     case "penis":
       return {
         primaryLoop: "loop-schlick",
-        secondaryLoop: "loop-flesh",
-        baseRate: 0.70,
-        rateRange: 0.58,
+        secondaryLoop: "loop-slosh",
+        baseRate: 0.74,
+        rateRange: 0.56,
         tensionPitchGain: 0.22,
-        minCutoffHz: 480,
-        maxCutoffHz: 6400,
-        gainScale: 0.90,
+        minCutoffHz: 1550,
+        maxCutoffHz: 8800,
+        gainScale: 1.06,
         pan,
       };
 
@@ -835,18 +865,22 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
   let primaryMix = 1.0;
   let secondaryMix = 0.0;
   if (profile.secondaryLoop) {
-    if (profile.primaryLoop === "loop-schlick" || profile.primaryLoop === "loop-squelch") {
+    if (s.kind === "penis") {
+      // Drenched wet shaft glide from the very first stroke, layering splashy liquid wash as speed & arousal build
+      primaryMix = Math.min(1.05, 0.88 + brightnessNorm * 0.17);
+      secondaryMix = Math.min(0.68, 0.24 + s.arousalWetness * 0.30 + brightnessNorm * 0.22);
+    } else if (profile.primaryLoop === "loop-schlick" || profile.primaryLoop === "loop-squelch") {
       // Gentle start blends warm soft-flesh cushion; higher intensity / wetness shifts 100% into wet mucosal schlick
-      const wetBlend = Math.max(0.25, Math.min(1, 0.35 + brightnessNorm * 0.65 + (wetTotal - 1) * 0.9));
+      const wetBlend = Math.max(0.42, Math.min(1, 0.50 + brightnessNorm * 0.55 + (wetTotal - 1) * 0.9));
       primaryMix = wetBlend;
-      secondaryMix = (1 - wetBlend) * 0.85;
+      secondaryMix = (1 - wetBlend) * 0.75;
     } else if (s.kind === "breast-l" || s.kind === "breast-r" || s.kind === "scrotum") {
       // Soft flesh stretch at baseline; internal milk/semen slosh rises with velocity, lactation, and milking charge
       const isLactating =
         s.zone?.classList.contains("is-lactating")
         || s.el.classList.contains("is-leaking-milk")
         || s.zone?.classList.contains("is-loaded");
-      secondaryMix = Math.min(0.95, (isLactating ? 0.42 : 0.12) + s.arousalWetness * 0.55 + brightnessNorm * 0.32);
+      secondaryMix = Math.min(0.95, (isLactating ? 0.46 : 0.14) + s.arousalWetness * 0.55 + brightnessNorm * 0.34);
       primaryMix = 0.85;
     } else {
       primaryMix = 0.9;
@@ -869,8 +903,9 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
     if (s.secondaryGain) s.secondaryGain.gain.setTargetAtTime(secondaryMix, tNow, 0.025);
     if (s.lowpass) s.lowpass.frequency.setTargetAtTime(cutoffHz, tNow, 0.022);
     if (s.wetFormant) {
-      s.wetFormant.frequency.setTargetAtTime(980 + brightnessNorm * 1350, tNow, 0.025);
-      s.wetFormant.gain.setTargetAtTime(-1.5 + brightnessNorm * 5.2, tNow, 0.025);
+      const isWetPenis = s.kind === "penis";
+      s.wetFormant.frequency.setTargetAtTime((isWetPenis ? 1320 : 980) + brightnessNorm * 1380, tNow, 0.025);
+      s.wetFormant.gain.setTargetAtTime((isWetPenis ? 2.4 : -0.6) + brightnessNorm * (isWetPenis ? 4.2 : 5.0), tNow, 0.025);
     }
   } else if (s.htmlLoopEl) {
     s.htmlLoopEl.volume = Math.max(0, Math.min(1, totalGain * 0.9));
@@ -1145,27 +1180,31 @@ export function playOrganTouchFoley(el: Element, kind: string, zone: Element | n
   const wet = zoneWetnessBoost(zone);
 
   if (kind === "vagina" || kind === "vag-shaft") {
-    playOrganSound("schlick-in", el, { gain: 0.26 * wet, rate: 1.0, pan, brightness: 0.85 });
+    playOrganSound("schlick-in", el, { gain: 0.30 * wet, rate: 1.0, pan, brightness: 1.08 });
+    return;
+  }
+  if (kind === "penis") {
+    playOrganSound("schlick-in", el, { gain: 0.34 * wet, rate: 1.04, pan, brightness: 1.15 });
     return;
   }
   if (kind === "anal" || kind === "anal-shaft" || kind === "prostate") {
-    playOrganSound("squelch-tight", el, { gain: 0.26, rate: kind === "prostate" ? 1.06 : 0.95, pan, brightness: 0.82 });
+    playOrganSound("squelch-tight", el, { gain: 0.28, rate: kind === "prostate" ? 1.06 : 0.95, pan, brightness: 0.96 });
     return;
   }
   if (kind === "breast-l" || kind === "breast-r") {
     const rate = estimateBreastMassPitch(el);
-    playOrganSound("grab-squish", el, { gain: 0.28, rate, pan, brightness: 0.88 });
+    playOrganSound("grab-squish", el, { gain: 0.28, rate, pan, brightness: 0.96 });
     return;
   }
   if (kind === "bladder" || kind === "womb") {
-    playOrganSound("grab-squish", el, { gain: 0.26, rate: 0.88, pan, brightness: 0.82 });
+    playOrganSound("grab-squish", el, { gain: 0.26, rate: 0.88, pan, brightness: 0.94 });
     return;
   }
   if (kind === "scrotum") {
-    playOrganSound("grab-squish", el, { gain: 0.28, rate: 0.86, pan, brightness: 0.85 });
+    playOrganSound("grab-squish", el, { gain: 0.28, rate: 0.86, pan, brightness: 0.95 });
     return;
   }
-  playOrganSound("grab-squish", el, { gain: 0.24 * wet, rate: 1.02, pan, brightness: 0.88 });
+  playOrganSound("grab-squish", el, { gain: 0.24 * wet, rate: 1.02, pan, brightness: 0.96 });
 }
 
 export function playOrganReleaseSlapFoley(
@@ -1190,7 +1229,7 @@ export function playOrganReleaseSlapFoley(
   // If user barely nudged an organ and gently let go (`power < 0.30`), play a soft plush settle instead of a hard slap!
   if (wasMoved && power < 0.32) {
     const gentleKind: OrganSoundKind =
-      kind === "vagina" || kind === "vag-shaft"
+      kind === "vagina" || kind === "vag-shaft" || kind === "penis"
         ? "schlick-out"
         : kind === "anal" || kind === "anal-shaft" || kind === "prostate"
           ? "squelch-tight"
@@ -1198,10 +1237,10 @@ export function playOrganReleaseSlapFoley(
             ? "fluid-slosh"
             : "grab-squish";
     playOrganSound(gentleKind, el, {
-      gain: 0.20 + power * 0.45,
-      rate: 0.92,
+      gain: 0.24 + power * 0.50,
+      rate: kind === "penis" ? 1.02 : 0.95,
       pan,
-      brightness: 0.78,
+      brightness: kind === "penis" || kind === "vagina" || kind === "vag-shaft" ? 1.12 : 0.95,
     });
     return;
   }
@@ -1210,17 +1249,33 @@ export function playOrganReleaseSlapFoley(
     case "breast-l":
     case "breast-r": {
       const massRate = estimateBreastMassPitch(el);
+      const isWetBreast =
+        Boolean(zone?.classList.contains("is-lactating"))
+        || el.classList.contains("is-leaking-milk")
+        || el.classList.contains("is-expressing-milk");
       playOrganSound("slap-heavy", el, {
-        gain: (0.34 + power * 0.60) * wet,
-        rate: massRate * (0.94 + power * 0.08),
+        gain: (0.36 + power * 0.58) * wet,
+        rate: massRate * (0.95 + power * 0.08),
         pan,
-        brightness: 0.82 + power * 0.34,
+        brightness: 1.04 + power * 0.22,
       });
-      if (zone?.classList.contains("is-lactating") || el.classList.contains("is-leaking-milk")) {
-        playOrganSound("fluid-slosh", el, { gain: 0.20 + power * 0.26, rate: massRate * 1.04, pan, delayMs: 44 });
+      if (isWetBreast || power > 0.56) {
+        playOrganSound("fluid-slosh", el, {
+          gain: 0.28 + power * 0.34,
+          rate: massRate * 1.04,
+          pan,
+          brightness: 1.12,
+          delayMs: 24,
+        });
       }
-      if (el.classList.contains("is-leaking-milk") && power > 0.54) {
-        playOrganSound("viscous-drip", el, { gain: 0.36, rate: 1.02, pan, delayMs: 82 });
+      if (isWetBreast && power > 0.44) {
+        playOrganSound("viscous-drip", el, {
+          gain: 0.38 + power * 0.26,
+          rate: 1.02,
+          pan,
+          brightness: 1.16,
+          delayMs: 56,
+        });
       }
       break;
     }
@@ -1228,12 +1283,12 @@ export function playOrganReleaseSlapFoley(
     case "scrotum": {
       playOrganSound("slap-heavy", el, {
         gain: 0.36 + power * 0.58,
-        rate: 0.88 + power * 0.08,
+        rate: 0.90 + power * 0.08,
         pan,
-        brightness: 0.84 + power * 0.28,
+        brightness: 1.02 + power * 0.20,
       });
-      if (zone?.classList.contains("is-loaded") || power > 0.58) {
-        playOrganSound("fluid-slosh", el, { gain: 0.22 + power * 0.24, rate: 0.94, delayMs: 42 });
+      if (zone?.classList.contains("is-loaded") || power > 0.52) {
+        playOrganSound("fluid-slosh", el, { gain: 0.28 + power * 0.28, rate: 0.96, brightness: 1.08, delayMs: 28 });
       }
       break;
     }
@@ -1244,20 +1299,32 @@ export function playOrganReleaseSlapFoley(
         gain: 0.34 + power * 0.52,
         rate: 1.02 + power * 0.08,
         pan,
-        brightness: 0.86 + power * 0.24,
+        brightness: 1.04 + power * 0.18,
       });
       break;
     }
 
     case "penis": {
       playOrganSound("slap-firm", el, {
-        gain: (0.36 + power * 0.58) * wet,
-        rate: 0.94 + power * 0.1,
+        gain: (0.36 + power * 0.56) * wet,
+        rate: 0.96 + power * 0.10,
         pan,
-        brightness: 0.88 + power * 0.28,
+        brightness: 1.08 + power * 0.24,
       });
-      if (zone?.classList.contains("is-leaking-semen")) {
-        playOrganSound("schlick-out", el, { gain: 0.28 + power * 0.26, rate: 1.04, delayMs: 28 });
+      playOrganSound("schlick-out", el, {
+        gain: (0.38 + power * 0.44) * wet,
+        rate: 1.02 + power * 0.08,
+        pan,
+        brightness: 1.16,
+        delayMs: 18,
+      });
+      if (zone?.classList.contains("is-leaking-semen") || power > 0.68) {
+        playOrganSound("viscous-drip", el, {
+          gain: 0.36 + power * 0.24,
+          rate: 1.04,
+          brightness: 1.16,
+          delayMs: 52,
+        });
       }
       break;
     }
@@ -1265,17 +1332,27 @@ export function playOrganReleaseSlapFoley(
     case "vagina":
     case "vag-shaft": {
       playOrganSound("schlick-out", el, {
-        gain: Math.min(1.08, (0.40 + power * 0.52) * wet),
-        rate: 0.94 + power * 0.14,
+        gain: Math.min(1.12, (0.44 + power * 0.54) * wet),
+        rate: 0.96 + power * 0.14,
         pan,
-        brightness: 0.88 + power * 0.28,
+        brightness: 1.10 + power * 0.22,
       });
-      if (power >= 0.56) {
+      if (power >= 0.48) {
         playOrganSound("slap-heavy", el, {
-          gain: (power - 0.34) * 0.82 * wet,
-          rate: 0.95,
+          gain: (power - 0.28) * 0.82 * wet,
+          rate: 0.96,
           pan,
+          brightness: 1.08,
           delayMs: 12,
+        });
+      }
+      if (power >= 0.56) {
+        playOrganSound("viscous-drip", el, {
+          gain: 0.34 * wet,
+          rate: 1.02,
+          pan,
+          brightness: 1.14,
+          delayMs: 48,
         });
       }
       break;
@@ -1285,16 +1362,17 @@ export function playOrganReleaseSlapFoley(
     case "anal-shaft":
     case "prostate": {
       playOrganSound("squelch-tight", el, {
-        gain: 0.42 + power * 0.50,
-        rate: kind === "prostate" ? 1.06 : 0.92 + power * 0.1,
+        gain: 0.44 + power * 0.50,
+        rate: kind === "prostate" ? 1.06 : 0.94 + power * 0.10,
         pan,
-        brightness: 0.85 + power * 0.25,
+        brightness: 1.04 + power * 0.20,
       });
-      if (power >= 0.6) {
+      if (power >= 0.56) {
         playOrganSound("slap-heavy", el, {
-          gain: (power - 0.36) * 0.76,
-          rate: 0.9,
+          gain: (power - 0.32) * 0.78,
+          rate: 0.92,
           pan,
+          brightness: 1.06,
           delayMs: 14,
         });
       }
@@ -1303,16 +1381,19 @@ export function playOrganReleaseSlapFoley(
 
     case "womb": {
       playOrganSound("slap-heavy", el, {
-        gain: 0.32 + power * 0.48,
-        rate: 0.85,
-        brightness: 0.8,
+        gain: 0.34 + power * 0.48,
+        rate: 0.90,
+        brightness: 1.04,
       });
       playOrganSound("fluid-slosh", el, {
-        gain: (0.30 + power * 0.44) * wet,
-        rate: 0.92,
-        brightness: 0.85,
-        delayMs: 28,
+        gain: (0.36 + power * 0.46) * wet,
+        rate: 0.96,
+        brightness: 1.12,
+        delayMs: 22,
       });
+      if (power > 0.54 || zone?.classList.contains("is-full")) {
+        playOrganSound("viscous-drip", el, { gain: 0.34, rate: 0.98, brightness: 1.12, delayMs: 62 });
+      }
       break;
     }
 
@@ -1320,30 +1401,37 @@ export function playOrganReleaseSlapFoley(
     case "kidney-l":
     case "kidney-r": {
       playOrganSound(kind === "bladder" ? "slap-heavy" : "grab-squish", el, {
-        gain: 0.30 + power * 0.44,
-        rate: kind === "bladder" ? 0.88 : 1.04,
+        gain: 0.32 + power * 0.44,
+        rate: kind === "bladder" ? 0.92 : 1.04,
         pan,
-        brightness: 0.82,
+        brightness: 1.04,
       });
       playOrganSound("fluid-slosh", el, {
-        gain: 0.34 + power * 0.46,
-        rate: kind === "bladder" ? 0.94 : 1.08,
+        gain: 0.40 + power * 0.46,
+        rate: kind === "bladder" ? 0.98 : 1.08,
         pan,
-        delayMs: 24,
+        brightness: 1.12,
+        delayMs: 20,
       });
+      if (kind === "bladder" && (power > 0.52 || zone?.classList.contains("is-urgent") || zone?.classList.contains("is-full"))) {
+        playOrganSound("viscous-drip", el, { gain: 0.36, rate: 1.04, brightness: 1.14, delayMs: 58 });
+      }
       break;
     }
 
     default: {
-      playOrganSound("slap-firm", el, { gain: 0.32 + power * 0.42, rate: 1.06, pan });
+      playOrganSound("slap-firm", el, { gain: 0.32 + power * 0.42, rate: 1.04, pan, brightness: 1.02 });
       break;
     }
   }
 }
 
+let maleStrokeTurnaroundToggle = false;
+
 /**
- * Called on male stroke turnaround ONLY for high-vigor wet slap accents or leak drips;
- * continuous stroke glide/schlick is handled smoothly by `updateOrganDragAudio`.
+ * Called on male stroke turnaround to layer wet glossy mucosal glide/suction
+ * on stroke reversals, plus splashy wet skin-slaps on vigorous strokes and
+ * wet splatter on pre-cum leak!
  */
 export function playMaleStrokeAccentFoley(
   el: Element,
@@ -1351,16 +1439,30 @@ export function playMaleStrokeAccentFoley(
   easterResult: "none" | "leak" | "shoot",
 ): void {
   if (easterResult === "shoot") return;
-  // Only hard, vigorous fast strokes add a physical skin-slap impact at the bottom of the stroke
-  if (vigor >= 0.66) {
-    playOrganSound("slap-firm", el, {
-      gain: (vigor - 0.52) * 0.95,
-      rate: 0.92 + vigor * 0.14,
-      brightness: 0.85 + vigor * 0.3,
+
+  if (vigor >= 0.22) {
+    maleStrokeTurnaroundToggle = !maleStrokeTurnaroundToggle;
+    playOrganSound(maleStrokeTurnaroundToggle ? "schlick-in" : "schlick-out", el, {
+      gain: Math.min(0.76, 0.24 + vigor * 0.48),
+      rate: (maleStrokeTurnaroundToggle ? 0.98 : 1.04) + vigor * 0.12,
+      brightness: 1.12 + vigor * 0.22,
     });
   }
-  if (easterResult === "leak" && Math.random() < 0.45) {
-    playOrganSound("viscous-drip", el, { gain: 0.34, rate: 0.95 + Math.random() * 0.12, delayMs: 45 });
+  if (vigor >= 0.56) {
+    playOrganSound("slap-firm", el, {
+      gain: (vigor - 0.42) * 0.92,
+      rate: 0.94 + vigor * 0.14,
+      brightness: 1.06 + vigor * 0.24,
+      delayMs: 8,
+    });
+  }
+  if (easterResult === "leak") {
+    playOrganSound("viscous-drip", el, {
+      gain: 0.42 + vigor * 0.20,
+      rate: 0.98 + Math.random() * 0.1,
+      brightness: 1.16,
+      delayMs: 32,
+    });
   }
 }
 
@@ -1368,22 +1470,28 @@ export function playMaleClimaxShootFoley(el: Element): void {
   stopOrganDragAudio();
   const pulses: Array<[number, number, number]> = [
     [0, 1.0, 0.98],
-    [220, 0.88, 1.04],
-    [450, 0.74, 0.95],
-    [700, 0.62, 0.9],
+    [215, 0.90, 1.04],
+    [445, 0.78, 0.96],
+    [695, 0.66, 0.92],
   ];
   for (const [delayMs, gain, rate] of pulses) {
-    playOrganSound("semen-spurt", el, { gain: 0.92 * gain, rate, delayMs });
-    if (delayMs === 0 || delayMs === 220) {
-      playOrganSound("slap-firm", el, { gain: 0.52 * gain, rate: 0.9, delayMs: delayMs + 10 });
+    playOrganSound("semen-spurt", el, { gain: 0.96 * gain, rate, brightness: 1.22, delayMs });
+    if (delayMs === 0 || delayMs === 215) {
+      playOrganSound("slap-firm", el, { gain: 0.50 * gain, rate: 0.94, brightness: 1.10, delayMs: delayMs + 10 });
     }
+    playOrganSound("viscous-drip", el, {
+      gain: 0.48 * gain,
+      rate: 0.98 + gain * 0.08,
+      brightness: 1.20,
+      delayMs: delayMs + 95,
+    });
   }
-  playOrganSound("viscous-drip", el, { gain: 0.44, rate: 0.94, delayMs: 1020 });
+  playOrganSound("schlick-out", el, { gain: 0.56, rate: 0.96, brightness: 1.16, delayMs: 920 });
 }
 
 /**
- * Called on breast pull thresholds ONLY for milk-leak drips or pressurized letdown spray;
- * continuous stretch/slosh is handled smoothly by `updateOrganDragAudio`.
+ * Called on breast pull thresholds for splashy wet letdown expression,
+ * glossy milk-leak splatter, or vigorous wet recoil!
  */
 export function playBreastPullAccentFoley(
   el: Element,
@@ -1393,26 +1501,30 @@ export function playBreastPullAccentFoley(
 ): void {
   const pan = organStereoPan(kind);
   if (easterResult === "express") {
-    playOrganSound("milk-spray", el, { gain: 0.86, rate: 1.0, pan, delayMs: 0 });
-    playOrganSound("milk-spray", el, { gain: 0.72, rate: 1.06, pan, delayMs: 270 });
-    playOrganSound("milk-spray", el, { gain: 0.58, rate: 0.96, pan, delayMs: 540 });
-    playOrganSound("viscous-drip", el, { gain: 0.44, rate: 1.02, pan: -pan * 0.85, delayMs: 420 });
-    playOrganSound("viscous-drip", el, { gain: 0.40, rate: 0.96, pan, delayMs: 840 });
+    playOrganSound("milk-spray", el, { gain: 0.94, rate: 1.0, pan, brightness: 1.24, delayMs: 0 });
+    playOrganSound("fluid-slosh", el, { gain: 0.54, rate: 1.02, pan: pan * 0.6, brightness: 1.16, delayMs: 36 });
+    playOrganSound("viscous-drip", el, { gain: 0.52, rate: 1.04, pan: -pan * 0.7, brightness: 1.20, delayMs: 145 });
+    playOrganSound("milk-spray", el, { gain: 0.82, rate: 1.06, pan, brightness: 1.22, delayMs: 255 });
+    playOrganSound("viscous-drip", el, { gain: 0.50, rate: 0.98, pan: pan * 0.8, brightness: 1.18, delayMs: 410 });
+    playOrganSound("milk-spray", el, { gain: 0.68, rate: 0.96, pan, brightness: 1.18, delayMs: 520 });
+    playOrganSound("viscous-drip", el, { gain: 0.46, rate: 0.96, pan: -pan * 0.5, brightness: 1.16, delayMs: 760 });
     return;
   }
   if (easterResult === "leak") {
-    playOrganSound("viscous-drip", el, { gain: 0.44, rate: 0.98, pan, delayMs: 38 });
-  } else if (vigor >= 0.74) {
+    playOrganSound("viscous-drip", el, { gain: 0.50, rate: 1.0, pan, brightness: 1.18, delayMs: 18 });
+    playOrganSound("schlick-out", el, { gain: 0.30, rate: 1.06, pan, brightness: 1.12, delayMs: 52 });
+  } else if (vigor >= 0.70) {
     playOrganSound("slap-heavy", el, {
-      gain: (vigor - 0.60) * 0.85,
+      gain: (vigor - 0.54) * 0.88,
       rate: estimateBreastMassPitch(el),
       pan,
+      brightness: 1.08,
     });
   }
 }
 
 /**
- * Called on deep canal thrust turnaround ONLY when thrusting briskly (`vigor >= 0.65`)
+ * Called on deep canal thrust turnaround ONLY when thrusting briskly (`vigor >= 0.62`)
  * so hard deep thrusts add a substantial wet skin-on-skin "plap" on top of the
  * continuous velocity-modulated mucosal schlick/squelch stream!
  */
@@ -1425,45 +1537,47 @@ export function playCanalHardThrustAccent(
 ): void {
   if (directionY >= 0) return; // Only inward plunge bottom-out slaps
   const vigor = Math.max(0, Math.min(1, speedSvg / 150));
-  if (vigor < 0.64) return;
+  if (vigor < 0.62) return;
   const wet = zoneWetnessBoost(zone);
   playOrganSound("slap-heavy", el, {
-    gain: (vigor - 0.48) * 0.92 * wet,
-    rate: kind === "anal-shaft" || kind === "anal" ? 0.88 : 0.95,
-    brightness: 0.85 + vigor * 0.3,
+    gain: (vigor - 0.44) * 0.94 * wet,
+    rate: kind === "anal-shaft" || kind === "anal" ? 0.90 : 0.96,
+    brightness: 1.06 + vigor * 0.24,
   });
 }
 
 export function playActionReflexFoley(action: string, contextEl: Element): void {
   switch (action) {
     case "clench-vag":
-      playOrganSound("schlick-in", contextEl, { gain: 0.66, rate: 0.96 });
-      playOrganSound("schlick-out", contextEl, { gain: 0.60, rate: 1.04, delayMs: 175 });
+      playOrganSound("schlick-in", contextEl, { gain: 0.70, rate: 0.98, brightness: 1.14 });
+      playOrganSound("schlick-out", contextEl, { gain: 0.64, rate: 1.04, brightness: 1.16, delayMs: 165 });
       break;
     case "pulse-cervix":
-      playOrganSound("schlick-out", contextEl, { gain: 0.70, rate: 0.92 });
-      playOrganSound("fluid-slosh", contextEl, { gain: 0.46, rate: 0.96, delayMs: 125 });
+      playOrganSound("schlick-out", contextEl, { gain: 0.74, rate: 0.94, brightness: 1.14 });
+      playOrganSound("fluid-slosh", contextEl, { gain: 0.52, rate: 0.98, brightness: 1.12, delayMs: 110 });
       break;
     case "pulse-ovary":
-      playOrganSound("viscous-drip", contextEl, { gain: 0.54, rate: 1.04 });
+      playOrganSound("viscous-drip", contextEl, { gain: 0.56, rate: 1.02, brightness: 1.14 });
       break;
     case "pulse-breast":
-      playOrganSound("milk-spray", contextEl, { gain: 0.72, rate: 1.0 });
-      playOrganSound("viscous-drip", contextEl, { gain: 0.44, rate: 1.02, delayMs: 235 });
+      playOrganSound("milk-spray", contextEl, { gain: 0.84, rate: 1.0, brightness: 1.22 });
+      playOrganSound("fluid-slosh", contextEl, { gain: 0.48, rate: 1.02, brightness: 1.14, delayMs: 52 });
+      playOrganSound("viscous-drip", contextEl, { gain: 0.50, rate: 1.02, brightness: 1.18, delayMs: 215 });
       break;
     case "clench-anal":
-      playOrganSound("squelch-tight", contextEl, { gain: 0.72, rate: 0.94 });
+      playOrganSound("squelch-tight", contextEl, { gain: 0.74, rate: 0.94, brightness: 1.06 });
       break;
     case "pulse-prostate":
-      playOrganSound("squelch-tight", contextEl, { gain: 0.70, rate: 1.04 });
-      playOrganSound("slap-firm", contextEl, { gain: 0.42, rate: 0.94, delayMs: 115 });
+      playOrganSound("squelch-tight", contextEl, { gain: 0.72, rate: 1.04, brightness: 1.08 });
+      playOrganSound("slap-firm", contextEl, { gain: 0.44, rate: 0.96, brightness: 1.08, delayMs: 110 });
       break;
     case "pulse-male":
-      playOrganSound("slap-firm", contextEl, { gain: 0.60, rate: 0.96 });
-      playOrganSound("viscous-drip", contextEl, { gain: 0.40, rate: 0.98, delayMs: 145 });
+      playOrganSound("schlick-in", contextEl, { gain: 0.64, rate: 1.02, brightness: 1.16 });
+      playOrganSound("viscous-drip", contextEl, { gain: 0.48, rate: 1.0, brightness: 1.16, delayMs: 125 });
       break;
     case "pulse-bladder":
-      playOrganSound("fluid-slosh", contextEl, { gain: 0.76, rate: 0.92 });
+      playOrganSound("fluid-slosh", contextEl, { gain: 0.80, rate: 0.96, brightness: 1.14 });
+      playOrganSound("viscous-drip", contextEl, { gain: 0.42, rate: 1.02, brightness: 1.14, delayMs: 160 });
       break;
     default:
       break;
