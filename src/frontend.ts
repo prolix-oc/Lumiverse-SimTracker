@@ -1210,16 +1210,16 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     sqStiffness: 265,
     sqDamping: 8.5,
     maxX: 4.8,
-    maxY: 6.0,
+    maxY: 7.5,
     maxRot: 22.5,
-    maxSq: 0.15,
+    maxSq: 0.18,
     maxSkew: 6.2,
     rotFromX: 2.3,
     rotFromY: 0,
     sloshGain: 0,
-    tipGain: 0.95,
+    tipGain: 1.05,
     shortName: "Phallus",
-    dragVerb: "Flex",
+    dragVerb: "Stroke",
     hudLabel: "Spring · Phallus",
   },
   womb: {
@@ -2117,15 +2117,18 @@ function bindHorizontalTabBars(host: Element): void {
   }
 }
 
+type ElementWithFxTimers = Element & { __ptFxTimers?: Map<string, number> };
+
 function triggerZoneTransientClass(el: Element | null, className: string, durationMs = 780): void {
-  if (!el || !(el instanceof HTMLElement)) return;
-  const timers = (el as HTMLElement & { __ptFxTimers?: Map<string, number> }).__ptFxTimers || new Map<string, number>();
-  (el as HTMLElement & { __ptFxTimers?: Map<string, number> }).__ptFxTimers = timers;
+  if (!el) return;
+  const hostEl = el as ElementWithFxTimers;
+  const timers = hostEl.__ptFxTimers || new Map<string, number>();
+  hostEl.__ptFxTimers = timers;
   const existing = timers.get(className);
   if (existing !== undefined) window.clearTimeout(existing);
   el.classList.remove(className);
-  // Force reflow so rapid consecutive clicks cleanly restart the CSS keyframe
-  void el.offsetWidth;
+  // Force reflow (works on both HTMLElement and SVGElement) to restart one-shot keyframes
+  void el.getBoundingClientRect();
   el.classList.add(className);
   timers.set(
     className,
@@ -2136,6 +2139,24 @@ function triggerZoneTransientClass(el: Element | null, className: string, durati
   );
 }
 
+function sustainTransientClass(el: Element | null, className: string, durationMs = 3800): void {
+  if (!el) return;
+  const hostEl = el as ElementWithFxTimers;
+  const timers = hostEl.__ptFxTimers || new Map<string, number>();
+  hostEl.__ptFxTimers = timers;
+  const existing = timers.get(className);
+  if (existing !== undefined) window.clearTimeout(existing);
+  if (!el.classList.contains(className)) {
+    el.classList.add(className);
+  }
+  timers.set(
+    className,
+    window.setTimeout(() => {
+      el.classList.remove(className);
+      timers.delete(className);
+    }, durationMs),
+  );
+}
 function showZoneHud(zone: Element | null, text: string, autoHideMs?: number, tension?: number): void {
   if (!zone) return;
   const hud = zone.querySelector<HTMLElement>(".pt-part-hud");
@@ -2188,6 +2209,42 @@ function bindPulseThreadInteractions(host: Element | null): void {
   if (BOUND_PT_INTERACTION_HOSTS.has(host)) return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
 
+  interface MaleStrokeState {
+    charge: number;
+    intensity: number;
+    strokes: number;
+    lastTs: number;
+    cooldownUntil: number;
+  }
+
+  interface BreastPullState {
+    charge: number;
+    pulls: number;
+    lastTs: number;
+    cooldownUntil: number;
+  }
+
+  const maleStimMap = new WeakMap<Element, MaleStrokeState>();
+  const breastStimMap = new WeakMap<Element, BreastPullState>();
+
+  const getMaleStim = (zone: Element): MaleStrokeState => {
+    let st = maleStimMap.get(zone);
+    if (!st) {
+      st = { charge: 0, intensity: 0, strokes: 0, lastTs: 0, cooldownUntil: 0 };
+      maleStimMap.set(zone, st);
+    }
+    return st;
+  };
+
+  const getBreastStim = (unit: Element): BreastPullState => {
+    let st = breastStimMap.get(unit);
+    if (!st) {
+      st = { charge: 0, pulls: 0, lastTs: 0, cooldownUntil: 0 };
+      breastStimMap.set(unit, st);
+    }
+    return st;
+  };
+
   // Active drag/flick state for interactive soft-body jiggle parts
   let activeDrag: {
     state: JiggleSpringState;
@@ -2204,6 +2261,14 @@ function bindPulseThreadInteractions(host: Element | null): void {
     leverX: number;
     leverY: number;
     peakTension: number;
+    strokeDir: -1 | 0 | 1;
+    extremumVal: number;
+    prevExtremumVal: number;
+    turnSvgX: number;
+    turnSvgY: number;
+    turnDirX: number;
+    turnDirY: number;
+    initialPullCounted: boolean;
     tugged: Set<JiggleSpringState>;
     moved: boolean;
   } | null = null;
@@ -2228,6 +2293,197 @@ function bindPulseThreadInteractions(host: Element | null): void {
   let lastBrushTs = 0;
   const lastPartBrushAt = new WeakMap<SVGElement, number>();
 
+  const triggerMaleSemenShoot = (state: JiggleSpringState, stim: MaleStrokeState, now: number) => {
+    const zone = state.zone;
+    const svg = state.el.closest("svg");
+    if (!zone) return;
+    stim.charge = 0.24;
+    stim.strokes = 1;
+    stim.cooldownUntil = now + 1750;
+
+    triggerZoneTransientClass(zone, "is-shooting-semen", 2650);
+    sustainTransientClass(zone, "is-leaking-semen", 4600);
+    triggerZoneTransientClass(zone, "pt-fx-twitch", 1400);
+    showZoneHud(zone, "Climax · Shooting Semen!", 2400, 1);
+
+    const penisEl = svg?.querySelector<SVGElement>('[data-pt-jiggle="penis"]') || state.el;
+    const scrotumEl = svg?.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]') || null;
+    const testisL = svg?.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]') || null;
+    const testisR = svg?.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]') || null;
+
+    // 4 synchronized orgasmic contractions matching the 4 ballistic semen spurts
+    const pulses: Array<[number, number]> = [
+      [0, 1.0],
+      [220, 0.84],
+      [450, 0.66],
+      [700, 0.48],
+    ];
+    for (const [delayMs, gain] of pulses) {
+      const firePulse = () => {
+        if (!penisEl.isConnected) return;
+        const sideKick = (Math.random() - 0.5) * 18 * gain;
+        impulseJigglePart(penisEl, sideKick, -64 * gain, -1.65 * gain);
+        const ps = getOrCreateJiggleState(penisEl);
+        if (ps) {
+          ps.vTipY = Math.max(-75, ps.vTipY - 26 * gain);
+        }
+        impulseJigglePart(scrotumEl, -sideKick * 0.4, -38 * gain, 0.95 * gain);
+        impulseJigglePart(testisL, -16 * gain, -28 * gain, 0.85 * gain);
+        impulseJigglePart(testisR, 16 * gain, -28 * gain, 0.85 * gain);
+      };
+      if (delayMs === 0) {
+        firePulse();
+      } else {
+        window.setTimeout(firePulse, delayMs);
+      }
+    }
+  };
+
+  const recordMaleStroke = (
+    state: JiggleSpringState,
+    ampSvg: number,
+    vertSpeedSvg: number,
+    now: number,
+  ): "none" | "leak" | "shoot" => {
+    const zone = state.zone;
+    if (!zone) return "none";
+    const stim = getMaleStim(zone);
+    const gapMs = stim.lastTs > 0 ? now - stim.lastTs : 0;
+    if (gapMs > 6800) {
+      stim.charge = 0;
+      stim.intensity = 0;
+      stim.strokes = 0;
+    } else if (gapMs > 450) {
+      const dec = Math.exp(-(gapMs - 450) / 4200);
+      stim.charge *= dec;
+      stim.intensity *= dec;
+    }
+    stim.lastTs = now;
+
+    const vigor = Math.min(1, (vertSpeedSvg / 142) * 0.72 + (Math.min(12, ampSvg) / 8.5) * 0.28);
+    stim.intensity = stim.strokes === 0 ? vigor : stim.intensity * 0.42 + vigor * 0.58;
+    stim.strokes += 1;
+    stim.charge += 0.14 + vigor * 0.125;
+
+    const svg = state.el.closest("svg");
+    if (svg) {
+      impulseJigglePart(
+        svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'),
+        (Math.random() - 0.5) * 8,
+        -10 - vigor * 14,
+        0.26 + vigor * 0.25,
+      );
+    }
+
+    if (now < stim.cooldownUntil) {
+      return zone.classList.contains("is-shooting-semen") ? "shoot" : "leak";
+    }
+
+    // Vigorous repeated stroking -> pressurized multi-rope semen shoot (~4 fast half-strokes)
+    if (stim.charge >= 1.0 && (stim.intensity >= 0.54 || stim.strokes >= 10)) {
+      triggerMaleSemenShoot(state, stim, now);
+      return "shoot";
+    }
+
+    // Gentle/moderate repeated stroking -> glistening pre-cum & semen leak (~2-3 strokes)
+    if (stim.strokes >= 3 || stim.charge >= 0.48) {
+      if (stim.intensity < 0.54 && stim.strokes < 10) {
+        stim.charge = Math.min(stim.charge, 0.88);
+      }
+      sustainTransientClass(zone, "is-leaking-semen", 3900);
+      zone.style.setProperty("--male-leak-level", Math.min(1, 0.45 + stim.charge * 0.6).toFixed(2));
+      return "leak";
+    }
+    return "none";
+  };
+
+  const recordBreastPull = (
+    state: JiggleSpringState,
+    ampSvg: number,
+    speedSvg: number,
+    now: number,
+  ): "none" | "leak" | "express" => {
+    const zone = state.zone;
+    const svg = state.el.closest("svg");
+    if (!zone || !svg) return "none";
+
+    const stim = getBreastStim(state.el);
+    const gapMs = stim.lastTs > 0 ? now - stim.lastTs : 0;
+    if (gapMs > 7500) {
+      stim.charge = 0;
+      stim.pulls = 0;
+    } else if (gapMs > 500) {
+      stim.charge *= Math.exp(-(gapMs - 500) / 5200);
+    }
+    stim.lastTs = now;
+
+    const vigor = Math.min(1, (speedSvg / 135) * 0.64 + (Math.min(11, ampSvg) / 7.5) * 0.36);
+    stim.pulls += 1;
+    stim.charge += 0.16 + vigor * 0.10;
+
+    // Sympathetic oxytocin cross-stimulation to the sibling breast
+    const siblingKind = state.kind === "breast-l" ? "breast-r" : "breast-l";
+    const siblingEl = svg.querySelector<SVGElement>(`[data-pt-jiggle="${siblingKind}"]`);
+    let siblingStim: BreastPullState | null = null;
+    if (siblingEl) {
+      siblingStim = getBreastStim(siblingEl);
+      const sibGap = siblingStim.lastTs > 0 ? now - siblingStim.lastTs : 0;
+      if (sibGap > 7500) {
+        siblingStim.charge = 0;
+        siblingStim.pulls = 0;
+      } else if (sibGap > 500) {
+        siblingStim.charge *= Math.exp(-(sibGap - 500) / 5200);
+      }
+      siblingStim.lastTs = now;
+      siblingStim.charge = Math.min(1.1, siblingStim.charge + (0.09 + vigor * 0.05));
+    }
+
+    if (stim.charge >= 1.0 && now >= stim.cooldownUntil) {
+      stim.charge = 0.52;
+      stim.pulls = 3;
+      stim.cooldownUntil = now + 1850;
+      triggerZoneTransientClass(state.el, "is-expressing-milk", 3000);
+      sustainTransientClass(state.el, "is-leaking-milk", 5400);
+      sustainTransientClass(zone, "is-easter-lactating", 5400);
+      triggerZoneTransientClass(zone, "pt-fx-letdown", 1200);
+      if (siblingEl) {
+        sustainTransientClass(siblingEl, "is-leaking-milk", 4800);
+      }
+      showZoneHud(zone, "Letdown · Expressing Milk!", 2250, 1);
+
+      // Rhythmic letdown pulses + coupled womb oxytocin contraction
+      const page = state.el.closest(".pt-page");
+      const wombZone = page?.querySelector(".pt-zone-womb") || null;
+      if (wombZone) {
+        triggerZoneTransientClass(wombZone, "pt-fx-oxytocin", 1100);
+        showZoneHud(wombZone, "Coupled · Oxytocin Letdown", 1300);
+        impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), 0, -28, 0.95);
+      }
+      for (const [delayMs, gain] of [[0, 1.0], [270, 0.76], [540, 0.54]] as Array<[number, number]>) {
+        const pulse = () => {
+          if (!state.el.isConnected) return;
+          const sgn = state.kind === "breast-l" ? -1 : 1;
+          impulseJigglePart(state.el, sgn * 12 * gain, 32 * gain, 0.95 * gain);
+          if (siblingEl) {
+            impulseJigglePart(siblingEl, -sgn * 8 * gain, 20 * gain, 0.6 * gain);
+          }
+        };
+        if (delayMs === 0) pulse();
+        else window.setTimeout(pulse, delayMs);
+      }
+      return "express";
+    }
+
+    if (stim.pulls >= 3 || stim.charge >= 0.56) {
+      sustainTransientClass(state.el, "is-leaking-milk", 4700);
+      sustainTransientClass(zone, "is-easter-lactating", 4700);
+      if (siblingEl && siblingStim && siblingStim.charge >= 0.50) {
+        sustainTransientClass(siblingEl, "is-leaking-milk", 4400);
+      }
+      return "leak";
+    }
+    return "none";
+  };
   const updateRingScrubAt = (ring: HTMLElement, clientX: number, clientY: number, isDraggingRing: boolean) => {
     const rect = ring.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return 1;
@@ -2416,6 +2672,14 @@ function bindPulseThreadInteractions(host: Element | null): void {
       leverX,
       leverY,
       peakTension: 0,
+      strokeDir: 0,
+      extremumVal: 0,
+      prevExtremumVal: 0,
+      turnSvgX: 0,
+      turnSvgY: 0,
+      turnDirX: 0,
+      turnDirY: 0,
+      initialPullCounted: false,
       tugged: new Set<JiggleSpringState>(),
       moved: false,
     };
@@ -2475,13 +2739,48 @@ function bindPulseThreadInteractions(host: Element | null): void {
       triggerSvgTouchRipple(svg, pointer.clientX, pointer.clientY);
 
       const flickSpeed = Math.hypot(fvx, fvy);
+      const nowRelease = performance.now();
+
+      // Easter egg climax-on-flick if male member was stroked right to the edge
+      if (state.kind === "penis" && zone) {
+        const mStim = getMaleStim(zone);
+        if (mStim.charge >= 0.74 && flickSpeed >= 72 && nowRelease >= mStim.cooldownUntil) {
+          triggerMaleSemenShoot(state, mStim, nowRelease);
+          return;
+        }
+      }
+
       if (drag.peakTension >= 0.64 || flickSpeed > 65) {
         triggerDeepDragReflex(state);
       }
-      const releaseLabel = flickSpeed > 58 ? `Flick · ${state.preset.shortName}` : state.preset.hudLabel;
-      showZoneHud(zone, releaseLabel, 1050);
+
+      if (state.kind === "penis" && zone?.classList.contains("is-shooting-semen")) {
+        showZoneHud(zone, "Climax · Shooting Semen!", 1900, 1);
+      } else if (state.kind === "penis" && zone?.classList.contains("is-leaking-semen")) {
+        showZoneHud(zone, "Easter Egg · Semen Leaking", 1650);
+      } else if (
+        (state.kind === "breast-l" || state.kind === "breast-r")
+        && state.el.classList.contains("is-expressing-milk")
+      ) {
+        showZoneHud(zone, "Letdown · Expressing Milk!", 1900, 1);
+      } else if (
+        (state.kind === "breast-l" || state.kind === "breast-r")
+        && state.el.classList.contains("is-leaking-milk")
+      ) {
+        const svgEl = state.el.closest("svg");
+        const bothLeaking = svgEl
+          ? svgEl.querySelectorAll(".pt-breast-unit.is-leaking-milk").length >= 2
+          : false;
+        showZoneHud(
+          zone,
+          bothLeaking ? "Both Breasts · Milk Leaking" : `Easter Egg · ${state.preset.shortName} Leaking`,
+          1650,
+        );
+      } else {
+        const releaseLabel = flickSpeed > 58 ? `Flick · ${state.preset.shortName}` : state.preset.hudLabel;
+        showZoneHud(zone, releaseLabel, 1050);
+      }
     } else {
-      // Clean tap / poke: directional nudge from tap offset + secondary bounce
       const rect = state.el.getBoundingClientRect();
       const relX = rect.width > 0 ? ((pointer.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)) : 0;
       const relY = rect.height > 0 ? ((pointer.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)) : 0;
@@ -2625,8 +2924,92 @@ function bindPulseThreadInteractions(host: Element | null): void {
           Math.hypot(state.targetX / Math.max(1, p.maxX), state.targetY / Math.max(1, p.maxY)) * 0.76,
         );
         if (tension > activeDrag.peakTension) activeDrag.peakTension = tension;
-        const pct = Math.max(5, Math.min(100, Math.round(tension * 100)));
-        showZoneHud(state.zone, `${p.shortName} · ${pct}% ${p.dragVerb}`, undefined, tension);
+
+        let easterStatus: "none" | "leak" | "shoot" | "express" = "none";
+
+        // Male Genitals Easter Egg: up/down stroke detection (single held drag or repeated drags)
+        if (state.kind === "penis") {
+          const vertSpeedSvg = Math.abs(activeDrag.velY) * activeDrag.scaleY;
+          if (activeDrag.strokeDir === 0) {
+            if (Math.abs(svgDy) >= 2.5) {
+              activeDrag.strokeDir = svgDy > 0 ? 1 : -1;
+              activeDrag.extremumVal = svgDy;
+              activeDrag.prevExtremumVal = 0;
+              easterStatus = recordMaleStroke(state, Math.abs(svgDy), vertSpeedSvg, now);
+            }
+          } else if ((svgDy - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
+            activeDrag.extremumVal = svgDy;
+          } else if ((activeDrag.extremumVal - svgDy) * activeDrag.strokeDir >= 2.8) {
+            const legAmp = Math.abs(activeDrag.extremumVal - activeDrag.prevExtremumVal);
+            activeDrag.prevExtremumVal = activeDrag.extremumVal;
+            activeDrag.extremumVal = svgDy;
+            activeDrag.strokeDir = (activeDrag.strokeDir * -1) as -1 | 1;
+            easterStatus = recordMaleStroke(state, Math.max(2.8, legAmp), vertSpeedSvg, now);
+          }
+        } else if (state.kind === "breast-l" || state.kind === "breast-r") {
+          // Female Breasts Easter Egg: repeated pull-and-release or held milking tugs
+          const speedSvg = Math.hypot(
+            activeDrag.velX * activeDrag.scaleX,
+            activeDrag.velY * activeDrag.scaleY,
+          );
+          const pullDist = Math.hypot(svgDx, svgDy);
+          if (!activeDrag.initialPullCounted && pullDist >= 2.6) {
+            activeDrag.initialPullCounted = true;
+            activeDrag.turnSvgX = svgDx;
+            activeDrag.turnSvgY = svgDy;
+            activeDrag.turnDirX = svgDx / pullDist;
+            activeDrag.turnDirY = svgDy / pullDist;
+            easterStatus = recordBreastPull(state, pullDist, speedSvg, now);
+          } else if (activeDrag.initialPullCounted) {
+            const dTurnX = svgDx - activeDrag.turnSvgX;
+            const dTurnY = svgDy - activeDrag.turnSvgY;
+            const dTurn = Math.hypot(dTurnX, dTurnY);
+            const proj = dTurnX * activeDrag.turnDirX + dTurnY * activeDrag.turnDirY;
+            if (proj > 0) {
+              // Extending further in current pull direction
+              activeDrag.turnSvgX = svgDx;
+              activeDrag.turnSvgY = svgDy;
+            } else if (dTurn >= 3.0) {
+              // Reversed milking direction while holding
+              activeDrag.turnSvgX = svgDx;
+              activeDrag.turnSvgY = svgDy;
+              activeDrag.turnDirX = dTurnX / dTurn;
+              activeDrag.turnDirY = dTurnY / dTurn;
+              easterStatus = recordBreastPull(state, dTurn, speedSvg, now);
+            }
+          }
+        }
+
+        if (easterStatus === "shoot" || easterStatus === "express") {
+          // Climax / expressing HUD already set with reflex priority
+        } else if (state.kind === "penis" && state.zone) {
+          const mStim = getMaleStim(state.zone);
+          if (state.zone.classList.contains("is-shooting-semen")) {
+            // Keep climax HUD visible
+          } else if (state.zone.classList.contains("is-leaking-semen")) {
+            showZoneHud(state.zone, "Stroking · Semen Leaking", undefined, Math.min(1, mStim.charge));
+          } else if (mStim.strokes >= 2) {
+            showZoneHud(state.zone, "Stroking · Building Arousal...", undefined, Math.min(1, mStim.charge));
+          } else {
+            const pct = Math.max(5, Math.min(100, Math.round(tension * 100)));
+            showZoneHud(state.zone, `${p.shortName} · ${pct}% ${p.dragVerb}`, undefined, tension);
+          }
+        } else if ((state.kind === "breast-l" || state.kind === "breast-r") && state.zone) {
+          const bStim = getBreastStim(state.el);
+          if (state.el.classList.contains("is-expressing-milk")) {
+            // Keep letdown HUD visible
+          } else if (state.el.classList.contains("is-leaking-milk")) {
+            showZoneHud(state.zone, `${p.shortName} · Milk Leaking`, undefined, Math.min(1, bStim.charge));
+          } else if (bStim.pulls >= 2) {
+            showZoneHud(state.zone, `${p.shortName} · Building Letdown...`, undefined, Math.min(1, bStim.charge));
+          } else {
+            const pct = Math.max(5, Math.min(100, Math.round(tension * 100)));
+            showZoneHud(state.zone, `${p.shortName} · ${pct}% ${p.dragVerb}`, undefined, tension);
+          }
+        } else {
+          const pct = Math.max(5, Math.min(100, Math.round(tension * 100)));
+          showZoneHud(state.zone, `${p.shortName} · ${pct}% ${p.dragVerb}`, undefined, tension);
+        }
       }
       return;
     }

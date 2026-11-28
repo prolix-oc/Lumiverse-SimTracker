@@ -4380,8 +4380,8 @@ var pulse_thread_tracker_default = {
 
     .pt-penis-container {
         position: relative;
-        width: 144px;
-        height: 184px;
+        width: 148px;
+        height: 192px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -5258,28 +5258,160 @@ var pulse_thread_tracker_default = {
         50% { transform: rotate(3.2deg) scale(1.04); }
     }
 
-    /* Fertile Cervical Mucus descending through the vaginal canal */
-    .pt-fertile-mucus {
-        fill: none;
-        stroke: rgba(255, 240, 248, 0.62);
-        stroke-width: 1.5;
-        stroke-linecap: round;
-        stroke-dasharray: 8 14;
+    /* Believably Wet, Viscous, Drippy Fertile Cervical Mucus (Spinnbarkeit + Hydrogel Drip) */
+    .pt-mucus-canal-layer,
+    .pt-cervix-mucus-plug,
+    .pt-mucus-introitus-drip {
         opacity: 0;
         pointer-events: none;
+        transition: opacity 360ms ease;
     }
 
-    .pt-zone-womb.is-fertile .pt-fertile-mucus,
-    .pt-zone-womb.is-ovulating .pt-fertile-mucus {
-        opacity: 0.78;
-        animation: ptMucusFlow 2.6s linear infinite;
+    .pt-zone-womb.is-fertile .pt-mucus-canal-layer,
+    .pt-zone-womb.is-fertile .pt-cervix-mucus-plug,
+    .pt-zone-womb.is-fertile .pt-mucus-introitus-drip {
+        opacity: 0.86;
     }
 
-    @keyframes ptMucusFlow {
-        0% { stroke-dashoffset: 22; }
-        100% { stroke-dashoffset: 0; }
+    .pt-zone-womb.is-ovulating .pt-mucus-canal-layer,
+    .pt-zone-womb.is-ovulating .pt-cervix-mucus-plug,
+    .pt-zone-womb.is-ovulating .pt-mucus-introitus-drip,
+    .pt-zone-womb.pt-fx-cervix .pt-mucus-canal-layer,
+    .pt-zone-womb.pt-fx-cervix .pt-cervix-mucus-plug,
+    .pt-zone-womb.pt-fx-cervix .pt-mucus-introitus-drip,
+    .pt-zone-womb.pt-fx-oxytocin .pt-mucus-canal-layer,
+    .pt-zone-womb.pt-fx-oxytocin .pt-cervix-mucus-plug,
+    .pt-zone-womb.pt-fx-oxytocin .pt-mucus-introitus-drip {
+        opacity: 1;
     }
 
+    .pt-mucus-wet-glaze {
+        animation: ptMucusSheenPulse 3.4s ease-in-out infinite;
+    }
+
+    @keyframes ptMucusSheenPulse {
+        0%, 100% { opacity: 0.68; }
+        50% { opacity: 0.96; }
+    }
+
+    .pt-mucus-web-strand {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .pt-zone-womb.is-fertile .pt-mucus-web-strand,
+    .pt-zone-womb.is-ovulating .pt-mucus-web-strand {
+        animation: ptMucusWebStretch 3.6s ease-in-out infinite;
+    }
+
+    .pt-mucus-web-2 { animation-delay: 0.9s !important; }
+    .pt-mucus-web-3 { animation-delay: 1.8s !important; }
+
+    @keyframes ptMucusWebStretch {
+        0%, 100% { transform: scaleY(1) translateY(0); opacity: 0.72; }
+        50% { transform: scaleY(1.24) translateY(0.7px); opacity: 0.96; }
+    }
+
+    .pt-mucus-glide-bead {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .pt-zone-womb.is-fertile .pt-mucus-glide-bead {
+        animation: ptMucusBeadGlide 4.2s cubic-bezier(0.32, 0.04, 0.62, 0.96) infinite;
+    }
+
+    .pt-zone-womb.is-ovulating .pt-mucus-glide-bead {
+        animation: ptMucusBeadGlide 2.9s cubic-bezier(0.32, 0.04, 0.62, 0.96) infinite;
+    }
+
+    .pt-mucus-bead-2 { animation-delay: 1.4s !important; }
+    .pt-mucus-bead-3 { animation-delay: 2.5s !important; }
+
+    @keyframes ptMucusBeadGlide {
+        0% { transform: translateY(0) scaleX(0.95) scaleY(0.85); opacity: 0; }
+        14% { transform: translateY(4px) scaleX(1.02) scaleY(1.05); opacity: 0.92; }
+        72% { transform: translateY(34px) scaleX(0.88) scaleY(1.28); opacity: 0.88; }
+        100% { transform: translateY(48px) scaleX(1.12) scaleY(0.76); opacity: 0; }
+    }
+
+    .pt-cervix-mucus-plug {
+        transform-box: fill-box;
+        transform-origin: center top;
+    }
+
+    .pt-zone-womb.is-fertile .pt-cervix-mucus-plug,
+    .pt-zone-womb.is-ovulating .pt-cervix-mucus-plug {
+        animation: ptCervixMucusHang 3.2s ease-in-out infinite;
+    }
+
+    @keyframes ptCervixMucusHang {
+        0%, 100% { transform: scaleY(0.94) scaleX(1.03); }
+        55% { transform: scaleY(1.16) scaleX(0.92); }
+    }
+
+    .pt-mucus-viscous-thread {
+        transform-box: fill-box;
+        transform-origin: center top;
+    }
+
+    .pt-mucus-viscous-drop {
+        transform-box: fill-box;
+        transform-origin: center top;
+        filter: drop-shadow(0 1px 2px rgba(255, 210, 235, 0.35));
+    }
+
+    .pt-zone-womb.is-fertile .pt-mucus-viscous-thread {
+        animation: ptMucusThreadSnap 3.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .pt-zone-womb.is-ovulating .pt-mucus-viscous-thread,
+    .pt-zone-womb.pt-fx-cervix .pt-mucus-viscous-thread {
+        animation: ptMucusThreadSnap 2.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .pt-zone-womb.is-fertile .pt-mucus-viscous-drop {
+        animation: ptMucusViscousDrip 3.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .pt-zone-womb.is-ovulating .pt-mucus-viscous-drop,
+    .pt-zone-womb.pt-fx-cervix .pt-mucus-viscous-drop {
+        animation: ptMucusViscousDrip 2.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes ptMucusThreadSnap {
+        0%, 18% { transform: scaleY(0.15) scaleX(1.3); opacity: 0.45; }
+        58% { transform: scaleY(0.92) scaleX(0.85); opacity: 0.92; }
+        73% { transform: scaleY(1.22) scaleX(0.38); opacity: 0.78; }
+        78% { transform: scaleY(0.18) scaleX(1.35); opacity: 0.85; }
+        100% { transform: scaleY(0.15) scaleX(1.3); opacity: 0.45; }
+    }
+
+    @keyframes ptMucusViscousDrip {
+        0% { transform: translateY(-1.4px) scaleX(1.16) scaleY(0.68); opacity: 0.55; }
+        30% { transform: translateY(-0.4px) scaleX(1.06) scaleY(0.92); opacity: 0.96; }
+        62% { transform: translateY(3.2px) scaleX(0.86) scaleY(1.26); opacity: 0.98; }
+        73% { transform: translateY(5.0px) scaleX(0.92) scaleY(1.14); opacity: 0.96; }
+        91% { transform: translateY(10.2px) scaleX(0.96) scaleY(1.04); opacity: 0; }
+        100% { transform: translateY(-1.4px) scaleX(1.16) scaleY(0.68); opacity: 0; }
+    }
+
+    .pt-mucus-side-drop {
+        transform-box: fill-box;
+        transform-origin: center top;
+    }
+
+    .pt-zone-womb.is-fertile .pt-mucus-side-drop {
+        animation: ptMucusSideDrip 4.9s ease-in-out 1.7s infinite;
+    }
+    .pt-zone-womb.is-ovulating .pt-mucus-side-drop {
+        animation: ptMucusSideDrip 3.2s ease-in-out 1.1s infinite;
+    }
+
+    @keyframes ptMucusSideDrip {
+        0%, 20% { transform: translateY(0) scale(0.72); opacity: 0; }
+        45% { transform: translateY(0.6px) scaleX(1.04) scaleY(0.96); opacity: 0.88; }
+        76% { transform: translateY(3.4px) scaleX(0.86) scaleY(1.22); opacity: 0.85; }
+        95%, 100% { transform: translateY(7.8px) scale(0.82); opacity: 0; }
+    }
     /* Warm capillary arousal flush inside canal when fertile/penetrated */
     .pt-canal-flush {
         opacity: 0;
@@ -5587,6 +5719,139 @@ var pulse_thread_tracker_default = {
         45% { transform: scale(1.16); }
     }
 
+    /* --- FEMALE BREASTS EASTER EGG: Repeated Pull Nipple Milk Leak & Letdown Spray --- */
+    .pt-easter-milk {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 260ms ease;
+    }
+
+    .pt-breast-unit.is-leaking-milk .pt-easter-milk,
+    .pt-breast-unit.is-expressing-milk .pt-easter-milk {
+        opacity: 1;
+    }
+
+    .pt-breast-unit.is-leaking-milk .pt-breast-duct-flow,
+    .pt-breast-unit.is-expressing-milk .pt-breast-duct-flow {
+        opacity: 0.94;
+        stroke: #fff7cf;
+        animation: ptDuctLetdown 1.15s linear infinite;
+    }
+
+    .pt-breast-unit.is-leaking-milk .pt-breast-outline,
+    .pt-breast-unit.is-expressing-milk .pt-breast-outline {
+        stroke: color-mix(in srgb, #ffd86b 52%, #ff9ab8 48%);
+        filter: drop-shadow(0 0 6px rgba(255, 218, 120, 0.65));
+    }
+
+    .pt-breast-unit.is-leaking-milk .pt-nipple,
+    .pt-breast-unit.is-expressing-milk .pt-nipple {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: nippleEngorged 1.25s ease-in-out infinite;
+    }
+
+    .pt-easter-milk-thread {
+        transform-box: fill-box;
+        transform-origin: center top;
+    }
+
+    .pt-breast-unit.is-leaking-milk .pt-easter-milk-thread,
+    .pt-breast-unit.is-expressing-milk .pt-easter-milk-thread {
+        animation: ptEasterMilkThread 1.5s ease-in-out infinite;
+    }
+
+    @keyframes ptEasterMilkThread {
+        0%, 15% { transform: scaleY(0.22) scaleX(1.25); opacity: 0.55; }
+        58% { transform: scaleY(1.05) scaleX(0.75); opacity: 0.94; }
+        74% { transform: scaleY(1.28) scaleX(0.35); opacity: 0.65; }
+        82%, 100% { transform: scaleY(0.20) scaleX(1.25); opacity: 0.50; }
+    }
+
+    .pt-easter-milk-drop-a,
+    .pt-easter-milk-drop-b {
+        transform-box: fill-box;
+        transform-origin: center top;
+        filter: drop-shadow(0 1px 2px rgba(255, 238, 195, 0.45));
+    }
+
+    .pt-breast-unit.is-leaking-milk .pt-easter-milk-drop-a,
+    .pt-breast-unit.is-expressing-milk .pt-easter-milk-drop-a {
+        animation: ptEasterMilkFall 1.5s cubic-bezier(0.38, 0.02, 0.68, 0.98) infinite;
+    }
+
+    .pt-breast-unit.is-leaking-milk .pt-easter-milk-drop-b,
+    .pt-breast-unit.is-expressing-milk .pt-easter-milk-drop-b {
+        animation: ptEasterMilkFall 1.5s cubic-bezier(0.38, 0.02, 0.68, 0.98) 0.75s infinite;
+    }
+
+    .pt-breast-unit.is-expressing-milk .pt-easter-milk-drop-a {
+        animation-duration: 0.95s;
+    }
+    .pt-breast-unit.is-expressing-milk .pt-easter-milk-drop-b {
+        animation-duration: 0.95s;
+        animation-delay: 0.47s;
+    }
+
+    @keyframes ptEasterMilkFall {
+        0% { transform: translateY(-1.2px) scaleX(1.12) scaleY(0.72); opacity: 0; }
+        18% { transform: translateY(-0.2px) scaleX(1.04) scaleY(0.95); opacity: 0.98; }
+        58% { transform: translateY(3.6px) scaleX(0.86) scaleY(1.22); opacity: 0.96; }
+        92% { transform: translateY(14.5px) scaleX(0.94) scaleY(1.06); opacity: 0; }
+        100% { transform: translateY(15.5px) scale(0.8); opacity: 0; }
+    }
+
+    .pt-easter-milk-spray {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .pt-breast-unit.is-expressing-milk .pt-easter-milk-spray {
+        opacity: 1;
+    }
+
+    .pt-milk-stream-arc {
+        fill: none;
+        stroke: rgba(255, 252, 238, 0.94);
+        stroke-linecap: round;
+        stroke-dasharray: 38 120;
+        stroke-dashoffset: 38;
+        filter: drop-shadow(0 0 3px rgba(255, 240, 195, 0.62));
+    }
+
+    .pt-breast-unit.is-expressing-milk .pt-milk-stream-1 {
+        animation: ptMilkStreamJet 760ms cubic-bezier(0.22, 0.68, 0.36, 1) 4;
+    }
+
+    .pt-breast-unit.is-expressing-milk .pt-milk-stream-2 {
+        animation: ptMilkStreamJet 760ms cubic-bezier(0.22, 0.68, 0.36, 1) 180ms 3;
+    }
+
+    @keyframes ptMilkStreamJet {
+        0% { stroke-dasharray: 10 120; stroke-dashoffset: 10; opacity: 0; }
+        16% { stroke-dasharray: 44 120; stroke-dashoffset: 0; opacity: 0.98; }
+        64% { stroke-dasharray: 36 120; stroke-dashoffset: -62; opacity: 0.90; }
+        100% { stroke-dasharray: 14 120; stroke-dashoffset: -108; opacity: 0; }
+    }
+
+    .pt-breast-unit.is-expressing-milk .pt-milk-spray-pearl-1 {
+        animation: ptMilkSprayPearlA 760ms ease-out 120ms 4;
+    }
+    .pt-breast-unit.is-expressing-milk .pt-milk-spray-pearl-2 {
+        animation: ptMilkSprayPearlB 760ms ease-out 290ms 3;
+    }
+
+    @keyframes ptMilkSprayPearlA {
+        0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+        25% { opacity: 0.96; }
+        100% { transform: translate(-9.8px, 17.5px) scale(0.95); opacity: 0; }
+    }
+    @keyframes ptMilkSprayPearlB {
+        0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+        25% { opacity: 0.92; }
+        100% { transform: translate(6.0px, 18.0px) scale(0.9); opacity: 0; }
+    }
+
     /* --- MALE: Vas Deferens Pulse, Ejaculation Surge & Arousal Twitch --- */
     .pt-vas-pulse {
         fill: none;
@@ -5614,6 +5879,18 @@ var pulse_thread_tracker_default = {
     .pt-bio-zone.pt-zone-male.pt-fx-twitch .pt-vas-pulse {
         opacity: 0.96;
         animation: ptVasFlow 640ms linear 2;
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-vas-pulse {
+        opacity: 0.56;
+        animation: ptVasFlow 1.4s linear infinite;
+    }
+
+    .pt-zone-male.is-shooting-semen .pt-vas-pulse {
+        opacity: 1;
+        stroke-width: 2.3;
+        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
+        animation: ptVasFlow 380ms linear 6;
     }
 
     @keyframes ptVasFlow {
@@ -5654,6 +5931,209 @@ var pulse_thread_tracker_default = {
         56% { transform: translateY(0.5px) scaleY(0.992); }
         80% { transform: translateY(-1.5px) scaleY(1.015); }
         100% { transform: translateY(0) scaleY(1); }
+    }
+
+    /* --- MALE GENITALS EASTER EGG: Up/Down Stroke Semen Leak & Ballistic Semen Shoot --- */
+    .pt-semen-leak-group,
+    .pt-semen-shoot-group {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-semen-leak-group {
+        opacity: 1;
+        transition: opacity 280ms ease;
+    }
+
+    .pt-zone-male.is-shooting-semen .pt-semen-shoot-group {
+        opacity: 1;
+    }
+
+    .pt-semen-meatus-bead {
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.72));
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-semen-meatus-bead {
+        animation: ptSemenBeadWell 1.45s ease-in-out infinite;
+    }
+
+    @keyframes ptSemenBeadWell {
+        0%, 100% { transform: scaleX(0.92) scaleY(0.84); opacity: 0.84; }
+        52% { transform: scaleX(1.18) scaleY(1.22); opacity: 1; }
+    }
+
+    .pt-semen-glans-trail {
+        opacity: 0;
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-semen-glans-trail {
+        opacity: 0.92;
+        animation: ptSemenGlansTrailPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes ptSemenGlansTrailPulse {
+        0%, 100% { opacity: 0.76; }
+        50% { opacity: 0.98; }
+    }
+
+    .pt-semen-leak-thread {
+        transform-box: fill-box;
+        transform-origin: center top;
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-semen-leak-thread {
+        animation: ptSemenLeakThread 1.75s ease-in-out infinite;
+    }
+
+    @keyframes ptSemenLeakThread {
+        0%, 16% { transform: scaleY(0.22) scaleX(1.25); opacity: 0.5; }
+        58% { transform: scaleY(1.06) scaleX(0.75); opacity: 0.92; }
+        75% { transform: scaleY(1.30) scaleX(0.36); opacity: 0.68; }
+        84%, 100% { transform: scaleY(0.20) scaleX(1.25); opacity: 0.48; }
+    }
+
+    .pt-semen-leak-drop-a,
+    .pt-semen-leak-drop-b,
+    .pt-semen-tip-ooze {
+        transform-box: fill-box;
+        transform-origin: center top;
+        filter: drop-shadow(0 1px 2.5px rgba(245, 240, 255, 0.5));
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-semen-leak-drop-a {
+        animation: ptSemenCoronaDrip 1.75s cubic-bezier(0.38, 0.02, 0.68, 0.98) infinite;
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-semen-leak-drop-b {
+        animation: ptSemenCoronaDrip 1.75s cubic-bezier(0.38, 0.02, 0.68, 0.98) 0.88s infinite;
+    }
+
+    .pt-zone-male.is-leaking-semen .pt-semen-tip-ooze {
+        animation: ptSemenTipOoze 2.3s ease-in-out 0.35s infinite;
+    }
+
+    @keyframes ptSemenCoronaDrip {
+        0% { transform: translateY(-1px) scaleX(1.14) scaleY(0.70); opacity: 0; }
+        20% { transform: translateY(0.2px) scaleX(1.04) scaleY(0.96); opacity: 0.98; }
+        60% { transform: translateY(5.2px) scaleX(0.86) scaleY(1.24); opacity: 0.96; }
+        94% { transform: translateY(19.5px) scaleX(0.94) scaleY(1.08); opacity: 0; }
+        100% { transform: translateY(21px) scale(0.8); opacity: 0; }
+    }
+
+    @keyframes ptSemenTipOoze {
+        0%, 15% { transform: translateY(0) scale(0.7); opacity: 0; }
+        48% { transform: translateY(4.5px) scaleX(0.92) scaleY(1.16); opacity: 0.9; }
+        90%, 100% { transform: translateY(13.5px) scale(0.82); opacity: 0; }
+    }
+
+    /* Pressurized Multi-Rope Semen Shoot (4 Staggered Parabolic Spurts) */
+    .pt-semen-rope-outer {
+        fill: none;
+        stroke: rgba(247, 242, 255, 0.95);
+        stroke-linecap: round;
+        stroke-dasharray: 40 130;
+        stroke-dashoffset: 42;
+        opacity: 0;
+        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.72));
+    }
+
+    .pt-semen-rope-core {
+        fill: none;
+        stroke: #ffffff;
+        stroke-linecap: round;
+        stroke-dasharray: 32 130;
+        stroke-dashoffset: 36;
+        opacity: 0;
+    }
+
+    .pt-zone-male.is-shooting-semen .pt-spurt-1 {
+        animation: ptSemenRopeArc 860ms cubic-bezier(0.18, 0.76, 0.34, 1) 0ms 1 forwards;
+    }
+    .pt-zone-male.is-shooting-semen .pt-spurt-2 {
+        animation: ptSemenRopeArc 840ms cubic-bezier(0.18, 0.76, 0.34, 1) 220ms 1 forwards;
+    }
+    .pt-zone-male.is-shooting-semen .pt-spurt-3 {
+        animation: ptSemenRopeArc 780ms cubic-bezier(0.18, 0.76, 0.34, 1) 450ms 1 forwards;
+    }
+    .pt-zone-male.is-shooting-semen .pt-spurt-4 {
+        animation: ptSemenRopeArc 740ms cubic-bezier(0.18, 0.76, 0.34, 1) 690ms 1 forwards;
+    }
+
+    @keyframes ptSemenRopeArc {
+        0% { stroke-dasharray: 8 130; stroke-dashoffset: 10; opacity: 0; transform: translateY(0); }
+        14% { stroke-dasharray: 46 130; stroke-dashoffset: 0; opacity: 1; transform: translateY(0); }
+        54% { stroke-dasharray: 38 130; stroke-dashoffset: -58; opacity: 0.96; transform: translateY(1.2px); }
+        88% { stroke-dasharray: 16 130; stroke-dashoffset: -104; opacity: 0.42; transform: translateY(4.2px); }
+        100% { stroke-dasharray: 6 130; stroke-dashoffset: -116; opacity: 0; transform: translateY(6px); }
+    }
+
+    .pt-semen-meatus-flash {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .pt-zone-male.is-shooting-semen .pt-semen-meatus-flash {
+        animation: ptMeatusSpurtFlash 230ms ease-out 4;
+    }
+
+    @keyframes ptMeatusSpurtFlash {
+        0% { transform: scale(0.6); opacity: 0.98; }
+        100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .pt-semen-glob {
+        opacity: 0;
+        filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.75));
+    }
+
+    .pt-zone-male.is-shooting-semen .pt-glob-1a {
+        animation: ptSemenGlob1A 920ms cubic-bezier(0.16, 0.72, 0.38, 1) 30ms 1 forwards;
+    }
+    .pt-zone-male.is-shooting-semen .pt-glob-1b {
+        animation: ptSemenGlob1B 960ms cubic-bezier(0.16, 0.72, 0.38, 1) 110ms 1 forwards;
+    }
+    .pt-zone-male.is-shooting-semen .pt-glob-2a {
+        animation: ptSemenGlob2A 900ms cubic-bezier(0.16, 0.72, 0.38, 1) 250ms 1 forwards;
+    }
+    .pt-zone-male.is-shooting-semen .pt-glob-2b {
+        animation: ptSemenGlob2B 940ms cubic-bezier(0.16, 0.72, 0.38, 1) 330ms 1 forwards;
+    }
+    .pt-zone-male.is-shooting-semen .pt-glob-3 {
+        animation: ptSemenGlob3 840ms cubic-bezier(0.16, 0.72, 0.38, 1) 480ms 1 forwards;
+    }
+
+    @keyframes ptSemenGlob1A {
+        0% { transform: translate(0, -1px) scale(0.5); opacity: 0; }
+        15% { opacity: 1; }
+        46% { transform: translate(-11.5px, -18.5px) scale(1.12); opacity: 0.98; }
+        100% { transform: translate(-24.5px, -3.5px) scale(0.88); opacity: 0; }
+    }
+    @keyframes ptSemenGlob1B {
+        0% { transform: translate(0, -1px) scale(0.45); opacity: 0; }
+        18% { opacity: 0.95; }
+        48% { transform: translate(-8.2px, -15.2px) scale(0.95); opacity: 0.92; }
+        100% { transform: translate(-18.5px, -1.0px) scale(0.76); opacity: 0; }
+    }
+    @keyframes ptSemenGlob2A {
+        0% { transform: translate(0, -1px) scale(0.5); opacity: 0; }
+        15% { opacity: 1; }
+        46% { transform: translate(10.8px, -17.2px) scale(1.08); opacity: 0.98; }
+        100% { transform: translate(22.8px, -2.0px) scale(0.86); opacity: 0; }
+    }
+    @keyframes ptSemenGlob2B {
+        0% { transform: translate(0, -1px) scale(0.45); opacity: 0; }
+        18% { opacity: 0.92; }
+        48% { transform: translate(7.5px, -13.8px) scale(0.92); opacity: 0.90; }
+        100% { transform: translate(16.8px, 1.5px) scale(0.74); opacity: 0; }
+    }
+    @keyframes ptSemenGlob3 {
+        0% { transform: translate(0, -1px) scale(0.5); opacity: 0; }
+        16% { opacity: 0.98; }
+        48% { transform: translate(-6.2px, -13.5px) scale(1.02); opacity: 0.94; }
+        100% { transform: translate(-13.8px, 1.8px) scale(0.80); opacity: 0; }
     }
 
     /* --- ANAL & PROSTATE: Tightness-Driven Clench & Prostate Compression --- */
@@ -6001,6 +6481,13 @@ var pulse_thread_tracker_default = {
                                         <stop offset="76%" stop-color="#fffcf0" stop-opacity="0.96" />
                                         <stop offset="100%" stop-color="#e3cca0" stop-opacity="0.88" />
                                     </linearGradient>
+                                    <!-- 3D Creamy-Ivory Milk Droplet Pearl -->
+                                    <radialGradient id="pt-milk-drop-grad-{{@index}}" cx="34%" cy="28%" r="72%">
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.99" />
+                                        <stop offset="38%" stop-color="#fffdf2" stop-opacity="0.96" />
+                                        <stop offset="78%" stop-color="#f3deb4" stop-opacity="0.92" />
+                                        <stop offset="100%" stop-color="#e0c490" stop-opacity="0.94" />
+                                    </radialGradient>
                                     <!-- Lower-pole gravitational crescent shadow (renders OVER milk fill for 3D depth) -->
                                     <linearGradient id="pt-under-shade-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
                                         <stop offset="0%" stop-color="#4e1330" stop-opacity="0" />
@@ -6082,6 +6569,26 @@ var pulse_thread_tracker_default = {
                                             <path d="M {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXLeft}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
                                         </g>
                                         {{/if}}
+                                        <!-- Easter Egg: Repeated-Pull Nipple Milk Leak & Expressing Letdown Streams (Left) -->
+                                        <g class="pt-easter-milk pt-easter-milk-l" transform="translate({{breastGeometry.apexXLeft}}, {{breastGeometry.milkDropY}})" pointer-events="none">
+                                            <path d="M -2.0 -2.1 Q 0 -0.1 2.0 -2.1 Q 0 -1.0 -2.0 -2.1 Z" fill="rgba(255,253,242,0.95)" />
+                                            <path d="M -1.2 -1.6 Q 0 -0.7 1.2 -1.6" fill="none" stroke="#ffffff" stroke-width="0.65" stroke-linecap="round" />
+                                            <path class="pt-easter-milk-thread" d="M -0.58 -1.4 Q 0 2.6 0 6.6 Q 0 2.6 0.58 -1.4 Z" fill="rgba(255,251,236,0.88)" />
+                                            <g class="pt-easter-milk-drop-a">
+                                                <path d="M 0 0 C 0 0 2.05 3.1 2.05 4.45 C 2.05 5.6 1.12 6.45 0 6.45 C -1.12 6.45 -2.05 5.6 -2.05 4.45 C -2.05 3.1 0 0 0 0 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle cx="-0.65" cy="3.9" r="0.58" fill="#ffffff" />
+                                            </g>
+                                            <g class="pt-easter-milk-drop-b">
+                                                <path d="M 0.35 0.4 C 0.35 0.4 1.95 2.9 1.95 4.0 C 1.95 4.95 1.22 5.65 0.35 5.65 C -0.52 5.65 -1.25 4.95 -1.25 4.0 C -1.25 2.9 0.35 0.4 0.35 0.4 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle cx="-0.15" cy="3.6" r="0.46" fill="#ffffff" />
+                                            </g>
+                                            <g class="pt-easter-milk-spray">
+                                                <path class="pt-milk-stream-arc pt-milk-stream-1" pathLength="100" stroke-width="1.45" d="M -0.4 -1.9 C -3.8 1.2 -7.4 7.8 -10.2 16.8" />
+                                                <path class="pt-milk-stream-arc pt-milk-stream-2" pathLength="100" stroke-width="1.15" d="M 0.35 -1.8 C 2.5 2.0 4.6 8.4 6.2 17.2" />
+                                                <circle class="pt-milk-spray-pearl-1" cx="-0.4" cy="-1.6" r="1.25" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle class="pt-milk-spray-pearl-2" cx="0.35" cy="-1.6" r="1.05" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                            </g>
+                                        </g>
                                     </g>
                                 </g>
 
@@ -6121,6 +6628,26 @@ var pulse_thread_tracker_default = {
                                             <path d="M {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXRight}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
                                         </g>
                                         {{/if}}
+                                        <!-- Easter Egg: Repeated-Pull Nipple Milk Leak & Expressing Letdown Streams (Right) -->
+                                        <g class="pt-easter-milk pt-easter-milk-r" transform="translate({{breastGeometry.apexXRight}}, {{breastGeometry.milkDropY}})" pointer-events="none">
+                                            <path d="M -2.0 -2.1 Q 0 -0.1 2.0 -2.1 Q 0 -1.0 -2.0 -2.1 Z" fill="rgba(255,253,242,0.95)" />
+                                            <path d="M -1.2 -1.6 Q 0 -0.7 1.2 -1.6" fill="none" stroke="#ffffff" stroke-width="0.65" stroke-linecap="round" />
+                                            <path class="pt-easter-milk-thread" d="M -0.58 -1.4 Q 0 2.6 0 6.6 Q 0 2.6 0.58 -1.4 Z" fill="rgba(255,251,236,0.88)" />
+                                            <g class="pt-easter-milk-drop-a">
+                                                <path d="M 0 0 C 0 0 2.05 3.1 2.05 4.45 C 2.05 5.6 1.12 6.45 0 6.45 C -1.12 6.45 -2.05 5.6 -2.05 4.45 C -2.05 3.1 0 0 0 0 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle cx="-0.65" cy="3.9" r="0.58" fill="#ffffff" />
+                                            </g>
+                                            <g class="pt-easter-milk-drop-b">
+                                                <path d="M -0.35 0.4 C -0.35 0.4 1.25 2.9 1.25 4.0 C 1.25 4.95 0.52 5.65 -0.35 5.65 C -1.22 5.65 -1.95 4.95 -1.95 4.0 C -1.95 2.9 -0.35 0.4 -0.35 0.4 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle cx="-0.85" cy="3.6" r="0.46" fill="#ffffff" />
+                                            </g>
+                                            <g class="pt-easter-milk-spray" transform="scale(-1, 1)">
+                                                <path class="pt-milk-stream-arc pt-milk-stream-1" pathLength="100" stroke-width="1.45" d="M -0.4 -1.9 C -3.8 1.2 -7.4 7.8 -10.2 16.8" />
+                                                <path class="pt-milk-stream-arc pt-milk-stream-2" pathLength="100" stroke-width="1.15" d="M 0.35 -1.8 C 2.5 2.0 4.6 8.4 6.2 17.2" />
+                                                <circle class="pt-milk-spray-pearl-1" cx="-0.4" cy="-1.6" r="1.25" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle class="pt-milk-spray-pearl-2" cx="0.35" cy="-1.6" r="1.05" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                            </g>
+                                        </g>
                                     </g>
                                 </g>
                                 <circle class="pt-touch-ripple" cx="50" cy="64" r="7.5" />
@@ -6233,6 +6760,24 @@ var pulse_thread_tracker_default = {
                                         <stop offset="0%" stop-color="#df7ca2" />
                                         <stop offset="55%" stop-color="#9c3861" />
                                         <stop offset="100%" stop-color="#4c142d" />
+                                    </radialGradient>
+                                    <!-- Refractive Wet Hydrogel Gradients for Fertile Cervical Mucus -->
+                                    <linearGradient id="pt-mucus-sheen-grad-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="#fff4fa" stop-opacity="0.30" />
+                                        <stop offset="45%" stop-color="#ffdcee" stop-opacity="0.14" />
+                                        <stop offset="100%" stop-color="#fff7fc" stop-opacity="0.38" />
+                                    </linearGradient>
+                                    <linearGradient id="pt-mucus-gel-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0.15">
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.80" />
+                                        <stop offset="35%" stop-color="#fff3fa" stop-opacity="0.48" />
+                                        <stop offset="72%" stop-color="#f5cde2" stop-opacity="0.32" />
+                                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.72" />
+                                    </linearGradient>
+                                    <radialGradient id="pt-mucus-drop-grad-{{@index}}" cx="34%" cy="28%" r="72%">
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.97" />
+                                        <stop offset="36%" stop-color="#fff5fb" stop-opacity="0.76" />
+                                        <stop offset="74%" stop-color="#f6cde4" stop-opacity="0.42" />
+                                        <stop offset="100%" stop-color="#fff0f8" stop-opacity="0.86" />
                                     </radialGradient>
                                     <!-- Cervical collar 3D torus -->
                                     <radialGradient id="pt-cervix-grad-{{@index}}" cx="36%" cy="30%" r="68%">
@@ -6396,10 +6941,52 @@ var pulse_thread_tracker_default = {
                                             <path class="pt-rugae-light" d="M 40.6 145.4 Q 50 149.2 59.4 145.4" />
                                         </g>
 
-                                        <!-- Shimmering Fertile Cervical Mucus Strands (active during ovulation / high receptivity) -->
-                                        <path class="pt-fertile-mucus" d="M 47.5 96 C 46 112 48.5 128 47.5 150" />
-                                        <path class="pt-fertile-mucus" style="animation-delay: 1.1s;" d="M 52.5 96 C 54 114 51.2 130 52.5 150" />
+                                        <!-- Believably Wet Fertile Cervical Mucus: Mucosal Glaze, Spinnbarkeit Webs & Gliding Hydrogel Beads -->
+                                        <g class="pt-mucus-canal-layer">
+                                            <!-- Dewy wet canal sheen & specular rugae highlights -->
+                                            <path class="pt-mucus-wet-glaze" fill="url(#pt-mucus-sheen-grad-{{@index}})"
+                                                  d="M 43.2 97 C 38.8 112 37.2 126 39 138 C 40.4 145.5 43.5 149.8 46.2 152.2 C 48.6 154 51.4 154 53.8 152.2 C 56.5 149.8 59.6 145.5 61 138 C 62.8 126 61.2 112 56.8 97 Q 50 100.5 43.2 97 Z" />
+                                            <path d="M 41.2 106.8 Q 50 111.8 58.8 106.8 M 39.2 116.8 Q 50 122.4 60.8 116.8 M 38.8 126.8 Q 50 132.4 61.2 126.8 M 39.8 136.8 Q 50 142 60.2 136.8"
+                                                  fill="none" stroke="rgba(255,250,254,0.42)" stroke-width="0.75" stroke-linecap="round" />
 
+                                            <!-- Viscous Spinnbarkeit elastic strands bridging across the canal folds -->
+                                            <g class="pt-mucus-web-strand pt-mucus-web-1">
+                                                <path d="M 39.5 110.8 Q 50 115.6 60.5 110.5 Q 50 113.8 39.5 110.8 Z" fill="url(#pt-mucus-gel-grad-{{@index}})" />
+                                                <path d="M 40.8 111.1 Q 50 114.6 59.2 110.9" fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="0.55" stroke-linecap="round" />
+                                            </g>
+                                            <g class="pt-mucus-web-strand pt-mucus-web-2">
+                                                <path d="M 37.4 123.8 Q 50 129.8 62.6 123.5 Q 50 127.6 37.4 123.8 Z" fill="url(#pt-mucus-gel-grad-{{@index}})" />
+                                                <path d="M 39.0 124.2 Q 50 128.6 61.0 123.9" fill="none" stroke="rgba(255,255,255,0.80)" stroke-width="0.6" stroke-linecap="round" />
+                                            </g>
+                                            <g class="pt-mucus-web-strand pt-mucus-web-3">
+                                                <path d="M 40.0 138.8 Q 50 144.0 60.0 138.6 Q 50 142.0 40.0 138.8 Z" fill="url(#pt-mucus-gel-grad-{{@index}})" />
+                                                <path d="M 41.5 139.1 Q 50 143.0 58.5 138.9" fill="none" stroke="rgba(255,255,255,0.78)" stroke-width="0.55" stroke-linecap="round" />
+                                            </g>
+
+                                            <!-- Continuous viscous descending rivulets + specular filaments -->
+                                            <path d="M 47.6 95 C 45.6 109 48.6 124 46.8 139 C 46.2 145 47.8 150.5 48.8 154.8"
+                                                  fill="none" stroke="rgba(255,242,250,0.52)" stroke-width="1.85" stroke-linecap="round" />
+                                            <path d="M 47.3 95 C 45.3 109 48.3 124 46.5 139 C 45.9 145 47.5 150.5 48.5 154.8"
+                                                  fill="none" stroke="rgba(255,255,255,0.86)" stroke-width="0.65" stroke-linecap="round" />
+                                            <path d="M 52.4 95 C 54.4 111 51.2 126 53.1 140 C 53.8 145.5 52.2 150.8 51.2 154.8"
+                                                  fill="none" stroke="rgba(255,242,250,0.48)" stroke-width="1.65" stroke-linecap="round" />
+                                            <path d="M 52.1 95 C 54.1 111 50.9 126 52.8 140 C 53.5 145.5 51.9 150.8 50.9 154.8"
+                                                  fill="none" stroke="rgba(255,255,255,0.80)" stroke-width="0.6" stroke-linecap="round" />
+
+                                            <!-- Slowly gliding refractive hydrogel mucus beads -->
+                                            <g class="pt-mucus-glide-bead pt-mucus-bead-1">
+                                                <ellipse cx="47.2" cy="103" rx="1.55" ry="2.35" fill="url(#pt-mucus-drop-grad-{{@index}})" />
+                                                <circle cx="46.7" cy="102.1" r="0.52" fill="#ffffff" />
+                                            </g>
+                                            <g class="pt-mucus-glide-bead pt-mucus-bead-2">
+                                                <ellipse cx="52.6" cy="105" rx="1.4" ry="2.15" fill="url(#pt-mucus-drop-grad-{{@index}})" />
+                                                <circle cx="52.1" cy="104.2" r="0.48" fill="#ffffff" />
+                                            </g>
+                                            <g class="pt-mucus-glide-bead pt-mucus-bead-3">
+                                                <ellipse cx="49.8" cy="107" rx="1.25" ry="1.95" fill="url(#pt-mucus-drop-grad-{{@index}})" />
+                                                <circle cx="49.4" cy="106.3" r="0.44" fill="#ffffff" />
+                                            </g>
+                                        </g>
                                         <!-- Deep Fornix Pockets -->
                                         <path class="pt-fornix" d="M 37.5 96.5 Q 42 102.2 47.5 100.5 M 62.5 96.5 Q 58 102.2 52.5 100.5" />
                                         <path class="pt-fornix-rim" d="M 38.2 95.5 Q 42 100.5 47 99.2 M 61.8 95.5 Q 58 100.5 53 99.2" />
@@ -6414,6 +7001,35 @@ var pulse_thread_tracker_default = {
                                             <path class="pt-labia-cushion" fill="url(#pt-labia-grad-{{@index}})"
                                                   d="M 59 151.5 C 62.5 154 61.5 158.8 55.5 159.4 C 52.8 159.6 51 158.2 50.6 156.2 C 53.2 155.8 56.2 154 59 151.5 Z" />
                                             <path d="M 59 154.6 C 57 156.6 54.4 157.4 52.4 157.4" fill="none" stroke="rgba(255,235,244,0.34)" stroke-width="0.9" stroke-linecap="round" />
+                                        </g>
+
+                                        <!-- Wet Labial Introitus Meniscus Pool & Gravity-Stretched Viscous Mucus Drip -->
+                                        <g class="pt-mucus-introitus-drip">
+                                            <path d="M 41.6 153.8 C 43.8 156.2 46.6 157.4 49.0 157.2 M 58.4 153.8 C 56.2 156.2 53.4 157.4 51.0 157.2"
+                                                  fill="none" stroke="rgba(255,250,254,0.68)" stroke-width="1.05" stroke-linecap="round" />
+                                            <path d="M 45.0 155.0 Q 50 159.0 55.0 155.0 Q 50 156.9 45.0 155.0 Z" fill="url(#pt-mucus-drop-grad-{{@index}})" />
+                                            <path d="M 46.3 155.7 Q 50 157.9 53.7 155.7" fill="none" stroke="#ffffff" stroke-width="0.75" stroke-linecap="round" />
+
+                                            <!-- Elastic stretching spinnbarkeit filament -->
+                                            <g class="pt-mucus-viscous-thread">
+                                                <path d="M 49.05 156.1 Q 50 160.2 50 163.6 Q 50 160.2 50.95 156.1 Z" fill="url(#pt-mucus-gel-grad-{{@index}})" />
+                                                <path d="M 49.85 156.3 L 49.95 162.8" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="0.48" stroke-linecap="round" />
+                                            </g>
+
+                                            <!-- Primary swelling & detaching refractive mucus teardrop -->
+                                            <g class="pt-mucus-viscous-drop">
+                                                <path d="M 50 156.3 C 50 156.3 52.35 159.7 52.35 161.35 C 52.35 162.75 51.3 163.8 50 163.8 C 48.7 163.8 47.65 162.75 47.65 161.35 C 47.65 159.7 50 156.3 50 156.3 Z"
+                                                      fill="url(#pt-mucus-drop-grad-{{@index}})" stroke="rgba(255,255,255,0.62)" stroke-width="0.38" />
+                                                <path d="M 48.55 160.3 C 48.4 161.4 48.85 162.4 49.65 162.8" fill="none" stroke="#ffffff" stroke-width="0.62" stroke-linecap="round" />
+                                                <circle cx="49.1" cy="159.6" r="0.52" fill="#ffffff" />
+                                            </g>
+
+                                            <!-- Secondary asymmetrical labial dew droplet -->
+                                            <g class="pt-mucus-side-drop">
+                                                <path d="M 53.3 156.8 C 53.3 156.8 54.7 158.9 54.7 159.9 C 54.7 160.75 54.08 161.4 53.3 161.4 C 52.52 161.4 51.9 160.75 51.9 159.9 C 51.9 158.9 53.3 156.8 53.3 156.8 Z"
+                                                      fill="url(#pt-mucus-drop-grad-{{@index}})" stroke="rgba(255,255,255,0.5)" stroke-width="0.3" />
+                                                <circle cx="52.85" cy="159.3" r="0.4" fill="#ffffff" />
+                                            </g>
                                         </g>
                                     </g>
 
@@ -6438,6 +7054,14 @@ var pulse_thread_tracker_default = {
                                         <ellipse class="pt-cervix-collar" cx="50" cy="90" rx="12.2" ry="8.2" fill="url(#pt-cervix-grad-{{@index}})" />
                                         <path class="pt-jiggle-gleam" d="M 41 86.2 Q 50 82.6 59 86.2" fill="none" stroke="rgba(255,238,246,0.48)" stroke-width="1.35" stroke-linecap="round" />
                                         <circle class="pt-cervix-os" cx="50" cy="90.2" r="{{cervixOsR stats}}" />
+                                        <!-- Glossy translucent mucus tongue hanging from the fertile cervical os -->
+                                        <g class="pt-cervix-mucus-plug">
+                                            <path d="M 46.8 90.6 Q 50 95.8 53.2 90.6 C 52.1 95.2 51.05 99.6 50 103.5 C 48.95 99.6 47.9 95.2 46.8 90.6 Z"
+                                                  fill="url(#pt-mucus-drop-grad-{{@index}})" />
+                                            <path d="M 48.0 92.1 Q 50 95.0 52.0 92.1" fill="none" stroke="#ffffff" stroke-width="0.7" stroke-linecap="round" />
+                                            <ellipse cx="50" cy="102.6" rx="1.15" ry="1.55" fill="url(#pt-mucus-drop-grad-{{@index}})" />
+                                            <circle cx="49.55" cy="102.0" r="0.45" fill="#ffffff" />
+                                        </g>
                                         {{#if (eq (cervixState stats) "split")}}
                                         <path class="pt-cervix-tear" d="M 40.5 86 L 44.2 89.8 L 40 92.2 L 43.8 95.4 M 59.5 86 L 55.8 89.8 L 60 92.2 L 56.2 95.4" />
                                         {{/if}}
@@ -6542,7 +7166,7 @@ var pulse_thread_tracker_default = {
                         <div class="pt-part-hud" aria-hidden="true"></div>
                         <div class="pt-male-visuals {{#if (eq stats.sex "futanari")}}pt-futa-accent{{/if}}" style="--delta-semen-y: {{physiology.semenDeltaY}}px;">
                             <div class="pt-penis-container">
-                                <svg class="pt-penis-svg" viewBox="-4 -4 108 148" aria-hidden="true" focusable="false">
+                                <svg class="pt-penis-svg" viewBox="-6 -18 112 162" aria-hidden="true" focusable="false">
                                     <defs>
                                         <clipPath id="pt-testis-clip-l-{{@index}}">
                                             <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" />
@@ -6574,6 +7198,13 @@ var pulse_thread_tracker_default = {
                                             <stop offset="68%" stop-color="#f7f2fb" stop-opacity="0.94" />
                                             <stop offset="100%" stop-color="#c3b4cf" stop-opacity="0.88" />
                                         </linearGradient>
+                                        <!-- Thick Pearlescent 3D Semen Globule Gradient -->
+                                        <radialGradient id="pt-semen-drop-grad-{{@index}}" cx="34%" cy="28%" r="72%">
+                                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.99" />
+                                            <stop offset="40%" stop-color="#faf6fe" stop-opacity="0.95" />
+                                            <stop offset="78%" stop-color="#dfd3ec" stop-opacity="0.88" />
+                                            <stop offset="100%" stop-color="#f2ecfa" stop-opacity="0.94" />
+                                        </radialGradient>
                                         <!-- Erect 3D Shaft cylindrical shading -->
                                         <linearGradient id="pt-male-shaft-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0">
                                             <stop offset="0%" stop-color="#9e5e4e" />
@@ -6681,6 +7312,66 @@ var pulse_thread_tracker_default = {
                                                 <circle class="pt-penis-precum" cx="50" cy="4.4" r="2.2" />
                                                 <circle cx="49.3" cy="3.8" r="0.7" fill="#ffffff" />
                                                 {{/if}}
+                                                <!-- Easter Egg: Up/Down Stroke Semen Leak & Multi-Rope Ballistic Semen Shoot -->
+                                                <g class="pt-easter-semen" transform="translate(50, 5.2)" pointer-events="none">
+                                                    <!-- Stage 1: Gentle/Moderate Stroke Leak (meatus bead + glans rivulet + corona drip) -->
+                                                    <g class="pt-semen-leak-group">
+                                                        <g class="pt-semen-glans-trail">
+                                                            <path d="M 0 -0.2 C -1.2 5.8 -2.9 13.2 -3.5 21.8" fill="none" stroke="rgba(248,242,255,0.68)" stroke-width="2.2" stroke-linecap="round" />
+                                                            <path d="M -0.35 -0.2 C -1.5 5.8 -3.2 13.2 -3.8 21.8" fill="none" stroke="#ffffff" stroke-width="0.75" stroke-linecap="round" />
+                                                            <path d="M -6.4 21.3 Q -3.5 23.8 -0.6 21.8 Q -3.5 22.6 -6.4 21.3 Z" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                        </g>
+                                                        <g class="pt-semen-meatus-bead">
+                                                            <ellipse cx="0" cy="-0.85" rx="2.9" ry="2.15" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-0.85" cy="-1.45" r="0.72" fill="#ffffff" />
+                                                        </g>
+                                                        <path class="pt-semen-leak-thread" d="M -4.1 22.1 Q -3.5 26.8 -3.5 31.4 Q -3.5 26.8 -2.9 22.1 Z" fill="rgba(250,246,255,0.88)" />
+                                                        <g class="pt-semen-leak-drop-a">
+                                                            <path d="M -3.5 22.2 C -3.5 22.2 -1.25 25.6 -1.25 27.1 C -1.25 28.4 -2.26 29.35 -3.5 29.35 C -4.74 29.35 -5.75 28.4 -5.75 27.1 C -5.75 25.6 -3.5 22.2 -3.5 22.2 Z"
+                                                                  fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-4.2" cy="26.5" r="0.62" fill="#ffffff" />
+                                                        </g>
+                                                        <g class="pt-semen-leak-drop-b">
+                                                            <path d="M -3.5 22.4 C -3.5 22.4 -1.75 25.1 -1.75 26.3 C -1.75 27.35 -2.53 28.1 -3.5 28.1 C -4.47 28.1 -5.25 27.35 -5.25 26.3 C -5.25 25.1 -3.5 22.4 -3.5 22.4 Z"
+                                                                  fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-4.05" cy="25.8" r="0.5" fill="#ffffff" />
+                                                        </g>
+                                                        <g class="pt-semen-tip-ooze">
+                                                            <ellipse cx="2.4" cy="3.8" rx="1.35" ry="2.0" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="1.95" cy="3.1" r="0.46" fill="#ffffff" />
+                                                        </g>
+                                                    </g>
+
+                                                    <!-- Stage 2: High-Intensity Stroking Climax (4 Staggered Ballistic Semen Ropes & Globules) -->
+                                                    <g class="pt-semen-shoot-group">
+                                                        <circle class="pt-semen-meatus-flash" cx="0" cy="-1.2" r="3.4" fill="rgba(255,255,255,0.88)" />
+                                                        <!-- Spurt 1: High Left Parabolic Rope -->
+                                                        <path class="pt-semen-rope-outer pt-spurt-1" pathLength="100" stroke-width="3.1" d="M 0 -1.0 C -3.2 -19.5 -13.8 -22.0 -23.5 -5.5" />
+                                                        <path class="pt-semen-rope-core pt-spurt-1" pathLength="100" stroke-width="1.25" d="M 0 -1.0 C -3.2 -19.5 -13.8 -22.0 -23.5 -5.5" />
+                                                        <!-- Spurt 2: High Right Parabolic Rope -->
+                                                        <path class="pt-semen-rope-outer pt-spurt-2" pathLength="100" stroke-width="2.7" d="M 0 -1.0 C 3.0 -18.0 12.8 -20.2 21.8 -4.0" />
+                                                        <path class="pt-semen-rope-core pt-spurt-2" pathLength="100" stroke-width="1.1" d="M 0 -1.0 C 3.0 -18.0 12.8 -20.2 21.8 -4.0" />
+                                                        <!-- Spurt 3: Center-Left Fountain Arc -->
+                                                        <path class="pt-semen-rope-outer pt-spurt-3" pathLength="100" stroke-width="2.35" d="M 0 -1.0 C -1.6 -13.5 -7.8 -15.0 -13.2 -1.5" />
+                                                        <path class="pt-semen-rope-core pt-spurt-3" pathLength="100" stroke-width="0.95" d="M 0 -1.0 C -1.6 -13.5 -7.8 -15.0 -13.2 -1.5" />
+                                                        <!-- Spurt 4: Final Thick Arc Draping Over Glans -->
+                                                        <path class="pt-semen-rope-outer pt-spurt-4" pathLength="100" stroke-width="2.15" d="M 0 -1.0 C 1.5 -8.2 6.2 -9.0 9.6 4.5" />
+                                                        <path class="pt-semen-rope-core pt-spurt-4" pathLength="100" stroke-width="0.85" d="M 0 -1.0 C 1.5 -8.2 6.2 -9.0 9.6 4.5" />
+
+                                                        <!-- Ballistic Pearlescent Semen Globules -->
+                                                        <g class="pt-semen-glob pt-glob-1a">
+                                                            <ellipse cx="0" cy="-1" rx="2.1" ry="1.55" transform="rotate(-28)" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-0.6" cy="-1.4" r="0.55" fill="#ffffff" />
+                                                        </g>
+                                                        <circle class="pt-semen-glob pt-glob-1b" cx="0" cy="-1" r="1.35" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                        <g class="pt-semen-glob pt-glob-2a">
+                                                            <ellipse cx="0" cy="-1" rx="1.95" ry="1.45" transform="rotate(26)" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-0.5" cy="-1.35" r="0.5" fill="#ffffff" />
+                                                        </g>
+                                                        <circle class="pt-semen-glob pt-glob-2b" cx="0" cy="-1" r="1.25" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                        <circle class="pt-semen-glob pt-glob-3" cx="0" cy="-1" r="1.55" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                    </g>
+                                                </g>
                                             </g>
                                         </g>
                                     </g>
