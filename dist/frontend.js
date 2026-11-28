@@ -8610,8 +8610,10 @@ var pulse_thread_tracker_default = {
        ========================================= */
     .pt-tab-bar {
         display: flex;
+        flex-wrap: nowrap;
         gap: 7px;
-        padding: 14px 18px 2px 18px;
+        padding: 14px 18px 4px 18px;
+        width: 100%;
         max-width: 100%;
         min-width: 0;
         overflow-x: auto;
@@ -8619,14 +8621,30 @@ var pulse_thread_tracker_default = {
         scrollbar-width: none;
         -webkit-overflow-scrolling: touch;
         touch-action: pan-x pinch-zoom;
-        overscroll-behavior: contain;
-        scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
+        overscroll-behavior-y: auto;
+        scroll-snap-type: x proximity;
         pointer-events: auto;
         cursor: grab;
     }
+    .pt-tab-bar.is-dragging {
+        scroll-snap-type: none;
+        cursor: grabbing;
+    }
     .pt-tab-bar:active { cursor: grabbing; }
     .pt-tab-bar::-webkit-scrollbar { display: none; }
-
+    .pt-tab-bar.can-scroll-right:not(.can-scroll-left) {
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%);
+        mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%);
+    }
+    .pt-tab-bar.can-scroll-left:not(.can-scroll-right) {
+        -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 26px), transparent 100%);
+        mask-image: linear-gradient(to left, #000 calc(100% - 26px), transparent 100%);
+    }
+    .pt-tab-bar.can-scroll-left.can-scroll-right {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+    }
     .pt-tab {
         display: flex;
         align-items: center;
@@ -10283,6 +10301,9 @@ var pulse_thread_tracker_default = {
         opacity: 1;
     }
     .pt-root-body {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         max-height: 0;
         overflow: hidden;
         transition: max-height 280ms ease;
@@ -10293,6 +10314,9 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-root-inner {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
         opacity: 0;
         transform: translate3d(0, -10px, 0);
         transition: opacity 180ms ease, transform 180ms ease;
@@ -11083,6 +11107,24 @@ var pulse_thread_tracker_default = {
     .pt-bladder-drip {
         animation-duration: var(--pt-drip-rate, 1.6s);
     }
+
+    /* --- INTERACTIVE SOFT-BODY JIGGLE PHYSICS --- */
+    .pt-jiggle-part {
+        transform-box: view-box;
+        cursor: grab;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        will-change: transform;
+    }
+
+    .pt-jiggle-part.is-grabbed {
+        cursor: grabbing;
+    }
+
+    .pt-bio-zone.pt-fx-jiggle .pt-meniscus-slosh {
+        animation: ptMeniscusSplash 700ms ease-in-out 1;
+    }
 </style>
 
 <div class="pulse-tabbed-root sim-tracker-tabs">
@@ -11121,8 +11163,8 @@ var pulse_thread_tracker_default = {
             <input type="radio" name="pt-char" id="pt-char-{{@index}}" class="pt-char-radio" {{#if @first}}checked{{/if}}>
             {{/each}}
 
-            <!-- Tab bar -->
-            <div class="pt-tab-bar" onpointerdown="event.stopPropagation()" onpointermove="event.stopPropagation()" onpointerup="event.stopPropagation()" ontouchstart="event.stopPropagation()" ontouchmove="event.stopPropagation()" ontouchend="event.stopPropagation()" onwheel="event.stopPropagation()">
+            <!-- Tab bar (scroll & Lumiverse swipe interception bound in frontend.ts) -->
+            <div class="pt-tab-bar">
                 {{#each characters}}
                 <label class="pt-tab" for="pt-char-{{@index}}" style="{{#if bgColor}}background: {{adjustColorBrightness bgColor 15}}; border-color: {{adjustColorBrightness bgColor 30}};{{/if}}">
                     <div class="pt-tab-avatar" style="{{#if bgColor}}background: linear-gradient(145deg, {{adjustColorBrightness bgColor 60}} 0%, {{adjustColorBrightness darkerBgColor 50}} 100%);{{/if}} color: #fff;">
@@ -11210,8 +11252,10 @@ var pulse_thread_tracker_default = {
                         <div class="pt-breast-vessel">
                             <svg class="pt-breast-svg" viewBox="-4 4 108 118" aria-hidden="true" focusable="false">
                                 <defs>
-                                    <clipPath id="pt-breast-clip-{{@index}}">
+                                    <clipPath id="pt-breast-clip-l-{{@index}}">
                                         <path d="{{breastGeometry.pathLeft}}" />
+                                    </clipPath>
+                                    <clipPath id="pt-breast-clip-r-{{@index}}">
                                         <path d="{{breastGeometry.pathRight}}" />
                                     </clipPath>
                                     <radialGradient id="pt-breast-aura-{{@index}}" cx="50%" cy="56%" r="54%">
@@ -11282,74 +11326,78 @@ var pulse_thread_tracker_default = {
                                 <path class="pt-breast-fold" d="{{breastGeometry.foldLeftPath}}" />
                                 <path class="pt-breast-fold" d="{{breastGeometry.foldRightPath}}" />
 
-                                <!-- 3D Breast Volume Bases (interactive letdown trigger) -->
-                                <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
-                                    <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-l-{{@index}})" d="{{breastGeometry.pathLeft}}" />
-                                    <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-r-{{@index}})" d="{{breastGeometry.pathRight}}" />
-                                </g>
-
-                                <!-- Clipped Interior: Mammary Duct Tree, Animated Letdown Flow, Milk Fill & Specular -->
-                                <g clip-path="url(#pt-breast-clip-{{@index}})" pointer-events="none">
-                                    <!-- Delicate branching lactiferous ducts + animated letdown flow shimmer -->
-                                    <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductLeftPath}}" />
-                                    <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductRightPath}}" />
-                                    <path class="pt-breast-duct-flow" d="{{breastGeometry.ductLeftPath}}" />
-                                    <path class="pt-breast-duct-flow" d="{{breastGeometry.ductRightPath}}" />
-
-                                    <!-- Milk Fill -->
-                                    <rect class="pt-milk-liquid" fill="url(#pt-milk-grad-{{@index}})" x="0" y="{{breastGeometry.fillTop}}" width="100" height="{{breastGeometry.fillHeight}}" />
-                                    {{#if (gt stats.breast_fullness_pct 0)}}
-                                    <!-- Curved 3D Milk Meniscus + Glint -->
-                                    <g class="pt-meniscus-slosh">
-                                        <ellipse cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
-                                        <ellipse cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
-                                        <path d="M 8 {{breastGeometry.fillTop}} C 28 {{breastGeometry.fillSurfaceMid}} 72 {{breastGeometry.fillSurfaceMid}} 92 {{breastGeometry.fillTop}}"
-                                              fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.4" stroke-linecap="round" />
-                                    </g>
-                                    {{/if}}
-
-                                    <!-- Translucent Lower-Pole Gravitational Shadow (keeps 3D volume even at 100% milk!) -->
-                                    <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeLeftPath}}" />
-                                    <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeRightPath}}" />
-
-                                    <!-- Soft Upper-Dome Gloss & Curved Glass Specular Sheen -->
-                                    <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXLeft}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
-                                    <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXRight}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
-                                    <path class="pt-breast-specular" d="{{breastGeometry.specularLeftPath}}" />
-                                    <path class="pt-breast-specular" d="{{breastGeometry.specularRightPath}}" />
-                                </g>
-
-                                <!-- Sculpted Medial Cleavage Shadow -->
+                                <!-- Sculpted Medial Cleavage Shadow (stays anchored on torso for 3D bounce parallax) -->
                                 <path class="pt-breast-cleavage" pointer-events="none" d="{{breastGeometry.cleavagePath}}" />
 
-                                <!-- Natural Anatomical Contour Outlines (open upper slope, luminous outer/lower/cleavage curves) -->
-                                <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourLeftPath}}" />
-                                <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourRightPath}}" />
+                                <!-- LEFT BREAST SOFT-BODY JIGGLE UNIT (volume + ducts + milk + outline + nipple + milk drip move together) -->
+                                <g class="pt-jiggle-part pt-breast-unit" data-pt-jiggle="breast-l" data-pt-origin="{{breastGeometry.pivotXLeft}} {{breastGeometry.pivotY}}" data-pt-mass="{{breastGeometry.mass}}">
+                                    <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
+                                        <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-l-{{@index}})" d="{{breastGeometry.pathLeft}}" />
+                                    </g>
+                                    <g clip-path="url(#pt-breast-clip-l-{{@index}})" pointer-events="none">
+                                        <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductLeftPath}}" />
+                                        <path class="pt-breast-duct-flow" d="{{breastGeometry.ductLeftPath}}" />
+                                        <rect class="pt-milk-liquid" fill="url(#pt-milk-grad-{{@index}})" x="0" y="{{breastGeometry.fillTop}}" width="52" height="{{breastGeometry.fillHeight}}" />
+                                        {{#if (gt stats.breast_fullness_pct 0)}}
+                                        <g class="pt-meniscus-slosh">
+                                            <ellipse cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
+                                            <path d="M 8 {{breastGeometry.fillTop}} Q {{breastGeometry.apexXLeft}} {{breastGeometry.fillSurfaceMid}} 50 {{breastGeometry.fillTop}}"
+                                                  fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.4" stroke-linecap="round" />
+                                        </g>
+                                        {{/if}}
+                                        <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeLeftPath}}" />
+                                        <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXLeft}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
+                                        <path class="pt-breast-specular" d="{{breastGeometry.specularLeftPath}}" />
+                                    </g>
+                                    <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourLeftPath}}" />
+                                    <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.nippleTip}}">
+                                        <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" fill="url(#pt-areola-grad-{{@index}})" />
+                                        <ellipse cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.nippleShadowY}}" rx="{{breastGeometry.nippleR}}" ry="1.8" fill="rgba(22,4,14,0.48)" />
+                                        <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" fill="url(#pt-nipple-grad-{{@index}})" />
+                                        <circle cx="{{breastGeometry.nippleHighlightXLeft}}" cy="{{breastGeometry.nippleHighlightY}}" r="0.95" fill="rgba(255,248,252,0.82)" />
+                                    </g>
+                                    <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="7" />
+                                    {{#if (and stats.lactating (gt stats.breast_fullness_pct 15))}}
+                                    <g class="pt-milk-drip">
+                                        <path d="M {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXLeft}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
+                                    </g>
+                                    {{/if}}
+                                </g>
 
-                                <!-- 3D Areola Disks + Sculpted Nipple Domes (click triggers letdown + Womb oxytocin reflex) -->
-                                <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.nippleTip}}">
-                                    <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" fill="url(#pt-areola-grad-{{@index}})" />
-                                    <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" fill="url(#pt-areola-grad-{{@index}})" />
-                                    <ellipse cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.nippleShadowY}}" rx="{{breastGeometry.nippleR}}" ry="1.8" fill="rgba(22,4,14,0.48)" />
-                                    <ellipse cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.nippleShadowY}}" rx="{{breastGeometry.nippleR}}" ry="1.8" fill="rgba(22,4,14,0.48)" />
-                                    <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" fill="url(#pt-nipple-grad-{{@index}})" />
-                                    <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" fill="url(#pt-nipple-grad-{{@index}})" />
-                                    <circle cx="{{breastGeometry.nippleHighlightXLeft}}" cy="{{breastGeometry.nippleHighlightY}}" r="0.95" fill="rgba(255,248,252,0.82)" />
-                                    <circle cx="{{breastGeometry.nippleHighlightXRight}}" cy="{{breastGeometry.nippleHighlightY}}" r="0.95" fill="rgba(255,248,252,0.82)" />
+                                <!-- RIGHT BREAST SOFT-BODY JIGGLE UNIT -->
+                                <g class="pt-jiggle-part pt-breast-unit" data-pt-jiggle="breast-r" data-pt-origin="{{breastGeometry.pivotXRight}} {{breastGeometry.pivotY}}" data-pt-mass="{{breastGeometry.mass}}">
+                                    <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
+                                        <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-r-{{@index}})" d="{{breastGeometry.pathRight}}" />
+                                    </g>
+                                    <g clip-path="url(#pt-breast-clip-r-{{@index}})" pointer-events="none">
+                                        <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductRightPath}}" />
+                                        <path class="pt-breast-duct-flow" d="{{breastGeometry.ductRightPath}}" />
+                                        <rect class="pt-milk-liquid" fill="url(#pt-milk-grad-{{@index}})" x="48" y="{{breastGeometry.fillTop}}" width="52" height="{{breastGeometry.fillHeight}}" />
+                                        {{#if (gt stats.breast_fullness_pct 0)}}
+                                        <g class="pt-meniscus-slosh">
+                                            <ellipse cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
+                                            <path d="M 50 {{breastGeometry.fillTop}} Q {{breastGeometry.apexXRight}} {{breastGeometry.fillSurfaceMid}} 92 {{breastGeometry.fillTop}}"
+                                                  fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.4" stroke-linecap="round" />
+                                        </g>
+                                        {{/if}}
+                                        <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeRightPath}}" />
+                                        <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXRight}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
+                                        <path class="pt-breast-specular" d="{{breastGeometry.specularRightPath}}" />
+                                    </g>
+                                    <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourRightPath}}" />
+                                    <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.nippleTip}}">
+                                        <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" fill="url(#pt-areola-grad-{{@index}})" />
+                                        <ellipse cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.nippleShadowY}}" rx="{{breastGeometry.nippleR}}" ry="1.8" fill="rgba(22,4,14,0.48)" />
+                                        <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" fill="url(#pt-nipple-grad-{{@index}})" />
+                                        <circle cx="{{breastGeometry.nippleHighlightXRight}}" cy="{{breastGeometry.nippleHighlightY}}" r="0.95" fill="rgba(255,248,252,0.82)" />
+                                    </g>
+                                    <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="7" />
+                                    {{#if (and stats.lactating (gt stats.breast_fullness_pct 15))}}
+                                    <g class="pt-milk-drip" style="animation-delay: 1.1s;">
+                                        <path d="M {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXRight}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
+                                    </g>
+                                    {{/if}}
                                 </g>
-                                <!-- Haptic ripple rings on nipple stimulation / oxytocin coupling -->
-                                <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="7" />
-                                <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="7" />
-
-                                {{#if (and stats.lactating (gt stats.breast_fullness_pct 15))}}
-                                <!-- Animated Glistening Milk Droplets when actively lactating -->
-                                <g class="pt-milk-drip">
-                                    <path d="M {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXLeft}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
-                                </g>
-                                <g class="pt-milk-drip" style="animation-delay: 1.1s;">
-                                    <path d="M {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXRight}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
-                                </g>
-                                {{/if}}
                             </svg>
                         </div>
                         <div class="pt-bio-panel">
@@ -11544,18 +11592,46 @@ var pulse_thread_tracker_default = {
                                 <circle class="pt-haptic-ring pt-haptic-ring-ovary" cx="9.5" cy="36" r="8" />
                                 <circle class="pt-haptic-ring pt-haptic-ring-ovary" cx="90.5" cy="36" r="8" />
 
-                                <!-- Thick 3D Myometrium outer shell & Endometrial Cavity -->
-                                <g data-pt-action="pulse-cervix" data-pt-tip="{{physiology.wombTip}}">
-                                    <path class="pt-womb-wall" fill="url(#pt-womb-wall-grad-{{@index}})"
-                                          d="M 50 18 C 66 18 78 30 78 46 C 78 60 70 70 61 80 C 57 84 55 88 54 92 L 46 92 C 45 88 43 84 39 80 C 30 70 22 60 22 46 C 22 30 34 18 50 18 Z" />
-                                    <path class="pt-womb-rim-highlight" d="M 27 42 C 27.5 30 36 22 48 21.5" />
-                                    <path d="M 73 46 C 72.5 56 67 65 60 73" fill="none" stroke="rgba(255,190,220,0.16)" stroke-width="1.2" stroke-linecap="round" />
-                                    <path class="pt-womb-inner" fill="url(#pt-womb-cav-{{@index}})"
-                                          d="M 50 24 C 62 24 72 34 72 46 C 72 57 66 66 58 74 C 54 78 52 83 50 88 C 48 83 46 78 42 74 C 34 66 28 57 28 46 C 28 34 38 24 50 24 Z" />
-                                    <path class="pt-womb-endometrium-bevel"
-                                          d="M 50 25.5 C 61 25.5 70.3 34.8 70.3 46 C 70.3 56.2 64.6 64.8 57 72.6" />
-                                    <path d="M 35 42 Q 50 47 65 42 M 34 54 Q 50 59 66 54 M 40 66 Q 50 70 60 66"
-                                          fill="none" stroke="rgba(255,175,210,0.10)" stroke-width="1" stroke-linecap="round" />
+                                <!-- Thick 3D Myometrium, Endometrial Cavity, Womb Fluid & Seed (unified soft-body jiggle unit) -->
+                                <g class="pt-jiggle-part" data-pt-jiggle="womb" data-pt-origin="50 86" data-pt-mass="{{physiology.wombMass}}">
+                                    <g data-pt-action="pulse-cervix" data-pt-tip="{{physiology.wombTip}}">
+                                        <path class="pt-womb-wall" fill="url(#pt-womb-wall-grad-{{@index}})"
+                                              d="M 50 18 C 66 18 78 30 78 46 C 78 60 70 70 61 80 C 57 84 55 88 54 92 L 46 92 C 45 88 43 84 39 80 C 30 70 22 60 22 46 C 22 30 34 18 50 18 Z" />
+                                        <path class="pt-womb-rim-highlight" d="M 27 42 C 27.5 30 36 22 48 21.5" />
+                                        <path d="M 73 46 C 72.5 56 67 65 60 73" fill="none" stroke="rgba(255,190,220,0.16)" stroke-width="1.2" stroke-linecap="round" />
+                                        <path class="pt-womb-inner" fill="url(#pt-womb-cav-{{@index}})"
+                                              d="M 50 24 C 62 24 72 34 72 46 C 72 57 66 66 58 74 C 54 78 52 83 50 88 C 48 83 46 78 42 74 C 34 66 28 57 28 46 C 28 34 38 24 50 24 Z" />
+                                        <path class="pt-womb-endometrium-bevel"
+                                              d="M 50 25.5 C 61 25.5 70.3 34.8 70.3 46 C 70.3 56.2 64.6 64.8 57 72.6" />
+                                        <path d="M 35 42 Q 50 47 65 42 M 34 54 Q 50 59 66 54 M 40 66 Q 50 70 60 66"
+                                              fill="none" stroke="rgba(255,175,210,0.10)" stroke-width="1" stroke-linecap="round" />
+                                    </g>
+
+                                    <!-- Pearlescent 3D Womb Fluid + Turn-Delta Rise + Sloshing Meniscus + Floating Bubbles -->
+                                    <g clip-path="url(#pt-womb-clip-{{@index}})" pointer-events="none">
+                                        <g class="pt-fluid-surge-group">
+                                            <rect class="pt-womb-liquid" fill="url(#pt-womb-semen-grad-{{@index}})" x="0" y="{{wombFillTop stats.womb_fullness_pct}}" width="100" height="{{wombFillHeight stats.womb_fullness_pct}}" />
+                                            {{#if (gt stats.womb_fullness_pct 0)}}
+                                            <g class="pt-meniscus-slosh">
+                                                <ellipse class="pt-meniscus-top" cx="50" cy="{{wombFillTop stats.womb_fullness_pct}}" rx="24" ry="3.2" />
+                                                <path class="pt-meniscus-glint" d="M 36 {{subtract (wombFillTop stats.womb_fullness_pct) 0.4}} Q 46 {{add (wombFillTop stats.womb_fullness_pct) 1.5}} 56 {{subtract (wombFillTop stats.womb_fullness_pct) 0.2}}" />
+                                            </g>
+                                            <circle class="pt-fluid-bubble" cx="43" cy="{{add (wombFillTop stats.womb_fullness_pct) 7}}" r="1.2" fill="rgba(255,255,255,0.62)" />
+                                            <circle class="pt-fluid-bubble" style="animation-delay: 1.1s;" cx="56" cy="{{add (wombFillTop stats.womb_fullness_pct) 11}}" r="0.9" fill="rgba(255,255,255,0.52)" />
+                                            <circle class="pt-fluid-bubble" style="animation-delay: 2.2s;" cx="49" cy="{{add (wombFillTop stats.womb_fullness_pct) 15}}" r="1.4" fill="rgba(255,255,255,0.45)" />
+                                            {{/if}}
+                                        </g>
+                                        <rect x="61" y="22" width="14" height="70" fill="rgba(35,8,24,0.22)" />
+                                        <rect x="28" y="22" width="6" height="70" fill="rgba(255,255,255,0.10)" />
+                                    </g>
+
+                                    {{#if (or stats.preg (eq (cycleStage stats) "pregnancy"))}}
+                                    <!-- Glowing 3D Amniotic Sac & Seed inside womb -->
+                                    <circle class="pt-womb-seed-halo" cx="50" cy="54" r="9.5" />
+                                    <circle cx="50" cy="54" r="6.5" fill="rgba(255,232,160,0.16)" stroke="rgba(255,240,190,0.55)" stroke-width="0.7" />
+                                    <circle class="pt-womb-seed" cx="50" cy="54" r="4.1" fill="url(#pt-seed-grad-{{@index}})" />
+                                    <ellipse cx="48.5" cy="52.4" rx="1.3" ry="0.8" transform="rotate(-25 48.5 52.4)" fill="rgba(255,255,255,0.85)" />
+                                    {{/if}}
                                 </g>
 
                                 <!-- Thick 3D Vaginal Outer Wall, Cylindrical Lumen & Peristaltic Rugae (click triggers clench wave) -->
@@ -11625,33 +11701,6 @@ var pulse_thread_tracker_default = {
                                     <path d="M 50 156 C 50 156 52.4 160 52.4 161.6 C 52.4 163 51.3 164 50 164 C 48.7 164 47.6 163 47.6 161.6 C 47.6 160 50 156 50 156 Z" fill="rgba(255,255,255,0.94)" />
                                     <circle cx="49.2" cy="161" r="0.65" fill="#ffffff" />
                                 </g>
-                                {{/if}}
-
-                                <!-- Pearlescent 3D Womb Fluid + Turn-Delta Rise + Sloshing Meniscus + Floating Bubbles -->
-                                <g clip-path="url(#pt-womb-clip-{{@index}})" pointer-events="none">
-                                    <g class="pt-fluid-surge-group">
-                                        <rect class="pt-womb-liquid" fill="url(#pt-womb-semen-grad-{{@index}})" x="0" y="{{wombFillTop stats.womb_fullness_pct}}" width="100" height="{{wombFillHeight stats.womb_fullness_pct}}" />
-                                        {{#if (gt stats.womb_fullness_pct 0)}}
-                                        <g class="pt-meniscus-slosh">
-                                            <ellipse class="pt-meniscus-top" cx="50" cy="{{wombFillTop stats.womb_fullness_pct}}" rx="24" ry="3.2" />
-                                            <path class="pt-meniscus-glint" d="M 36 {{subtract (wombFillTop stats.womb_fullness_pct) 0.4}} Q 46 {{add (wombFillTop stats.womb_fullness_pct) 1.5}} 56 {{subtract (wombFillTop stats.womb_fullness_pct) 0.2}}" />
-                                        </g>
-                                        <circle class="pt-fluid-bubble" cx="43" cy="{{add (wombFillTop stats.womb_fullness_pct) 7}}" r="1.2" fill="rgba(255,255,255,0.62)" />
-                                        <circle class="pt-fluid-bubble" style="animation-delay: 1.1s;" cx="56" cy="{{add (wombFillTop stats.womb_fullness_pct) 11}}" r="0.9" fill="rgba(255,255,255,0.52)" />
-                                        <circle class="pt-fluid-bubble" style="animation-delay: 2.2s;" cx="49" cy="{{add (wombFillTop stats.womb_fullness_pct) 15}}" r="1.4" fill="rgba(255,255,255,0.45)" />
-                                        {{/if}}
-                                    </g>
-                                    <!-- Subtle inner cavity shadow along right edge so liquid looks cylindrical -->
-                                    <rect x="61" y="22" width="14" height="70" fill="rgba(35,8,24,0.22)" />
-                                    <rect x="28" y="22" width="6" height="70" fill="rgba(255,255,255,0.10)" />
-                                </g>
-
-                                {{#if (or stats.preg (eq (cycleStage stats) "pregnancy"))}}
-                                <!-- Glowing 3D Amniotic Sac & Seed inside womb -->
-                                <circle class="pt-womb-seed-halo" cx="50" cy="54" r="9.5" />
-                                <circle cx="50" cy="54" r="6.5" fill="rgba(255,232,160,0.16)" stroke="rgba(255,240,190,0.55)" stroke-width="0.7" />
-                                <circle class="pt-womb-seed" cx="50" cy="54" r="4.1" fill="url(#pt-seed-grad-{{@index}})" />
-                                <ellipse cx="48.5" cy="52.4" rx="1.3" ry="0.8" transform="rotate(-25 48.5 52.4)" fill="rgba(255,255,255,0.85)" />
                                 {{/if}}
 
                                 <!-- X-Ray diagnostic axis & pelvic nerve telemetry lines -->
@@ -11762,8 +11811,10 @@ var pulse_thread_tracker_default = {
                             <div class="pt-penis-container">
                                 <svg class="pt-penis-svg" viewBox="-4 -4 108 148" aria-hidden="true" focusable="false">
                                     <defs>
-                                        <clipPath id="pt-penis-clip-{{@index}}">
+                                        <clipPath id="pt-testis-clip-l-{{@index}}">
                                             <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" />
+                                        </clipPath>
+                                        <clipPath id="pt-testis-clip-r-{{@index}}">
                                             <ellipse cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" />
                                         </clipPath>
                                         <radialGradient id="pt-male-aura-{{@index}}" cx="50%" cy="52%" r="54%">
@@ -11817,9 +11868,8 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="50" cy="72" rx="48" ry="66" fill="url(#pt-male-aura-{{@index}})" />
                                     <ellipse cx="50" cy="137" rx="34" ry="4.5" fill="rgba(0,0,0,0.48)" />
 
-                                    <!-- Sculpted Bilobed Scrotal Sac -->
-                                    <!-- Sculpted Bilobed Scrotal Sac, Vas Deferens & Testes (interactive) -->
-                                    <g data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
+                                    <!-- Sculpted Bilobed Scrotal Sac + Independent Left/Right Testes (pendulum & soft-body jiggle) -->
+                                    <g class="pt-jiggle-part pt-scrotum-unit" data-pt-jiggle="scrotum" data-pt-origin="50 78" data-pt-mass="{{physiology.scrotumMass}}" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
                                         <path class="pt-scrotum-sac" fill="url(#pt-scrotum-grad-{{@index}})"
                                               d="M 34 78 C 20 82 10 96 12 113 C 14 128 24 136 37 135 C 44 134.5 48 130.5 50 127.5 C 52 130.5 56 134.5 63 135 C 76 136 86 128 88 113 C 90 96 80 82 66 78 Z" />
                                         <path d="M 50 86 C 49.6 102 50.4 114 50 127" fill="none" stroke="rgba(16,4,12,0.45)" stroke-width="1.6" stroke-linecap="round" />
@@ -11829,58 +11879,72 @@ var pulse_thread_tracker_default = {
                                         <path class="pt-vas-deferens" d="M 27 89 C 30 78 39 74 44 64 M 73 89 C 70 78 61 74 56 64" />
                                         <path class="pt-vas-pulse" d="M 27 89 C 30 78 39 74 44 64 M 73 89 C 70 78 61 74 56 64" />
 
-                                        <!-- Paired Anatomical Testes (translucent cutaway chambers) -->
-                                        <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="url(#pt-testicle-cav-{{@index}})" />
-                                        <ellipse cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="url(#pt-testicle-cav-{{@index}})" />
-                                        <path class="pt-epididymis" d="M 20 100 C 21 90 28 85 36 87 M 80 100 C 79 90 72 85 64 87" />
-
-                                        <!-- Clipped 3D Pearlescent Semen Reservoir + Dual Meniscus -->
-                                        <g clip-path="url(#pt-penis-clip-{{@index}})" pointer-events="none">
-                                            <rect class="pt-semen-fill" fill="url(#pt-semen-grad-{{@index}})" x="0" y="{{semenFillTop (semenPercent stats)}}" width="100" height="{{semenFillHeight (semenPercent stats)}}" />
-                                            {{#if (gt (semenPercent stats) 0)}}
-                                            <ellipse class="pt-meniscus-top" cx="32" cy="{{semenFillTop (semenPercent stats)}}" rx="17" ry="2.8" />
-                                            <ellipse class="pt-meniscus-top" cx="68" cy="{{semenFillTop (semenPercent stats)}}" rx="17" ry="2.8" />
-                                            <path class="pt-meniscus-glint" d="M 22 {{subtract (semenFillTop (semenPercent stats)) 0.3}} Q 31 {{add (semenFillTop (semenPercent stats)) 1.2}} 40 {{subtract (semenFillTop (semenPercent stats)) 0.2}}" />
-                                            <path class="pt-meniscus-glint" d="M 58 {{subtract (semenFillTop (semenPercent stats)) 0.3}} Q 67 {{add (semenFillTop (semenPercent stats)) 1.2}} 76 {{subtract (semenFillTop (semenPercent stats)) 0.2}}" />
-                                            <circle class="pt-fluid-bubble" cx="29" cy="{{add (semenFillTop (semenPercent stats)) 7}}" r="1.1" fill="rgba(255,255,255,0.62)" />
-                                            <circle class="pt-fluid-bubble" style="animation-delay: 1.4s;" cx="71" cy="{{add (semenFillTop (semenPercent stats)) 8}}" r="1.0" fill="rgba(255,255,255,0.58)" />
-                                            {{/if}}
-                                            <rect x="40" y="84" width="10" height="48" fill="rgba(20,6,18,0.22)" />
-                                            <rect x="77" y="84" width="10" height="48" fill="rgba(20,6,18,0.24)" />
+                                        <!-- LEFT TESTIS SOFT-BODY JIGGLE UNIT -->
+                                        <g class="pt-jiggle-part pt-testis-unit" data-pt-jiggle="testis-l" data-pt-origin="34 86" data-pt-mass="{{physiology.scrotumMass}}" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
+                                            <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="url(#pt-testicle-cav-{{@index}})" />
+                                            <path class="pt-epididymis" d="M 20 100 C 21 90 28 85 36 87" />
+                                            <g clip-path="url(#pt-testis-clip-l-{{@index}})" pointer-events="none">
+                                                <rect class="pt-semen-fill" fill="url(#pt-semen-grad-{{@index}})" x="0" y="{{semenFillTop (semenPercent stats)}}" width="54" height="{{semenFillHeight (semenPercent stats)}}" />
+                                                {{#if (gt (semenPercent stats) 0)}}
+                                                <g class="pt-meniscus-slosh">
+                                                    <ellipse class="pt-meniscus-top" cx="32" cy="{{semenFillTop (semenPercent stats)}}" rx="17" ry="2.8" />
+                                                    <path class="pt-meniscus-glint" d="M 22 {{subtract (semenFillTop (semenPercent stats)) 0.3}} Q 31 {{add (semenFillTop (semenPercent stats)) 1.2}} 40 {{subtract (semenFillTop (semenPercent stats)) 0.2}}" />
+                                                </g>
+                                                <circle class="pt-fluid-bubble" cx="29" cy="{{add (semenFillTop (semenPercent stats)) 7}}" r="1.1" fill="rgba(255,255,255,0.62)" />
+                                                {{/if}}
+                                                <rect x="40" y="84" width="10" height="48" fill="rgba(20,6,18,0.22)" />
+                                            </g>
+                                            <ellipse class="pt-testicle-wall" cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="none" />
+                                            <path d="M 23.5 96 C 21.5 102 21.5 109 23.8 115" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6" stroke-linecap="round" pointer-events="none" />
                                         </g>
 
-                                        <ellipse class="pt-testicle-wall" cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="none" />
-                                        <ellipse class="pt-testicle-wall" cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="none" />
-                                        <path d="M 23.5 96 C 21.5 102 21.5 109 23.8 115" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6" stroke-linecap="round" />
-                                        <path d="M 59.5 96 C 57.8 102 58 109 60.2 115" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round" />
+                                        <!-- RIGHT TESTIS SOFT-BODY JIGGLE UNIT -->
+                                        <g class="pt-jiggle-part pt-testis-unit" data-pt-jiggle="testis-r" data-pt-origin="66 86" data-pt-mass="{{physiology.scrotumMass}}" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
+                                            <ellipse cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="url(#pt-testicle-cav-{{@index}})" />
+                                            <path class="pt-epididymis" d="M 80 100 C 79 90 72 85 64 87" />
+                                            <g clip-path="url(#pt-testis-clip-r-{{@index}})" pointer-events="none">
+                                                <rect class="pt-semen-fill" fill="url(#pt-semen-grad-{{@index}})" x="46" y="{{semenFillTop (semenPercent stats)}}" width="54" height="{{semenFillHeight (semenPercent stats)}}" />
+                                                {{#if (gt (semenPercent stats) 0)}}
+                                                <g class="pt-meniscus-slosh">
+                                                    <ellipse class="pt-meniscus-top" cx="68" cy="{{semenFillTop (semenPercent stats)}}" rx="17" ry="2.8" />
+                                                    <path class="pt-meniscus-glint" d="M 58 {{subtract (semenFillTop (semenPercent stats)) 0.3}} Q 67 {{add (semenFillTop (semenPercent stats)) 1.2}} 76 {{subtract (semenFillTop (semenPercent stats)) 0.2}}" />
+                                                </g>
+                                                <circle class="pt-fluid-bubble" style="animation-delay: 1.4s;" cx="71" cy="{{add (semenFillTop (semenPercent stats)) 8}}" r="1.0" fill="rgba(255,255,255,0.58)" />
+                                                {{/if}}
+                                                <rect x="77" y="84" width="10" height="48" fill="rgba(20,6,18,0.24)" />
+                                            </g>
+                                            <ellipse class="pt-testicle-wall" cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="none" />
+                                            <path d="M 59.5 96 C 57.8 102 58 109 60.2 115" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round" pointer-events="none" />
+                                        </g>
                                     </g>
 
                                     <!-- Cast shadow of shaft base onto upper scrotum -->
-                                    <ellipse cx="50" cy="84" rx="16" ry="5.5" fill="rgba(12,3,10,0.46)" />
+                                    <ellipse cx="50" cy="84" rx="16" ry="5.5" fill="rgba(12,3,10,0.46)" pointer-events="none" />
 
-                                    <!-- Erect 3D Shaft & Glans (arousal breathe, ejaculation/prostate-coupled twitch) -->
-                                    <g class="pt-male-shaft-group" data-pt-action="pulse-male" data-pt-tip="{{physiology.maleTip}}">
-                                        <path class="pt-penis-shaft-body" fill="url(#pt-male-shaft-grad-{{@index}})"
-                                              d="M 35.8 84 C 34.8 66 34.5 46 36.2 28 L 63.8 28 C 65.5 46 65.2 66 64.2 84 C 60 88.5 40 88.5 35.8 84 Z" />
-                                        <path class="pt-penis-urethra" d="M 50 18 L 50 82" />
-                                        <path class="pt-vas-pulse" d="M 50 82 L 50 12" />
-                                        <path d="M 41.2 31 C 40.4 49 40.6 66 41.4 81" fill="none" stroke="rgba(255,244,238,0.40)" stroke-width="2.6" stroke-linecap="round" />
-                                        <path class="pt-shaft-vein" d="M 55.2 33 C 58 45 52.8 58 56.2 71 C 57.4 76 55.2 81 53.5 84" />
-                                        <path class="pt-shaft-vein-gloss" d="M 54.5 33 C 57.3 45 52.1 58 55.5 71" />
-                                        <path class="pt-shaft-sulcus" d="M 35.6 29.2 Q 50 36.2 64.4 29.2" />
-                                        <path fill="url(#pt-male-corona-grad-{{@index}})" stroke="rgba(85,24,38,0.45)" stroke-width="0.7"
-                                              d="M 33.4 25.4 C 33.4 30.8 40.5 33.6 50 33.6 C 59.5 33.6 66.6 30.8 66.6 25.4 C 66.6 21.8 59.5 20.4 50 20.4 C 40.5 20.4 33.4 21.8 33.4 25.4 Z" />
-                                        <path class="pt-penis-glans-body" fill="url(#pt-male-glans-grad-{{@index}})"
-                                              d="M 50 2.5 C 59.2 2.5 66.2 12 65.8 24.4 C 65.4 29.4 58.6 31.6 50 31.6 C 41.4 31.6 34.6 29.4 34.2 24.4 C 33.8 12 40.8 2.5 50 2.5 Z" />
-                                        <path d="M 40.5 11.4 C 42.4 7.2 46.2 5.4 48.6 6.8 C 45.2 10.2 43.2 15.8 42.4 21.4 C 39.8 20.2 39.2 14.8 40.5 11.4 Z" fill="rgba(255,248,252,0.56)" />
-                                        <path d="M 37.5 27.6 Q 50 31.2 61.5 27.6" fill="none" stroke="rgba(255,235,242,0.44)" stroke-width="1.15" stroke-linecap="round" />
-                                        <path class="pt-shaft-meatus" d="M 50 5.5 L 50 11" />
-                                        {{#if (gt (semenPercent stats) 55)}}
-                                        <circle class="pt-penis-precum" cx="50" cy="4.4" r="2.2" />
-                                        <circle cx="49.3" cy="3.8" r="0.7" fill="#ffffff" />
-                                        {{/if}}
+                                    <!-- Erect 3D Shaft & Glans (outer cantilever spring-jiggle wraps inner CSS breathe/twitch) -->
+                                    <g class="pt-jiggle-part pt-penis-unit" data-pt-jiggle="penis" data-pt-origin="50 85" data-pt-mass="1.0">
+                                        <g class="pt-male-shaft-group" data-pt-action="pulse-male" data-pt-tip="{{physiology.maleTip}}">
+                                            <path class="pt-penis-shaft-body" fill="url(#pt-male-shaft-grad-{{@index}})"
+                                                  d="M 35.8 84 C 34.8 66 34.5 46 36.2 28 L 63.8 28 C 65.5 46 65.2 66 64.2 84 C 60 88.5 40 88.5 35.8 84 Z" />
+                                            <path class="pt-penis-urethra" d="M 50 18 L 50 82" />
+                                            <path class="pt-vas-pulse" d="M 50 82 L 50 12" />
+                                            <path d="M 41.2 31 C 40.4 49 40.6 66 41.4 81" fill="none" stroke="rgba(255,244,238,0.40)" stroke-width="2.6" stroke-linecap="round" />
+                                            <path class="pt-shaft-vein" d="M 55.2 33 C 58 45 52.8 58 56.2 71 C 57.4 76 55.2 81 53.5 84" />
+                                            <path class="pt-shaft-vein-gloss" d="M 54.5 33 C 57.3 45 52.1 58 55.5 71" />
+                                            <path class="pt-shaft-sulcus" d="M 35.6 29.2 Q 50 36.2 64.4 29.2" />
+                                            <path fill="url(#pt-male-corona-grad-{{@index}})" stroke="rgba(85,24,38,0.45)" stroke-width="0.7"
+                                                  d="M 33.4 25.4 C 33.4 30.8 40.5 33.6 50 33.6 C 59.5 33.6 66.6 30.8 66.6 25.4 C 66.6 21.8 59.5 20.4 50 20.4 C 40.5 20.4 33.4 21.8 33.4 25.4 Z" />
+                                            <path class="pt-penis-glans-body" fill="url(#pt-male-glans-grad-{{@index}})"
+                                                  d="M 50 2.5 C 59.2 2.5 66.2 12 65.8 24.4 C 65.4 29.4 58.6 31.6 50 31.6 C 41.4 31.6 34.6 29.4 34.2 24.4 C 33.8 12 40.8 2.5 50 2.5 Z" />
+                                            <path d="M 40.5 11.4 C 42.4 7.2 46.2 5.4 48.6 6.8 C 45.2 10.2 43.2 15.8 42.4 21.4 C 39.8 20.2 39.2 14.8 40.5 11.4 Z" fill="rgba(255,248,252,0.56)" />
+                                            <path d="M 37.5 27.6 Q 50 31.2 61.5 27.6" fill="none" stroke="rgba(255,235,242,0.44)" stroke-width="1.15" stroke-linecap="round" />
+                                            <path class="pt-shaft-meatus" d="M 50 5.5 L 50 11" />
+                                            {{#if (gt (semenPercent stats) 55)}}
+                                            <circle class="pt-penis-precum" cx="50" cy="4.4" r="2.2" />
+                                            <circle cx="49.3" cy="3.8" r="0.7" fill="#ffffff" />
+                                            {{/if}}
+                                        </g>
                                     </g>
-
                                     <!-- Haptic click / prostate-coupled twitch ring -->
                                     <circle class="pt-haptic-ring pt-haptic-ring-male" cx="50" cy="22" r="14" />
                                 </svg>
@@ -12011,17 +12075,19 @@ var pulse_thread_tracker_default = {
                                 <circle class="pt-prostate-wave" cx="20.5" cy="76" r="11" />
                                 <circle class="pt-prostate-wave" cx="20.5" cy="76" r="11" style="animation-delay: 0.9s;" />
                                 {{/if}}
-                                <g class="pt-prostate {{#if (gt stats.prostate_stimulation_pct 45)}}glow{{/if}}" data-pt-action="pulse-prostate" data-pt-tip="{{physiology.prostateTip}}">
-                                    <path fill="url(#pt-prostate-grad-{{@index}})"
-                                          d="M 27 62 C 19 59 11.5 67.5 12.5 77.5 C 13.5 87.5 22 93.5 28.5 89.5 C 31.8 87.4 31.5 79.5 30 72 C 29.2 68 29 63 27 62 Z" />
-                                    <path d="M 20.5 64 C 19 72 20 80 22 87" fill="none" stroke="rgba(90,10,45,0.42)" stroke-width="0.9" stroke-linecap="round" />
-                                    <ellipse cx="17.2" cy="70.5" rx="2.6" ry="1.4" transform="rotate(-24 17.2 70.5)" fill="rgba(255,245,250,0.62)" stroke="none" />
+                                <g class="pt-jiggle-part" data-pt-jiggle="prostate" data-pt-origin="28 76" data-pt-mass="0.75">
+                                    <g class="pt-prostate {{#if (gt stats.prostate_stimulation_pct 45)}}glow{{/if}}" data-pt-action="pulse-prostate" data-pt-tip="{{physiology.prostateTip}}">
+                                        <path fill="url(#pt-prostate-grad-{{@index}})"
+                                              d="M 27 62 C 19 59 11.5 67.5 12.5 77.5 C 13.5 87.5 22 93.5 28.5 89.5 C 31.8 87.4 31.5 79.5 30 72 C 29.2 68 29 63 27 62 Z" />
+                                        <path d="M 20.5 64 C 19 72 20 80 22 87" fill="none" stroke="rgba(90,10,45,0.42)" stroke-width="0.9" stroke-linecap="round" />
+                                        <ellipse cx="17.2" cy="70.5" rx="2.6" ry="1.4" transform="rotate(-24 17.2 70.5)" fill="rgba(255,245,250,0.62)" stroke="none" />
+                                    </g>
                                 </g>
                                 <circle class="pt-haptic-ring pt-haptic-ring-prostate" cx="20.5" cy="76" r="10" />
                                 {{/if}}
 
-                                <!-- Interactive Rectal Wall, Lumen, Peristaltic Folds & Sphincter Cushions -->
-                                <g data-pt-action="clench-anal" data-pt-tip="{{physiology.analTip}}">
+                                <!-- Interactive Rectal Wall, Lumen, Peristaltic Folds & Sphincter Cushions (soft-body jiggle) -->
+                                <g class="pt-jiggle-part" data-pt-jiggle="anal" data-pt-origin="50 108" data-pt-mass="0.9" data-pt-action="clench-anal" data-pt-tip="{{physiology.analTip}}">
                                     <path class="pt-anal-wall" fill="url(#pt-anal-wall-grad-{{@index}})"
                                           d="M 36.5 12 C 27 28 19 50 23.2 81.5 C 25.8 98.5 38 109.5 43.5 111.5 C 47.5 113 52.5 113 56.5 111.5 C 62 109.5 74.2 98.5 76.8 81.5 C 81 50 73 28 63.5 12 C 56 17.5 44 17.5 36.5 12 Z" />
                                     <path d="M 34 22 C 27 38 23.8 57 26.2 78" fill="none" stroke="rgba(255,225,255,0.34)" stroke-width="1.5" stroke-linecap="round" />
@@ -12235,7 +12301,8 @@ var pulse_thread_tracker_default = {
                                 <ellipse class="pt-bladder-strain-ring" cx="50" cy="96.5" rx="34" ry="33" style="animation-delay: 0.7s;" />
                                 {{/if}}
 
-                                <!-- Interactive Detrusor Bladder Body + Urine Fill + Sphincter (trembles under strain) -->
+                                <!-- Interactive Detrusor Bladder Body + Urine Fill + Sphincter (outer soft-body jiggle + inner tremor) -->
+                                <g class="pt-jiggle-part" data-pt-jiggle="bladder" data-pt-origin="50 128" data-pt-mass="{{physiology.bladderMass}}">
                                 <g class="pt-bladder-body-group" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.bladderTip}}">
                                     <path class="pt-bladder-wall {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}" fill="url(#pt-bladder-wall-grad-{{@index}})"
                                           d="M 50 64 C 70 64 82 78 82 96 C 82 115 69 129 50 129 C 31 129 18 115 18 96 C 18 78 30 64 50 64 Z" />
@@ -12274,6 +12341,7 @@ var pulse_thread_tracker_default = {
                                         <rect x="64" y="68" width="14" height="58" fill="rgba(40,24,2,0.24)" />
                                         <rect x="23" y="68" width="7" height="58" fill="rgba(255,255,220,0.14)" />
                                     </g>
+                                </g>
                                 </g>
 
                                 {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}
@@ -20879,6 +20947,10 @@ function computeBreastGeometry(stats) {
     glossY: roundCoord(glossY),
     glossRX: roundCoord(glossRX),
     glossRY: roundCoord(glossRY),
+    pivotXLeft: roundCoord(50 - (m.innerOffset + m.width * 0.42)),
+    pivotXRight: roundCoord(50 + (m.innerOffset + m.width * 0.42)),
+    pivotY: roundCoord(m.topY + 4),
+    mass: roundCoord(Math.max(0.65, Math.min(1.65, xS * yS * 0.85 + fullness / 100 * 0.35))),
     cupLabel: cupSizeLabel(stats)
   };
 }
@@ -21161,10 +21233,503 @@ function computePulsePhysiology(stats, prevStats) {
     analTip,
     prostateTip,
     bladderTip,
-    kidneyTip
+    kidneyTip,
+    scrotumMass: roundCoord(0.85 + semenPct / 100 * 0.65),
+    wombMass: roundCoord(0.85 + wombFull / 100 * 0.55 + (conceived ? 0.2 : 0)),
+    bladderMass: roundCoord(0.8 + bladderFull / 100 * 0.7)
   };
 }
 var BOUND_PT_INTERACTION_HOSTS = new WeakSet;
+var BOUND_PT_TAB_BARS = new WeakSet;
+var JIGGLE_PRESETS = {
+  "breast-l": {
+    stiffness: 185,
+    damping: 7.2,
+    rotStiffness: 162,
+    rotDamping: 6.6,
+    sqStiffness: 225,
+    sqDamping: 8.2,
+    maxX: 6.5,
+    maxY: 7.8,
+    maxRot: 12,
+    maxSq: 0.16,
+    rotFromX: -1.15,
+    rotFromY: -0.42,
+    hudLabel: "Bounce · Left Breast"
+  },
+  "breast-r": {
+    stiffness: 185,
+    damping: 7.2,
+    rotStiffness: 162,
+    rotDamping: 6.6,
+    sqStiffness: 225,
+    sqDamping: 8.2,
+    maxX: 6.5,
+    maxY: 7.8,
+    maxRot: 12,
+    maxSq: 0.16,
+    rotFromX: -1.15,
+    rotFromY: 0.42,
+    hudLabel: "Bounce · Right Breast"
+  },
+  scrotum: {
+    stiffness: 125,
+    damping: 5.6,
+    rotStiffness: 108,
+    rotDamping: 5,
+    sqStiffness: 195,
+    sqDamping: 7.4,
+    maxX: 5.5,
+    maxY: 6.5,
+    maxRot: 18,
+    maxSq: 0.14,
+    rotFromX: -2.2,
+    rotFromY: 0,
+    hudLabel: "Pendulum · Scrotum"
+  },
+  "testis-l": {
+    stiffness: 168,
+    damping: 6.4,
+    rotStiffness: 145,
+    rotDamping: 5.8,
+    sqStiffness: 235,
+    sqDamping: 8.4,
+    maxX: 4,
+    maxY: 5.2,
+    maxRot: 14,
+    maxSq: 0.15,
+    rotFromX: -1.8,
+    rotFromY: -0.25,
+    hudLabel: "Bounce · Left Testis"
+  },
+  "testis-r": {
+    stiffness: 168,
+    damping: 6.4,
+    rotStiffness: 145,
+    rotDamping: 5.8,
+    sqStiffness: 235,
+    sqDamping: 8.4,
+    maxX: 4,
+    maxY: 5.2,
+    maxRot: 14,
+    maxSq: 0.15,
+    rotFromX: -1.8,
+    rotFromY: 0.25,
+    hudLabel: "Bounce · Right Testis"
+  },
+  penis: {
+    stiffness: 240,
+    damping: 7,
+    rotStiffness: 215,
+    rotDamping: 6.2,
+    sqStiffness: 270,
+    sqDamping: 8.8,
+    maxX: 4.5,
+    maxY: 5.8,
+    maxRot: 22,
+    maxSq: 0.14,
+    rotFromX: 2.3,
+    rotFromY: 0,
+    hudLabel: "Spring · Phallus"
+  },
+  womb: {
+    stiffness: 165,
+    damping: 8.2,
+    rotStiffness: 175,
+    rotDamping: 8.4,
+    sqStiffness: 215,
+    sqDamping: 8.6,
+    maxX: 3.8,
+    maxY: 4.8,
+    maxRot: 6.5,
+    maxSq: 0.13,
+    rotFromX: 0.9,
+    rotFromY: 0,
+    hudLabel: "Ripple · Uterus"
+  },
+  prostate: {
+    stiffness: 235,
+    damping: 9,
+    rotStiffness: 210,
+    rotDamping: 8.8,
+    sqStiffness: 260,
+    sqDamping: 9.4,
+    maxX: 3,
+    maxY: 3.4,
+    maxRot: 8,
+    maxSq: 0.15,
+    rotFromX: 0.6,
+    rotFromY: 0,
+    hudLabel: "Throb · Prostate"
+  },
+  anal: {
+    stiffness: 210,
+    damping: 8.8,
+    rotStiffness: 195,
+    rotDamping: 8.8,
+    sqStiffness: 240,
+    sqDamping: 9,
+    maxX: 3.2,
+    maxY: 3.8,
+    maxRot: 5,
+    maxSq: 0.12,
+    rotFromX: 0.5,
+    rotFromY: 0,
+    hudLabel: "Flex · Rectal Canal"
+  },
+  bladder: {
+    stiffness: 148,
+    damping: 6.2,
+    rotStiffness: 145,
+    rotDamping: 6.4,
+    sqStiffness: 190,
+    sqDamping: 6.8,
+    maxX: 4.5,
+    maxY: 5.5,
+    maxRot: 8.5,
+    maxSq: 0.16,
+    rotFromX: 1,
+    rotFromY: 0,
+    hudLabel: "Slosh · Bladder"
+  }
+};
+var JIGGLE_STATES = new WeakMap;
+var ACTIVE_JIGGLES = new Set;
+var jiggleRafId = null;
+var jiggleLastTs = 0;
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function softClamp(value, limit) {
+  if (limit <= 0)
+    return 0;
+  return limit * Math.tanh(value / limit);
+}
+function getOrCreateJiggleState(el) {
+  const existing = JIGGLE_STATES.get(el);
+  if (existing)
+    return existing;
+  const kind = el.getAttribute("data-pt-jiggle") || "";
+  const preset = JIGGLE_PRESETS[kind];
+  if (!preset)
+    return null;
+  const rawMass = Number(el.getAttribute("data-pt-mass"));
+  const mass = Number.isFinite(rawMass) && rawMass > 0.3 ? Math.max(0.5, Math.min(2, rawMass)) : 1;
+  const originParts = (el.getAttribute("data-pt-origin") || "50 50").trim().split(/\s+/);
+  const originX = Number(originParts[0]) || 50;
+  const originY = Number(originParts[1]) || 50;
+  const state = {
+    el,
+    kind,
+    preset,
+    mass,
+    originX,
+    originY,
+    x: 0,
+    y: 0,
+    rot: 0,
+    sq: 0,
+    vx: 0,
+    vy: 0,
+    vRot: 0,
+    vSq: 0,
+    grabbed: false,
+    targetX: 0,
+    targetY: 0,
+    targetRot: 0,
+    targetSq: 0
+  };
+  JIGGLE_STATES.set(el, state);
+  return state;
+}
+function applyJiggleTransform(s) {
+  const sx = 1 + s.sq;
+  const sy = 1 / Math.max(0.75, sx);
+  s.el.style.transformOrigin = `${s.originX}px ${s.originY}px`;
+  s.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+}
+function clearJiggleTransform(s) {
+  s.x = 0;
+  s.y = 0;
+  s.rot = 0;
+  s.sq = 0;
+  s.vx = 0;
+  s.vy = 0;
+  s.vRot = 0;
+  s.vSq = 0;
+  s.el.style.transform = "";
+}
+function stepJiggleLoop(now) {
+  const rawDt = jiggleLastTs ? (now - jiggleLastTs) / 1000 : 1 / 60;
+  jiggleLastTs = now;
+  const dt = Math.min(0.032, Math.max(0.004, rawDt));
+  const subSteps = dt > 0.018 ? 2 : 1;
+  const h = dt / subSteps;
+  for (const s of Array.from(ACTIVE_JIGGLES)) {
+    if (!s.el.isConnected) {
+      ACTIVE_JIGGLES.delete(s);
+      continue;
+    }
+    const p = s.preset;
+    const kScale = 1 / Math.pow(s.mass, 0.72);
+    const dScale = 1 / Math.pow(s.mass, 0.34);
+    if (s.grabbed) {
+      const follow = 1 - Math.exp(-26 * dt);
+      s.x += (s.targetX - s.x) * follow;
+      s.y += (s.targetY - s.y) * follow;
+      s.rot += (s.targetRot - s.rot) * follow;
+      s.sq += (s.targetSq - s.sq) * follow;
+      applyJiggleTransform(s);
+      continue;
+    }
+    const k = p.stiffness * kScale;
+    const c = p.damping * dScale;
+    const rk = p.rotStiffness * kScale;
+    const rc = p.rotDamping * dScale;
+    const sk = p.sqStiffness * kScale;
+    const sc = p.sqDamping * dScale;
+    for (let i = 0;i < subSteps; i += 1) {
+      const ax = -k * s.x - c * s.vx;
+      const ay = -k * s.y - c * s.vy;
+      const aRot = -rk * s.rot - rc * s.vRot;
+      const aSq = -sk * s.sq - sc * s.vSq;
+      s.vx += ax * h;
+      s.vy += ay * h;
+      s.vRot += aRot * h;
+      s.vSq += aSq * h;
+      s.x += s.vx * h;
+      s.y += s.vy * h;
+      s.rot += s.vRot * h;
+      s.sq += s.vSq * h;
+    }
+    s.x = softClamp(s.x, p.maxX * 1.45);
+    s.y = softClamp(s.y, p.maxY * 1.45);
+    s.rot = softClamp(s.rot, p.maxRot * 1.45);
+    s.sq = softClamp(s.sq, p.maxSq * 1.35);
+    const energy = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.rot) * 0.25 + Math.abs(s.sq) * 20 + (Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.vRot) * 0.15 + Math.abs(s.vSq) * 8) * 0.08;
+    if (energy < 0.035) {
+      clearJiggleTransform(s);
+      ACTIVE_JIGGLES.delete(s);
+    } else {
+      applyJiggleTransform(s);
+    }
+  }
+  if (ACTIVE_JIGGLES.size > 0) {
+    jiggleRafId = window.requestAnimationFrame(stepJiggleLoop);
+  } else {
+    jiggleRafId = null;
+    jiggleLastTs = 0;
+  }
+}
+function ensureJiggleLoop() {
+  if (jiggleRafId !== null || ACTIVE_JIGGLES.size === 0)
+    return;
+  jiggleLastTs = performance.now();
+  jiggleRafId = window.requestAnimationFrame(stepJiggleLoop);
+}
+function impulseJigglePart(el, ivx, ivy, isq = 0, iRot) {
+  if (!el || prefersReducedMotion())
+    return;
+  const s = getOrCreateJiggleState(el);
+  if (!s)
+    return;
+  const p = s.preset;
+  s.vx = Math.max(-180, Math.min(180, s.vx + ivx));
+  s.vy = Math.max(-180, Math.min(180, s.vy + ivy));
+  const rotKick = iRot !== undefined ? iRot : ivx * p.rotFromX * 0.9 + ivy * p.rotFromY * 0.8;
+  s.vRot = Math.max(-360, Math.min(360, s.vRot + rotKick));
+  const sqKick = isq || -ivy * 0.012 + Math.abs(ivx) * 0.005;
+  s.vSq = Math.max(-4.5, Math.min(4.5, s.vSq + sqKick));
+  ACTIVE_JIGGLES.add(s);
+  ensureJiggleLoop();
+}
+function triggerSympatheticJiggle(sourceEl, kind, ivx, ivy, isq) {
+  const svg = sourceEl.closest("svg");
+  const zone = sourceEl.closest(".pt-bio-zone");
+  const page = sourceEl.closest(".pt-page");
+  if (zone && (kind === "breast-l" || kind === "breast-r" || kind === "womb" || kind === "bladder" || kind === "scrotum" || kind === "testis-l" || kind === "testis-r")) {
+    triggerZoneTransientClass(zone, "pt-fx-jiggle", 720);
+  }
+  if (!svg)
+    return;
+  if (kind === "breast-l") {
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="breast-r"]'), ivx * 0.34, ivy * 0.38, isq * 0.3);
+  } else if (kind === "breast-r") {
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="breast-l"]'), ivx * 0.34, ivy * 0.38, isq * 0.3);
+  } else if (kind === "testis-l") {
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.32, ivy * 0.28, isq * 0.25);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.42, ivy * 0.38, isq * 0.25);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.15);
+  } else if (kind === "testis-r") {
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.32, ivy * 0.28, isq * 0.25);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.42, ivy * 0.38, isq * 0.25);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.15);
+  } else if (kind === "scrotum") {
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.28, ivy * 0.32, isq * 0.28);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.28, ivy * 0.32, isq * 0.28);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.24, ivy * 0.24, isq * 0.2);
+  } else if (kind === "penis") {
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.34, ivy * 0.36, isq * 0.25);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.22, ivy * 0.26, isq * 0.2);
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.22, ivy * 0.26, isq * 0.2);
+  } else if (kind === "prostate" && page) {
+    impulseJigglePart(svg.querySelector('[data-pt-jiggle="anal"]'), ivx * 0.24, ivy * 0.24, isq * 0.2);
+    impulseJigglePart(page.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.32, -Math.abs(ivy) * 0.45 - 24, 0.7);
+  }
+}
+function svgScaleFor(el) {
+  const svg = el.closest("svg");
+  if (!svg)
+    return { sx: 1, sy: 1 };
+  const rect = svg.getBoundingClientRect();
+  const vb = svg.viewBox?.baseVal;
+  const vbW = vb && vb.width > 0 ? vb.width : rect.width || 100;
+  const vbH = vb && vb.height > 0 ? vb.height : rect.height || 100;
+  return {
+    sx: rect.width > 0 ? vbW / rect.width : 1,
+    sy: rect.height > 0 ? vbH / rect.height : 1
+  };
+}
+function updateTabBarFadeClasses(bar) {
+  const maxScroll = Math.max(0, bar.scrollWidth - bar.clientWidth);
+  const hasOverflow = maxScroll > 2;
+  bar.classList.toggle("has-overflow", hasOverflow);
+  bar.classList.toggle("can-scroll-left", hasOverflow && bar.scrollLeft > 4);
+  bar.classList.toggle("can-scroll-right", hasOverflow && bar.scrollLeft < maxScroll - 4);
+}
+function bindHorizontalTabBars(host) {
+  const bars = Array.from(host.querySelectorAll(".pt-tab-bar"));
+  for (const bar of bars) {
+    updateTabBarFadeClasses(bar);
+    if (BOUND_PT_TAB_BARS.has(bar))
+      continue;
+    BOUND_PT_TAB_BARS.add(bar);
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchAxis = "none";
+    let mouseDown = false;
+    let mousePointerId = null;
+    let dragStartX = 0;
+    let dragStartScroll = 0;
+    let didDrag = false;
+    let suppressClickUntil = 0;
+    const isOverflowing = () => bar.scrollWidth > bar.clientWidth + 2;
+    bar.addEventListener("scroll", () => updateTabBarFadeClasses(bar), { passive: true });
+    bar.addEventListener("touchstart", (event) => {
+      if (!isOverflowing())
+        return;
+      const t = event.touches[0];
+      if (!t)
+        return;
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchAxis = "none";
+      event.stopPropagation();
+    }, { passive: true });
+    bar.addEventListener("touchmove", (event) => {
+      if (!isOverflowing())
+        return;
+      const t = event.touches[0];
+      if (!t)
+        return;
+      const dx = Math.abs(t.clientX - touchStartX);
+      const dy = Math.abs(t.clientY - touchStartY);
+      if (touchAxis === "none" && (dx > 5 || dy > 5)) {
+        touchAxis = dx >= dy * 0.85 ? "x" : "y";
+      }
+      if (touchAxis !== "y") {
+        event.stopPropagation();
+      }
+    }, { passive: true });
+    bar.addEventListener("touchend", (event) => {
+      if (isOverflowing() && touchAxis !== "y")
+        event.stopPropagation();
+      touchAxis = "none";
+    }, { passive: true });
+    bar.addEventListener("touchcancel", () => {
+      touchAxis = "none";
+    }, { passive: true });
+    bar.addEventListener("wheel", (event) => {
+      if (!isOverflowing())
+        return;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (delta === 0)
+        return;
+      const next = Math.max(0, Math.min(bar.scrollWidth - bar.clientWidth, bar.scrollLeft + delta));
+      if (next !== bar.scrollLeft || Math.abs(event.deltaX) > 0) {
+        bar.scrollLeft = next;
+        event.preventDefault();
+        event.stopPropagation();
+        updateTabBarFadeClasses(bar);
+      }
+    }, { passive: false });
+    bar.addEventListener("pointerdown", (event) => {
+      if (!isOverflowing())
+        return;
+      event.stopPropagation();
+      if (event.pointerType === "touch" || event.button !== 0)
+        return;
+      mouseDown = true;
+      mousePointerId = event.pointerId;
+      dragStartX = event.clientX;
+      dragStartScroll = bar.scrollLeft;
+      didDrag = false;
+    });
+    bar.addEventListener("pointermove", (event) => {
+      if (isOverflowing())
+        event.stopPropagation();
+      if (!mouseDown || event.pointerId !== mousePointerId)
+        return;
+      const dx = event.clientX - dragStartX;
+      if (!didDrag && Math.abs(dx) > 5) {
+        didDrag = true;
+        bar.classList.add("is-dragging");
+        try {
+          bar.setPointerCapture(event.pointerId);
+        } catch {}
+      }
+      if (didDrag) {
+        bar.scrollLeft = dragStartScroll - dx;
+        event.preventDefault();
+        updateTabBarFadeClasses(bar);
+      }
+    });
+    const endMouseDrag = (event) => {
+      if (isOverflowing())
+        event.stopPropagation();
+      if (!mouseDown || mousePointerId !== null && event.pointerId !== mousePointerId)
+        return;
+      if (didDrag) {
+        suppressClickUntil = performance.now() + 220;
+        bar.classList.remove("is-dragging");
+        try {
+          bar.releasePointerCapture(event.pointerId);
+        } catch {}
+      }
+      mouseDown = false;
+      mousePointerId = null;
+      didDrag = false;
+    };
+    bar.addEventListener("pointerup", endMouseDrag);
+    bar.addEventListener("pointercancel", endMouseDrag);
+    bar.addEventListener("click", (event) => {
+      if (performance.now() < suppressClickUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      const tab = event.target?.closest?.(".pt-tab");
+      if (tab && bar.contains(tab) && isOverflowing()) {
+        tab.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      }
+    }, true);
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => updateTabBarFadeClasses(bar));
+      ro.observe(bar);
+    }
+    window.requestAnimationFrame(() => updateTabBarFadeClasses(bar));
+  }
+}
 function triggerZoneTransientClass(el, className, durationMs = 780) {
   if (!el || !(el instanceof HTMLElement))
     return;
@@ -21222,10 +21787,106 @@ function describeCycleDay(day) {
   return { phase: "Luteal", risk: day <= 18 ? "Fading" : "Low" };
 }
 function bindPulseThreadInteractions(host) {
-  if (!host || BOUND_PT_INTERACTION_HOSTS.has(host))
+  if (!host)
+    return;
+  bindHorizontalTabBars(host);
+  if (BOUND_PT_INTERACTION_HOSTS.has(host))
     return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
+  let activeDrag = null;
+  let suppressActionClickUntil = 0;
+  let lastBrushX = 0;
+  let lastBrushY = 0;
+  let lastBrushTs = 0;
+  const lastPartBrushAt = new WeakMap;
+  host.addEventListener("touchstart", (event) => {
+    const target = event.target;
+    if (target?.closest?.("[data-pt-jiggle]")) {
+      event.stopPropagation();
+    }
+  }, { passive: true });
+  host.addEventListener("touchmove", (event) => {
+    if (activeDrag) {
+      event.stopPropagation();
+    }
+  }, { passive: true });
+  host.addEventListener("pointerdown", (event) => {
+    const pointer = event;
+    if (pointer.pointerType === "mouse" && pointer.button !== 0)
+      return;
+    const target = pointer.target;
+    const jiggleEl = target?.closest?.("[data-pt-jiggle]");
+    if (!jiggleEl || !host.contains(jiggleEl))
+      return;
+    const state = getOrCreateJiggleState(jiggleEl);
+    if (!state)
+      return;
+    pointer.stopPropagation();
+    const { sx, sy } = svgScaleFor(jiggleEl);
+    state.grabbed = true;
+    state.targetX = state.x;
+    state.targetY = state.y;
+    state.targetRot = state.rot;
+    state.targetSq = state.sq;
+    jiggleEl.classList.add("is-grabbed");
+    ACTIVE_JIGGLES.add(state);
+    ensureJiggleLoop();
+    activeDrag = {
+      state,
+      pointerId: pointer.pointerId,
+      startX: pointer.clientX,
+      startY: pointer.clientY,
+      lastX: pointer.clientX,
+      lastY: pointer.clientY,
+      lastTs: performance.now(),
+      velX: 0,
+      velY: 0,
+      scaleX: sx,
+      scaleY: sy,
+      moved: false
+    };
+    try {
+      jiggleEl.setPointerCapture(pointer.pointerId);
+    } catch {}
+  });
+  const finishJiggleDrag = (pointer) => {
+    if (!activeDrag || pointer.pointerId !== activeDrag.pointerId)
+      return;
+    const drag = activeDrag;
+    activeDrag = null;
+    const { state } = drag;
+    state.grabbed = false;
+    state.el.classList.remove("is-grabbed");
+    try {
+      state.el.releasePointerCapture(pointer.pointerId);
+    } catch {}
+    const zone = state.el.closest(".pt-bio-zone");
+    if (drag.moved) {
+      suppressActionClickUntil = performance.now() + 260;
+      const fvx = Math.max(-135, Math.min(135, drag.velX * drag.scaleX * 0.62));
+      const fvy = Math.max(-135, Math.min(135, drag.velY * drag.scaleY * 0.62));
+      const fsq = Math.max(-2.6, Math.min(2.6, -fvy * 0.015 + Math.abs(fvx) * 0.008));
+      impulseJigglePart(state.el, fvx, fvy, fsq);
+      triggerSympatheticJiggle(state.el, state.kind, fvx - state.x * 10, fvy - state.y * 10, fsq);
+      showZoneHud(zone, state.preset.hudLabel, 950);
+    } else {
+      const rect = state.el.getBoundingClientRect();
+      const relX = rect.width > 0 ? (pointer.clientX - (rect.left + rect.width / 2)) / (rect.width / 2) : 0;
+      const relY = rect.height > 0 ? (pointer.clientY - (rect.top + rect.height / 2)) / (rect.height / 2) : 0;
+      const pokeX = -relX * 42 + (Math.random() - 0.5) * 14;
+      const pokeY = state.kind === "penis" ? -52 - relY * 18 : 56 - relY * 22;
+      const pokeSq = state.kind === "penis" ? -1.4 : 1.8;
+      impulseJigglePart(state.el, pokeX, pokeY, pokeSq);
+      triggerSympatheticJiggle(state.el, state.kind, pokeX, pokeY, pokeSq);
+    }
+  };
+  host.addEventListener("pointerup", (event) => finishJiggleDrag(event));
+  host.addEventListener("pointercancel", (event) => finishJiggleDrag(event));
   host.addEventListener("click", (event) => {
+    if (performance.now() < suppressActionClickUntil) {
+      event.stopPropagation();
+      return;
+    }
     const target = event.target;
     const actionEl = target?.closest?.("[data-pt-action]");
     if (!actionEl || !host.contains(actionEl))
@@ -21246,6 +21907,8 @@ function bindPulseThreadInteractions(host) {
           if (breastZone) {
             triggerZoneTransientClass(breastZone, "pt-fx-oxytocin", 900);
             showZoneHud(breastZone, "Coupled · Oxytocin Surge", 1100);
+            impulseJigglePart(breastZone.querySelector('[data-pt-jiggle="breast-l"]'), -10, -28, 0.8);
+            impulseJigglePart(breastZone.querySelector('[data-pt-jiggle="breast-r"]'), 10, -28, 0.8);
           }
         }
         break;
@@ -21261,6 +21924,7 @@ function bindPulseThreadInteractions(host) {
           if (wombZone) {
             triggerZoneTransientClass(wombZone, "pt-fx-oxytocin", 920);
             showZoneHud(wombZone, "Coupled · Oxytocin Pulse", 1100);
+            impulseJigglePart(wombZone.querySelector('[data-pt-jiggle="womb"]'), 0, -24, 0.9);
           }
         }
         break;
@@ -21276,6 +21940,8 @@ function bindPulseThreadInteractions(host) {
           if (maleZone) {
             triggerZoneTransientClass(maleZone, "pt-fx-twitch", 880);
             showZoneHud(maleZone, "Coupled · Arousal Twitch", 1100);
+            impulseJigglePart(maleZone.querySelector('[data-pt-jiggle="penis"]'), 16, -42, -1.1);
+            impulseJigglePart(maleZone.querySelector('[data-pt-jiggle="scrotum"]'), -10, -22, 0.7);
           }
         }
         break;
@@ -21293,9 +21959,64 @@ function bindPulseThreadInteractions(host) {
   });
   host.addEventListener("pointermove", (event) => {
     const pointer = event;
+    if (activeDrag && pointer.pointerId === activeDrag.pointerId) {
+      pointer.stopPropagation();
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - activeDrag.lastTs) / 1000);
+      const instVx = (pointer.clientX - activeDrag.lastX) / dt;
+      const instVy = (pointer.clientY - activeDrag.lastY) / dt;
+      activeDrag.velX = activeDrag.velX * 0.45 + instVx * 0.55;
+      activeDrag.velY = activeDrag.velY * 0.45 + instVy * 0.55;
+      activeDrag.lastX = pointer.clientX;
+      activeDrag.lastY = pointer.clientY;
+      activeDrag.lastTs = now;
+      const dxPx = pointer.clientX - activeDrag.startX;
+      const dyPx = pointer.clientY - activeDrag.startY;
+      if (!activeDrag.moved && Math.hypot(dxPx, dyPx) >= 5) {
+        activeDrag.moved = true;
+      }
+      if (activeDrag.moved) {
+        const { state } = activeDrag;
+        const p = state.preset;
+        const svgDx = dxPx * activeDrag.scaleX;
+        const svgDy = dyPx * activeDrag.scaleY;
+        state.targetX = softClamp(svgDx * 0.78, p.maxX);
+        state.targetY = softClamp(svgDy * 0.78, p.maxY);
+        state.targetRot = softClamp(state.targetX * p.rotFromX + state.targetY * p.rotFromY, p.maxRot);
+        state.targetSq = softClamp(-state.targetY * 0.014 + Math.abs(state.targetX) * 0.008, p.maxSq);
+      }
+      return;
+    }
     const target = pointer.target;
     if (!target || !host.contains(target))
       return;
+    if (pointer.pointerType === "mouse" && pointer.buttons === 0 && !prefersReducedMotion()) {
+      const now = performance.now();
+      const dt = Math.max(0.01, (now - lastBrushTs) / 1000);
+      const bvx = lastBrushTs ? (pointer.clientX - lastBrushX) / dt : 0;
+      const bvy = lastBrushTs ? (pointer.clientY - lastBrushY) / dt : 0;
+      lastBrushX = pointer.clientX;
+      lastBrushY = pointer.clientY;
+      lastBrushTs = now;
+      const speed = Math.hypot(bvx, bvy);
+      if (speed > 260 && dt < 0.14) {
+        const jiggleEl = target.closest?.("[data-pt-jiggle]");
+        const motionToggle = jiggleEl?.closest?.(".pulse-tabbed-root")?.querySelector(".pt-motion-toggle");
+        if (jiggleEl && host.contains(jiggleEl) && (!motionToggle || motionToggle.checked)) {
+          const prevAt = lastPartBrushAt.get(jiggleEl) || 0;
+          if (now - prevAt > 110) {
+            lastPartBrushAt.set(jiggleEl, now);
+            const { sx, sy } = svgScaleFor(jiggleEl);
+            const ivx = Math.max(-68, Math.min(68, bvx * sx * 0.095));
+            const ivy = Math.max(-68, Math.min(68, bvy * sy * 0.095));
+            const isq = Math.max(-1.2, Math.min(1.2, -ivy * 0.012));
+            impulseJigglePart(jiggleEl, ivx, ivy, isq);
+            const kind = jiggleEl.getAttribute("data-pt-jiggle") || "";
+            triggerSympatheticJiggle(jiggleEl, kind, ivx * 0.7, ivy * 0.7, isq * 0.6);
+          }
+        }
+      }
+    }
     const ring = target.closest?.("[data-pt-ring]");
     if (ring && host.contains(ring)) {
       const rect = ring.getBoundingClientRect();
@@ -21478,9 +22199,9 @@ var PANEL_CSS = `
   .sst-side-tracker-root::-webkit-scrollbar { width: 0; height: 0; display: none; }
   .sst-side-tracker-root::-webkit-scrollbar-track { background: transparent; }
   .sst-side-tracker-root::-webkit-scrollbar-thumb { background: transparent; }
-  .sst-side-tracker-root > #silly-sim-tracker-container { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; }
-  .sst-side-tracker-root .sim-tracker-tab, .sst-side-tracker-root .sim-tracker-card { pointer-events: auto; }
-  .sst-message-tracker-host { width: 100%; }
+  .sst-side-tracker-root > #silly-sim-tracker-container { flex: 1 1 auto; min-height: 0; min-width: 0; max-width: 100%; display: flex; flex-direction: column; width: 100%; }
+  .sst-side-tracker-root .sim-tracker-tab, .sst-side-tracker-root .sim-tracker-card, .sst-side-tracker-root .pulse-tabbed-root { pointer-events: auto; }
+  .sst-message-tracker-host { width: 100%; max-width: 100%; min-width: 0; }
   .sst-theme-tactical #silly-sim-tracker-container { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lumiverse-accent) 15%, transparent); }
 `;
 function sanitizeIdentifier(value) {

@@ -562,6 +562,10 @@ interface BreastGeometry {
   glossY: number;
   glossRX: number;
   glossRY: number;
+  pivotXLeft: number;
+  pivotXRight: number;
+  pivotY: number;
+  mass: number;
   cupLabel: string;
 }
 
@@ -654,6 +658,10 @@ function computeBreastGeometry(stats: unknown): BreastGeometry {
     glossY: roundCoord(glossY),
     glossRX: roundCoord(glossRX),
     glossRY: roundCoord(glossRY),
+    pivotXLeft: roundCoord(50 - (m.innerOffset + m.width * 0.42)),
+    pivotXRight: roundCoord(50 + (m.innerOffset + m.width * 0.42)),
+    pivotY: roundCoord(m.topY + 4),
+    mass: roundCoord(Math.max(0.65, Math.min(1.65, xS * yS * 0.85 + (fullness / 100) * 0.35))),
     cupLabel: cupSizeLabel(stats),
   };
 }
@@ -856,6 +864,9 @@ interface PulsePhysiology {
   prostateTip: string;
   bladderTip: string;
   kidneyTip: string;
+  scrotumMass: number;
+  wombMass: number;
+  bladderMass: number;
 }
 
 function computePulsePhysiology(
@@ -1053,10 +1064,595 @@ function computePulsePhysiology(
     prostateTip,
     bladderTip,
     kidneyTip,
+    scrotumMass: roundCoord(0.85 + (semenPct / 100) * 0.65),
+    wombMass: roundCoord(0.85 + (wombFull / 100) * 0.55 + (conceived ? 0.2 : 0)),
+    bladderMass: roundCoord(0.8 + (bladderFull / 100) * 0.7),
   };
 }
 
 const BOUND_PT_INTERACTION_HOSTS = new WeakSet<Element>();
+const BOUND_PT_TAB_BARS = new WeakSet<HTMLElement>();
+
+// -- Interactive Soft-Body Jiggle Spring Engine -----------------------
+//
+// 2D damped harmonic oscillator + volume-preserving squash/stretch + pendulum
+// rotation for interactive anatomical SVG groups ([data-pt-jiggle]). Runs one
+// shared requestAnimationFrame loop only while at least one spring has active
+// energy, sleeping at zero CPU cost once settled.
+
+interface JigglePreset {
+  stiffness: number;
+  damping: number;
+  rotStiffness: number;
+  rotDamping: number;
+  sqStiffness: number;
+  sqDamping: number;
+  maxX: number;
+  maxY: number;
+  maxRot: number;
+  maxSq: number;
+  rotFromX: number;
+  rotFromY: number;
+  hudLabel: string;
+}
+
+const JIGGLE_PRESETS: Record<string, JigglePreset> = {
+  "breast-l": {
+    stiffness: 185,
+    damping: 7.2,
+    rotStiffness: 162,
+    rotDamping: 6.6,
+    sqStiffness: 225,
+    sqDamping: 8.2,
+    maxX: 6.5,
+    maxY: 7.8,
+    maxRot: 12,
+    maxSq: 0.16,
+    rotFromX: -1.15,
+    rotFromY: -0.42,
+    hudLabel: "Bounce · Left Breast",
+  },
+  "breast-r": {
+    stiffness: 185,
+    damping: 7.2,
+    rotStiffness: 162,
+    rotDamping: 6.6,
+    sqStiffness: 225,
+    sqDamping: 8.2,
+    maxX: 6.5,
+    maxY: 7.8,
+    maxRot: 12,
+    maxSq: 0.16,
+    rotFromX: -1.15,
+    rotFromY: 0.42,
+    hudLabel: "Bounce · Right Breast",
+  },
+  scrotum: {
+    stiffness: 125,
+    damping: 5.6,
+    rotStiffness: 108,
+    rotDamping: 5.0,
+    sqStiffness: 195,
+    sqDamping: 7.4,
+    maxX: 5.5,
+    maxY: 6.5,
+    maxRot: 18,
+    maxSq: 0.14,
+    rotFromX: -2.2,
+    rotFromY: 0,
+    hudLabel: "Pendulum · Scrotum",
+  },
+  "testis-l": {
+    stiffness: 168,
+    damping: 6.4,
+    rotStiffness: 145,
+    rotDamping: 5.8,
+    sqStiffness: 235,
+    sqDamping: 8.4,
+    maxX: 4.0,
+    maxY: 5.2,
+    maxRot: 14,
+    maxSq: 0.15,
+    rotFromX: -1.8,
+    rotFromY: -0.25,
+    hudLabel: "Bounce · Left Testis",
+  },
+  "testis-r": {
+    stiffness: 168,
+    damping: 6.4,
+    rotStiffness: 145,
+    rotDamping: 5.8,
+    sqStiffness: 235,
+    sqDamping: 8.4,
+    maxX: 4.0,
+    maxY: 5.2,
+    maxRot: 14,
+    maxSq: 0.15,
+    rotFromX: -1.8,
+    rotFromY: 0.25,
+    hudLabel: "Bounce · Right Testis",
+  },
+  penis: {
+    stiffness: 240,
+    damping: 7.0,
+    rotStiffness: 215,
+    rotDamping: 6.2,
+    sqStiffness: 270,
+    sqDamping: 8.8,
+    maxX: 4.5,
+    maxY: 5.8,
+    maxRot: 22,
+    maxSq: 0.14,
+    rotFromX: 2.3,
+    rotFromY: 0,
+    hudLabel: "Spring · Phallus",
+  },
+  womb: {
+    stiffness: 165,
+    damping: 8.2,
+    rotStiffness: 175,
+    rotDamping: 8.4,
+    sqStiffness: 215,
+    sqDamping: 8.6,
+    maxX: 3.8,
+    maxY: 4.8,
+    maxRot: 6.5,
+    maxSq: 0.13,
+    rotFromX: 0.9,
+    rotFromY: 0,
+    hudLabel: "Ripple · Uterus",
+  },
+  prostate: {
+    stiffness: 235,
+    damping: 9.0,
+    rotStiffness: 210,
+    rotDamping: 8.8,
+    sqStiffness: 260,
+    sqDamping: 9.4,
+    maxX: 3.0,
+    maxY: 3.4,
+    maxRot: 8,
+    maxSq: 0.15,
+    rotFromX: 0.6,
+    rotFromY: 0,
+    hudLabel: "Throb · Prostate",
+  },
+  anal: {
+    stiffness: 210,
+    damping: 8.8,
+    rotStiffness: 195,
+    rotDamping: 8.8,
+    sqStiffness: 240,
+    sqDamping: 9.0,
+    maxX: 3.2,
+    maxY: 3.8,
+    maxRot: 5,
+    maxSq: 0.12,
+    rotFromX: 0.5,
+    rotFromY: 0,
+    hudLabel: "Flex · Rectal Canal",
+  },
+  bladder: {
+    stiffness: 148,
+    damping: 6.2,
+    rotStiffness: 145,
+    rotDamping: 6.4,
+    sqStiffness: 190,
+    sqDamping: 6.8,
+    maxX: 4.5,
+    maxY: 5.5,
+    maxRot: 8.5,
+    maxSq: 0.16,
+    rotFromX: 1.0,
+    rotFromY: 0,
+    hudLabel: "Slosh · Bladder",
+  },
+};
+
+interface JiggleSpringState {
+  el: SVGElement;
+  kind: string;
+  preset: JigglePreset;
+  mass: number;
+  originX: number;
+  originY: number;
+  x: number;
+  y: number;
+  rot: number;
+  sq: number;
+  vx: number;
+  vy: number;
+  vRot: number;
+  vSq: number;
+  grabbed: boolean;
+  targetX: number;
+  targetY: number;
+  targetRot: number;
+  targetSq: number;
+}
+
+const JIGGLE_STATES = new WeakMap<SVGElement, JiggleSpringState>();
+const ACTIVE_JIGGLES = new Set<JiggleSpringState>();
+let jiggleRafId: number | null = null;
+let jiggleLastTs = 0;
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined"
+    && typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function softClamp(value: number, limit: number): number {
+  if (limit <= 0) return 0;
+  return limit * Math.tanh(value / limit);
+}
+
+function getOrCreateJiggleState(el: SVGElement): JiggleSpringState | null {
+  const existing = JIGGLE_STATES.get(el);
+  if (existing) return existing;
+  const kind = el.getAttribute("data-pt-jiggle") || "";
+  const preset = JIGGLE_PRESETS[kind];
+  if (!preset) return null;
+  const rawMass = Number(el.getAttribute("data-pt-mass"));
+  const mass = Number.isFinite(rawMass) && rawMass > 0.3 ? Math.max(0.5, Math.min(2.0, rawMass)) : 1;
+  const originParts = (el.getAttribute("data-pt-origin") || "50 50").trim().split(/\s+/);
+  const originX = Number(originParts[0]) || 50;
+  const originY = Number(originParts[1]) || 50;
+  const state: JiggleSpringState = {
+    el,
+    kind,
+    preset,
+    mass,
+    originX,
+    originY,
+    x: 0,
+    y: 0,
+    rot: 0,
+    sq: 0,
+    vx: 0,
+    vy: 0,
+    vRot: 0,
+    vSq: 0,
+    grabbed: false,
+    targetX: 0,
+    targetY: 0,
+    targetRot: 0,
+    targetSq: 0,
+  };
+  JIGGLE_STATES.set(el, state);
+  return state;
+}
+
+function applyJiggleTransform(s: JiggleSpringState): void {
+  const sx = 1 + s.sq;
+  const sy = 1 / Math.max(0.75, sx);
+  s.el.style.transformOrigin = `${s.originX}px ${s.originY}px`;
+  s.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+}
+
+function clearJiggleTransform(s: JiggleSpringState): void {
+  s.x = 0;
+  s.y = 0;
+  s.rot = 0;
+  s.sq = 0;
+  s.vx = 0;
+  s.vy = 0;
+  s.vRot = 0;
+  s.vSq = 0;
+  s.el.style.transform = "";
+}
+
+function stepJiggleLoop(now: number): void {
+  const rawDt = jiggleLastTs ? (now - jiggleLastTs) / 1000 : 1 / 60;
+  jiggleLastTs = now;
+  const dt = Math.min(0.032, Math.max(0.004, rawDt));
+  const subSteps = dt > 0.018 ? 2 : 1;
+  const h = dt / subSteps;
+
+  for (const s of Array.from(ACTIVE_JIGGLES)) {
+    if (!s.el.isConnected) {
+      ACTIVE_JIGGLES.delete(s);
+      continue;
+    }
+    const p = s.preset;
+    const kScale = 1 / Math.pow(s.mass, 0.72);
+    const dScale = 1 / Math.pow(s.mass, 0.34);
+
+    if (s.grabbed) {
+      // Supple elastic follow while finger/cursor holds the organ
+      const follow = 1 - Math.exp(-26 * dt);
+      s.x += (s.targetX - s.x) * follow;
+      s.y += (s.targetY - s.y) * follow;
+      s.rot += (s.targetRot - s.rot) * follow;
+      s.sq += (s.targetSq - s.sq) * follow;
+      applyJiggleTransform(s);
+      continue;
+    }
+
+    const k = p.stiffness * kScale;
+    const c = p.damping * dScale;
+    const rk = p.rotStiffness * kScale;
+    const rc = p.rotDamping * dScale;
+    const sk = p.sqStiffness * kScale;
+    const sc = p.sqDamping * dScale;
+
+    for (let i = 0; i < subSteps; i += 1) {
+      const ax = -k * s.x - c * s.vx;
+      const ay = -k * s.y - c * s.vy;
+      const aRot = -rk * s.rot - rc * s.vRot;
+      const aSq = -sk * s.sq - sc * s.vSq;
+
+      s.vx += ax * h;
+      s.vy += ay * h;
+      s.vRot += aRot * h;
+      s.vSq += aSq * h;
+
+      s.x += s.vx * h;
+      s.y += s.vy * h;
+      s.rot += s.vRot * h;
+      s.sq += s.vSq * h;
+    }
+
+    // Soft safety bounds so stacked taps/flicks never clip wildly
+    s.x = softClamp(s.x, p.maxX * 1.45);
+    s.y = softClamp(s.y, p.maxY * 1.45);
+    s.rot = softClamp(s.rot, p.maxRot * 1.45);
+    s.sq = softClamp(s.sq, p.maxSq * 1.35);
+
+    const energy =
+      Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.rot) * 0.25 + Math.abs(s.sq) * 20
+      + (Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.vRot) * 0.15 + Math.abs(s.vSq) * 8) * 0.08;
+
+    if (energy < 0.035) {
+      clearJiggleTransform(s);
+      ACTIVE_JIGGLES.delete(s);
+    } else {
+      applyJiggleTransform(s);
+    }
+  }
+
+  if (ACTIVE_JIGGLES.size > 0) {
+    jiggleRafId = window.requestAnimationFrame(stepJiggleLoop);
+  } else {
+    jiggleRafId = null;
+    jiggleLastTs = 0;
+  }
+}
+
+function ensureJiggleLoop(): void {
+  if (jiggleRafId !== null || ACTIVE_JIGGLES.size === 0) return;
+  jiggleLastTs = performance.now();
+  jiggleRafId = window.requestAnimationFrame(stepJiggleLoop);
+}
+
+function impulseJigglePart(
+  el: SVGElement | null,
+  ivx: number,
+  ivy: number,
+  isq = 0,
+  iRot?: number,
+): void {
+  if (!el || prefersReducedMotion()) return;
+  const s = getOrCreateJiggleState(el);
+  if (!s) return;
+  const p = s.preset;
+  s.vx = Math.max(-180, Math.min(180, s.vx + ivx));
+  s.vy = Math.max(-180, Math.min(180, s.vy + ivy));
+  const rotKick = iRot !== undefined ? iRot : ivx * p.rotFromX * 0.9 + ivy * p.rotFromY * 0.8;
+  s.vRot = Math.max(-360, Math.min(360, s.vRot + rotKick));
+  const sqKick = isq || (-ivy * 0.012 + Math.abs(ivx) * 0.005);
+  s.vSq = Math.max(-4.5, Math.min(4.5, s.vSq + sqKick));
+  ACTIVE_JIGGLES.add(s);
+  ensureJiggleLoop();
+}
+
+function triggerSympatheticJiggle(
+  sourceEl: SVGElement,
+  kind: string,
+  ivx: number,
+  ivy: number,
+  isq: number,
+): void {
+  const svg = sourceEl.closest("svg");
+  const zone = sourceEl.closest(".pt-bio-zone");
+  const page = sourceEl.closest(".pt-page");
+  if (zone && (kind === "breast-l" || kind === "breast-r" || kind === "womb" || kind === "bladder" || kind === "scrotum" || kind === "testis-l" || kind === "testis-r")) {
+    triggerZoneTransientClass(zone, "pt-fx-jiggle", 720);
+  }
+  if (!svg) return;
+
+  if (kind === "breast-l") {
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), ivx * 0.34, ivy * 0.38, isq * 0.3);
+  } else if (kind === "breast-r") {
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), ivx * 0.34, ivy * 0.38, isq * 0.3);
+  } else if (kind === "testis-l") {
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.32, ivy * 0.28, isq * 0.25);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.42, ivy * 0.38, isq * 0.25);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.15);
+  } else if (kind === "testis-r") {
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.32, ivy * 0.28, isq * 0.25);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.42, ivy * 0.38, isq * 0.25);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.15);
+  } else if (kind === "scrotum") {
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.28, ivy * 0.32, isq * 0.28);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.28, ivy * 0.32, isq * 0.28);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.24, ivy * 0.24, isq * 0.2);
+  } else if (kind === "penis") {
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.34, ivy * 0.36, isq * 0.25);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.22, ivy * 0.26, isq * 0.2);
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.22, ivy * 0.26, isq * 0.2);
+  } else if (kind === "prostate" && page) {
+    impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="anal"]'), ivx * 0.24, ivy * 0.24, isq * 0.2);
+    impulseJigglePart(page.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.32, -Math.abs(ivy) * 0.45 - 24, 0.7);
+  }
+}
+
+function svgScaleFor(el: SVGElement): { sx: number; sy: number } {
+  const svg = el.closest("svg");
+  if (!svg) return { sx: 1, sy: 1 };
+  const rect = svg.getBoundingClientRect();
+  const vb = svg.viewBox?.baseVal;
+  const vbW = vb && vb.width > 0 ? vb.width : rect.width || 100;
+  const vbH = vb && vb.height > 0 ? vb.height : rect.height || 100;
+  return {
+    sx: rect.width > 0 ? vbW / rect.width : 1,
+    sy: rect.height > 0 ? vbH / rect.height : 1,
+  };
+}
+
+// -- Horizontal Character Tab Bar Scroll & Lumiverse Swipe Isolation --
+//
+// Lumiverse's message list and mobile drawer listen for touch/pointer swipes
+// on ancestors. Inline on* attributes in templates are stripped by sanitization,
+// and overflow-x bars with hidden scrollbars don't respond to vertical mouse
+// wheels or desktop mouse drags without JS. Bind directly on every .pt-tab-bar
+// (and .sim-tracker-tabs strip) on every mount/warm-swap.
+
+function updateTabBarFadeClasses(bar: HTMLElement): void {
+  const maxScroll = Math.max(0, bar.scrollWidth - bar.clientWidth);
+  const hasOverflow = maxScroll > 2;
+  bar.classList.toggle("has-overflow", hasOverflow);
+  bar.classList.toggle("can-scroll-left", hasOverflow && bar.scrollLeft > 4);
+  bar.classList.toggle("can-scroll-right", hasOverflow && bar.scrollLeft < maxScroll - 4);
+}
+
+function bindHorizontalTabBars(host: Element): void {
+  const bars = Array.from(host.querySelectorAll<HTMLElement>(".pt-tab-bar"));
+  for (const bar of bars) {
+    updateTabBarFadeClasses(bar);
+    if (BOUND_PT_TAB_BARS.has(bar)) continue;
+    BOUND_PT_TAB_BARS.add(bar);
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchAxis: "none" | "x" | "y" = "none";
+    let mouseDown = false;
+    let mousePointerId: number | null = null;
+    let dragStartX = 0;
+    let dragStartScroll = 0;
+    let didDrag = false;
+    let suppressClickUntil = 0;
+
+    const isOverflowing = () => bar.scrollWidth > bar.clientWidth + 2;
+
+    bar.addEventListener("scroll", () => updateTabBarFadeClasses(bar), { passive: true });
+
+    // Mobile touch swipe interception: stop Lumiverse from hijacking horizontal
+    // swipes over an overflowing tab strip while still allowing vertical scroll.
+    bar.addEventListener("touchstart", (event) => {
+      if (!isOverflowing()) return;
+      const t = event.touches[0];
+      if (!t) return;
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchAxis = "none";
+      event.stopPropagation();
+    }, { passive: true });
+
+    bar.addEventListener("touchmove", (event) => {
+      if (!isOverflowing()) return;
+      const t = event.touches[0];
+      if (!t) return;
+      const dx = Math.abs(t.clientX - touchStartX);
+      const dy = Math.abs(t.clientY - touchStartY);
+      if (touchAxis === "none" && (dx > 5 || dy > 5)) {
+        touchAxis = dx >= dy * 0.85 ? "x" : "y";
+      }
+      if (touchAxis !== "y") {
+        // Horizontal swipe (or undecided micro-move): keep native bar scroll,
+        // block Lumiverse ancestor swipe-drawer / message-swipe listeners.
+        event.stopPropagation();
+      }
+    }, { passive: true });
+
+    bar.addEventListener("touchend", (event) => {
+      if (isOverflowing() && touchAxis !== "y") event.stopPropagation();
+      touchAxis = "none";
+    }, { passive: true });
+
+    bar.addEventListener("touchcancel", () => {
+      touchAxis = "none";
+    }, { passive: true });
+
+    // Desktop mouse wheel -> horizontal scroll
+    bar.addEventListener("wheel", (event) => {
+      if (!isOverflowing()) return;
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (delta === 0) return;
+      const next = Math.max(0, Math.min(bar.scrollWidth - bar.clientWidth, bar.scrollLeft + delta));
+      if (next !== bar.scrollLeft || Math.abs(event.deltaX) > 0) {
+        bar.scrollLeft = next;
+        event.preventDefault();
+        event.stopPropagation();
+        updateTabBarFadeClasses(bar);
+      }
+    }, { passive: false });
+
+    // Pointer swipe isolation (all pointer types) + desktop mouse drag-to-scroll
+    bar.addEventListener("pointerdown", (event) => {
+      if (!isOverflowing()) return;
+      event.stopPropagation();
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      mouseDown = true;
+      mousePointerId = event.pointerId;
+      dragStartX = event.clientX;
+      dragStartScroll = bar.scrollLeft;
+      didDrag = false;
+    });
+
+    bar.addEventListener("pointermove", (event) => {
+      if (isOverflowing()) event.stopPropagation();
+      if (!mouseDown || event.pointerId !== mousePointerId) return;
+      const dx = event.clientX - dragStartX;
+      if (!didDrag && Math.abs(dx) > 5) {
+        didDrag = true;
+        bar.classList.add("is-dragging");
+        try { bar.setPointerCapture(event.pointerId); } catch { /* ignore */ }
+      }
+      if (didDrag) {
+        bar.scrollLeft = dragStartScroll - dx;
+        event.preventDefault();
+        updateTabBarFadeClasses(bar);
+      }
+    });
+
+    const endMouseDrag = (event: PointerEvent) => {
+      if (isOverflowing()) event.stopPropagation();
+      if (!mouseDown || (mousePointerId !== null && event.pointerId !== mousePointerId)) return;
+      if (didDrag) {
+        suppressClickUntil = performance.now() + 220;
+        bar.classList.remove("is-dragging");
+        try { bar.releasePointerCapture(event.pointerId); } catch { /* ignore */ }
+      }
+      mouseDown = false;
+      mousePointerId = null;
+      didDrag = false;
+    };
+
+    bar.addEventListener("pointerup", endMouseDrag);
+    bar.addEventListener("pointercancel", endMouseDrag);
+
+    // Suppress accidental tab selection right after mouse drag-scrolling;
+    // on normal click, gently scroll the selected tab into view.
+    bar.addEventListener("click", (event) => {
+      if (performance.now() < suppressClickUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      const tab = (event.target as Element | null)?.closest?.(".pt-tab") as HTMLElement | null;
+      if (tab && bar.contains(tab) && isOverflowing()) {
+        tab.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      }
+    }, true);
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => updateTabBarFadeClasses(bar));
+      ro.observe(bar);
+    }
+    window.requestAnimationFrame(() => updateTabBarFadeClasses(bar));
+  }
+}
 
 function triggerZoneTransientClass(el: Element | null, className: string, durationMs = 780): void {
   if (!el || !(el instanceof HTMLElement)) return;
@@ -1114,10 +1710,128 @@ function describeCycleDay(day: number): { phase: string; risk: string } {
 }
 
 function bindPulseThreadInteractions(host: Element | null): void {
-  if (!host || BOUND_PT_INTERACTION_HOSTS.has(host)) return;
+  if (!host) return;
+  // Always re-bind freshly rendered tab bars (warm-path innerHTML swaps reuse host)
+  bindHorizontalTabBars(host);
+
+  if (BOUND_PT_INTERACTION_HOSTS.has(host)) return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
 
+  // Active drag/flick state for interactive soft-body jiggle parts
+  let activeDrag: {
+    state: JiggleSpringState;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    lastTs: number;
+    velX: number;
+    velY: number;
+    scaleX: number;
+    scaleY: number;
+    moved: boolean;
+  } | null = null;
+  let suppressActionClickUntil = 0;
+
+  // Desktop hover-brush velocity tracker
+  let lastBrushX = 0;
+  let lastBrushY = 0;
+  let lastBrushTs = 0;
+  const lastPartBrushAt = new WeakMap<SVGElement, number>();
+
+  // Stop mobile ancestor swipe gestures when touching a jiggleable organ
+  host.addEventListener("touchstart", (event) => {
+    const target = event.target as Element | null;
+    if (target?.closest?.("[data-pt-jiggle]")) {
+      event.stopPropagation();
+    }
+  }, { passive: true });
+
+  host.addEventListener("touchmove", (event) => {
+    if (activeDrag) {
+      event.stopPropagation();
+    }
+  }, { passive: true });
+
+  host.addEventListener("pointerdown", (event) => {
+    const pointer = event as PointerEvent;
+    if (pointer.pointerType === "mouse" && pointer.button !== 0) return;
+    const target = pointer.target as Element | null;
+    const jiggleEl = target?.closest?.("[data-pt-jiggle]") as SVGElement | null;
+    if (!jiggleEl || !host.contains(jiggleEl)) return;
+
+    const state = getOrCreateJiggleState(jiggleEl);
+    if (!state) return;
+    pointer.stopPropagation();
+
+    const { sx, sy } = svgScaleFor(jiggleEl);
+    state.grabbed = true;
+    state.targetX = state.x;
+    state.targetY = state.y;
+    state.targetRot = state.rot;
+    state.targetSq = state.sq;
+    jiggleEl.classList.add("is-grabbed");
+    ACTIVE_JIGGLES.add(state);
+    ensureJiggleLoop();
+
+    activeDrag = {
+      state,
+      pointerId: pointer.pointerId,
+      startX: pointer.clientX,
+      startY: pointer.clientY,
+      lastX: pointer.clientX,
+      lastY: pointer.clientY,
+      lastTs: performance.now(),
+      velX: 0,
+      velY: 0,
+      scaleX: sx,
+      scaleY: sy,
+      moved: false,
+    };
+    try { jiggleEl.setPointerCapture(pointer.pointerId); } catch { /* ignore */ }
+  });
+
+  const finishJiggleDrag = (pointer: PointerEvent) => {
+    if (!activeDrag || pointer.pointerId !== activeDrag.pointerId) return;
+    const drag = activeDrag;
+    activeDrag = null;
+    const { state } = drag;
+    state.grabbed = false;
+    state.el.classList.remove("is-grabbed");
+    try { state.el.releasePointerCapture(pointer.pointerId); } catch { /* ignore */ }
+
+    const zone = state.el.closest(".pt-bio-zone");
+    if (drag.moved) {
+      suppressActionClickUntil = performance.now() + 260;
+      // Release with flick velocity + snap-back recoil
+      const fvx = Math.max(-135, Math.min(135, drag.velX * drag.scaleX * 0.62));
+      const fvy = Math.max(-135, Math.min(135, drag.velY * drag.scaleY * 0.62));
+      const fsq = Math.max(-2.6, Math.min(2.6, -fvy * 0.015 + Math.abs(fvx) * 0.008));
+      impulseJigglePart(state.el, fvx, fvy, fsq);
+      triggerSympatheticJiggle(state.el, state.kind, fvx - state.x * 10, fvy - state.y * 10, fsq);
+      showZoneHud(zone, state.preset.hudLabel, 950);
+    } else {
+      // Clean tap / poke: compute slight directional nudge from tap offset
+      const rect = state.el.getBoundingClientRect();
+      const relX = rect.width > 0 ? ((pointer.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)) : 0;
+      const relY = rect.height > 0 ? ((pointer.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)) : 0;
+      const pokeX = -relX * 42 + (Math.random() - 0.5) * 14;
+      const pokeY = state.kind === "penis" ? (-52 - relY * 18) : (56 - relY * 22);
+      const pokeSq = state.kind === "penis" ? -1.4 : 1.8;
+      impulseJigglePart(state.el, pokeX, pokeY, pokeSq);
+      triggerSympatheticJiggle(state.el, state.kind, pokeX, pokeY, pokeSq);
+    }
+  };
+
+  host.addEventListener("pointerup", (event) => finishJiggleDrag(event as PointerEvent));
+  host.addEventListener("pointercancel", (event) => finishJiggleDrag(event as PointerEvent));
+
   host.addEventListener("click", (event) => {
+    if (performance.now() < suppressActionClickUntil) {
+      event.stopPropagation();
+      return;
+    }
     const target = event.target as Element | null;
     const actionEl = target?.closest?.("[data-pt-action]") as Element | null;
     if (!actionEl || !host.contains(actionEl)) return;
@@ -1138,6 +1852,8 @@ function bindPulseThreadInteractions(host: Element | null): void {
           if (breastZone) {
             triggerZoneTransientClass(breastZone, "pt-fx-oxytocin", 900);
             showZoneHud(breastZone, "Coupled · Oxytocin Surge", 1100);
+            impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), -10, -28, 0.8);
+            impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), 10, -28, 0.8);
           }
         }
         break;
@@ -1153,6 +1869,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
           if (wombZone) {
             triggerZoneTransientClass(wombZone, "pt-fx-oxytocin", 920);
             showZoneHud(wombZone, "Coupled · Oxytocin Pulse", 1100);
+            impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), 0, -24, 0.9);
           }
         }
         break;
@@ -1168,6 +1885,8 @@ function bindPulseThreadInteractions(host: Element | null): void {
           if (maleZone) {
             triggerZoneTransientClass(maleZone, "pt-fx-twitch", 880);
             showZoneHud(maleZone, "Coupled · Arousal Twitch", 1100);
+            impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), 16, -42, -1.1);
+            impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), -10, -22, 0.7);
           }
         }
         break;
@@ -1186,9 +1905,73 @@ function bindPulseThreadInteractions(host: Element | null): void {
 
   host.addEventListener("pointermove", (event) => {
     const pointer = event as PointerEvent;
+
+    // 1. Active elastic drag on a soft-body jiggle part
+    if (activeDrag && pointer.pointerId === activeDrag.pointerId) {
+      pointer.stopPropagation();
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - activeDrag.lastTs) / 1000);
+      const instVx = (pointer.clientX - activeDrag.lastX) / dt;
+      const instVy = (pointer.clientY - activeDrag.lastY) / dt;
+      activeDrag.velX = activeDrag.velX * 0.45 + instVx * 0.55;
+      activeDrag.velY = activeDrag.velY * 0.45 + instVy * 0.55;
+      activeDrag.lastX = pointer.clientX;
+      activeDrag.lastY = pointer.clientY;
+      activeDrag.lastTs = now;
+
+      const dxPx = pointer.clientX - activeDrag.startX;
+      const dyPx = pointer.clientY - activeDrag.startY;
+      if (!activeDrag.moved && Math.hypot(dxPx, dyPx) >= 5) {
+        activeDrag.moved = true;
+      }
+
+      if (activeDrag.moved) {
+        const { state } = activeDrag;
+        const p = state.preset;
+        const svgDx = dxPx * activeDrag.scaleX;
+        const svgDy = dyPx * activeDrag.scaleY;
+        state.targetX = softClamp(svgDx * 0.78, p.maxX);
+        state.targetY = softClamp(svgDy * 0.78, p.maxY);
+        state.targetRot = softClamp(state.targetX * p.rotFromX + state.targetY * p.rotFromY, p.maxRot);
+        state.targetSq = softClamp(-state.targetY * 0.014 + Math.abs(state.targetX) * 0.008, p.maxSq);
+      }
+      return;
+    }
+
     const target = pointer.target as Element | null;
     if (!target || !host.contains(target)) return;
 
+    // 2. Desktop hover-brush soft jiggle (mouse only, Live toggle on)
+    if (pointer.pointerType === "mouse" && pointer.buttons === 0 && !prefersReducedMotion()) {
+      const now = performance.now();
+      const dt = Math.max(0.01, (now - lastBrushTs) / 1000);
+      const bvx = lastBrushTs ? (pointer.clientX - lastBrushX) / dt : 0;
+      const bvy = lastBrushTs ? (pointer.clientY - lastBrushY) / dt : 0;
+      lastBrushX = pointer.clientX;
+      lastBrushY = pointer.clientY;
+      lastBrushTs = now;
+
+      const speed = Math.hypot(bvx, bvy);
+      if (speed > 260 && dt < 0.14) {
+        const jiggleEl = target.closest?.("[data-pt-jiggle]") as SVGElement | null;
+        const motionToggle = jiggleEl?.closest?.(".pulse-tabbed-root")?.querySelector<HTMLInputElement>(".pt-motion-toggle");
+        if (jiggleEl && host.contains(jiggleEl) && (!motionToggle || motionToggle.checked)) {
+          const prevAt = lastPartBrushAt.get(jiggleEl) || 0;
+          if (now - prevAt > 110) {
+            lastPartBrushAt.set(jiggleEl, now);
+            const { sx, sy } = svgScaleFor(jiggleEl);
+            const ivx = Math.max(-68, Math.min(68, bvx * sx * 0.095));
+            const ivy = Math.max(-68, Math.min(68, bvy * sy * 0.095));
+            const isq = Math.max(-1.2, Math.min(1.2, -ivy * 0.012));
+            impulseJigglePart(jiggleEl, ivx, ivy, isq);
+            const kind = jiggleEl.getAttribute("data-pt-jiggle") || "";
+            triggerSympatheticJiggle(jiggleEl, kind, ivx * 0.7, ivy * 0.7, isq * 0.6);
+          }
+        }
+      }
+    }
+
+    // 3. Cycle Chronometer radial scrub
     const ring = target.closest?.("[data-pt-ring]") as HTMLElement | null;
     if (ring && host.contains(ring)) {
       const rect = ring.getBoundingClientRect();
@@ -1203,6 +1986,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       return;
     }
 
+    // 4. Anatomical part HUD callout
     const tipEl = target.closest?.("[data-pt-tip]") as Element | null;
     if (tipEl && host.contains(tipEl)) {
       const tip = tipEl.getAttribute("data-pt-tip");
@@ -1376,9 +2160,9 @@ const PANEL_CSS = `
   .sst-side-tracker-root::-webkit-scrollbar { width: 0; height: 0; display: none; }
   .sst-side-tracker-root::-webkit-scrollbar-track { background: transparent; }
   .sst-side-tracker-root::-webkit-scrollbar-thumb { background: transparent; }
-  .sst-side-tracker-root > #silly-sim-tracker-container { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; }
-  .sst-side-tracker-root .sim-tracker-tab, .sst-side-tracker-root .sim-tracker-card { pointer-events: auto; }
-  .sst-message-tracker-host { width: 100%; }
+  .sst-side-tracker-root > #silly-sim-tracker-container { flex: 1 1 auto; min-height: 0; min-width: 0; max-width: 100%; display: flex; flex-direction: column; width: 100%; }
+  .sst-side-tracker-root .sim-tracker-tab, .sst-side-tracker-root .sim-tracker-card, .sst-side-tracker-root .pulse-tabbed-root { pointer-events: auto; }
+  .sst-message-tracker-host { width: 100%; max-width: 100%; min-width: 0; }
   .sst-theme-tactical #silly-sim-tracker-container { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lumiverse-accent) 15%, transparent); }
 `;
 
