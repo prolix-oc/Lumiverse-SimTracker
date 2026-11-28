@@ -6,16 +6,19 @@ import { createInlineTemplateProcessor } from "./inlineTemplates";
 import {
   isOrganSfxEnabled,
   playActionReflexFoley,
-  playBreastPullFoley,
-  playCanalThrustFoley,
+  playBreastPullAccentFoley,
+  playCanalHardThrustAccent,
   playMaleClimaxShootFoley,
-  playMaleStrokeFoley,
+  playMaleStrokeAccentFoley,
   playOrganReleaseSlapFoley,
   playOrganSound,
   playOrganTouchFoley,
   setGlobalOrganSfxEnabled,
+  startOrganDragAudio,
+  stopOrganDragAudio,
   syncOrganSfxCheckboxes,
   unlockOrganAudio,
+  updateOrganDragAudio,
   writeStoredSfxPreference,
 } from "./organAudio";
 
@@ -2362,7 +2365,6 @@ function bindPulseThreadInteractions(host: Element | null): void {
     state: JiggleSpringState,
     ampSvg: number,
     vertSpeedSvg: number,
-    strokeDir: -1 | 1,
     now: number,
   ): "none" | "leak" | "shoot" => {
     const zone = state.zone;
@@ -2412,10 +2414,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
       }
       sustainTransientClass(zone, "is-leaking-semen", 3900);
       zone.style.setProperty("--male-leak-level", Math.min(1, 0.45 + stim.charge * 0.6).toFixed(2));
-      playMaleStrokeFoley(state.el, zone, strokeDir, vigor, stim.charge, "leak");
+      playMaleStrokeAccentFoley(state.el, vigor, "leak");
       return "leak";
     }
-    playMaleStrokeFoley(state.el, zone, strokeDir, vigor, stim.charge, "none");
+    playMaleStrokeAccentFoley(state.el, vigor, "none");
     return "none";
   };
 
@@ -2472,7 +2474,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
         sustainTransientClass(siblingEl, "is-leaking-milk", 4800);
       }
       showZoneHud(zone, "Letdown · Expressing Milk!", 2250, 1);
-      playBreastPullFoley(state.el, state.kind, vigor, "express");
+      playBreastPullAccentFoley(state.el, state.kind, vigor, "express");
 
       // Rhythmic letdown pulses + coupled womb oxytocin contraction
       const page = state.el.closest(".pt-page");
@@ -2503,10 +2505,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
       if (siblingEl && siblingStim && siblingStim.charge >= 0.50) {
         sustainTransientClass(siblingEl, "is-leaking-milk", 4400);
       }
-      playBreastPullFoley(state.el, state.kind, vigor, "leak");
+      playBreastPullAccentFoley(state.el, state.kind, vigor, "leak");
       return "leak";
     }
-    playBreastPullFoley(state.el, state.kind, vigor, "none");
+    playBreastPullAccentFoley(state.el, state.kind, vigor, "none");
     return "none";
   };
   const updateRingScrubAt = (ring: HTMLElement, clientX: number, clientY: number, isDraggingRing: boolean) => {
@@ -2747,6 +2749,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
     const drag = activeDrag;
     activeDrag = null;
     const { state } = drag;
+    stopOrganDragAudio();
     state.grabbed = false;
     state.el.classList.remove("is-grabbed");
     state.zone?.classList.remove("has-grabbed-part");
@@ -2957,6 +2960,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       const dyPx = pointer.clientY - activeDrag.startY;
       if (!activeDrag.moved && Math.hypot(dxPx, dyPx) >= 4) {
         activeDrag.moved = true;
+        startOrganDragAudio(activeDrag.state.el, activeDrag.state.kind, activeDrag.state.zone);
       }
 
       if (activeDrag.moved) {
@@ -2983,17 +2987,24 @@ function bindPulseThreadInteractions(host: Element | null): void {
         );
         if (tension > activeDrag.peakTension) activeDrag.peakTension = tension;
 
+        const instSpeedSvg = Math.hypot(
+          activeDrag.velX * activeDrag.scaleX,
+          activeDrag.velY * activeDrag.scaleY,
+        );
+        const instVySvg = activeDrag.velY * activeDrag.scaleY;
+
         let easterStatus: "none" | "leak" | "shoot" | "express" = "none";
+        let arousalWetness = 0;
 
         // Male Genitals Easter Egg: up/down stroke detection (single held drag or repeated drags)
         if (state.kind === "penis") {
-          const vertSpeedSvg = Math.abs(activeDrag.velY) * activeDrag.scaleY;
+          const vertSpeedSvg = Math.abs(instVySvg);
           if (activeDrag.strokeDir === 0) {
             if (Math.abs(svgDy) >= 2.5) {
               activeDrag.strokeDir = svgDy > 0 ? 1 : -1;
               activeDrag.extremumVal = svgDy;
               activeDrag.prevExtremumVal = 0;
-              easterStatus = recordMaleStroke(state, Math.abs(svgDy), vertSpeedSvg, activeDrag.strokeDir, now);
+              easterStatus = recordMaleStroke(state, Math.abs(svgDy), vertSpeedSvg, now);
             }
           } else if ((svgDy - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
             activeDrag.extremumVal = svgDy;
@@ -3002,7 +3013,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
             activeDrag.prevExtremumVal = activeDrag.extremumVal;
             activeDrag.extremumVal = svgDy;
             activeDrag.strokeDir = (activeDrag.strokeDir * -1) as -1 | 1;
-            easterStatus = recordMaleStroke(state, Math.max(2.8, legAmp), vertSpeedSvg, activeDrag.strokeDir, now);
+            easterStatus = recordMaleStroke(state, Math.max(2.8, legAmp), vertSpeedSvg, now);
+          }
+          if (state.zone) {
+            arousalWetness = Math.min(1, getMaleStim(state.zone).charge);
           }
         } else if (
           state.kind === "vag-shaft"
@@ -3011,17 +3025,17 @@ function bindPulseThreadInteractions(host: Element | null): void {
           || state.kind === "anal"
           || state.kind === "prostate"
         ) {
-          // Canal & mucosal thrust/withdrawal stroke foley ("schlick" / "squelch" + brisk wet slap)
+          // Continuous mucosal schlick/squelch runs via updateOrganDragAudio; only hard deep plunges add a wet bottom-out slap
           const vertSpeedSvg = Math.hypot(
             activeDrag.velX * activeDrag.scaleX * 0.45,
-            activeDrag.velY * activeDrag.scaleY,
+            instVySvg,
           );
           if (activeDrag.strokeDir === 0) {
             if (Math.abs(svgDy) >= 2.6) {
               activeDrag.strokeDir = svgDy > 0 ? 1 : -1;
               activeDrag.extremumVal = svgDy;
               activeDrag.prevExtremumVal = 0;
-              playCanalThrustFoley(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
+              playCanalHardThrustAccent(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
             }
           } else if ((svgDy - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
             activeDrag.extremumVal = svgDy;
@@ -3029,14 +3043,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
             activeDrag.prevExtremumVal = activeDrag.extremumVal;
             activeDrag.extremumVal = svgDy;
             activeDrag.strokeDir = (activeDrag.strokeDir * -1) as -1 | 1;
-            playCanalThrustFoley(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
+            playCanalHardThrustAccent(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
           }
         } else if (state.kind === "breast-l" || state.kind === "breast-r") {
           // Female Breasts Easter Egg: repeated pull-and-release or held milking tugs
-          const speedSvg = Math.hypot(
-            activeDrag.velX * activeDrag.scaleX,
-            activeDrag.velY * activeDrag.scaleY,
-          );
           const pullDist = Math.hypot(svgDx, svgDy);
           if (!activeDrag.initialPullCounted && pullDist >= 2.6) {
             activeDrag.initialPullCounted = true;
@@ -3044,63 +3054,34 @@ function bindPulseThreadInteractions(host: Element | null): void {
             activeDrag.turnSvgY = svgDy;
             activeDrag.turnDirX = svgDx / pullDist;
             activeDrag.turnDirY = svgDy / pullDist;
-            easterStatus = recordBreastPull(state, pullDist, speedSvg, now);
+            easterStatus = recordBreastPull(state, pullDist, instSpeedSvg, now);
           } else if (activeDrag.initialPullCounted) {
             const dTurnX = svgDx - activeDrag.turnSvgX;
             const dTurnY = svgDy - activeDrag.turnSvgY;
             const dTurn = Math.hypot(dTurnX, dTurnY);
             const proj = dTurnX * activeDrag.turnDirX + dTurnY * activeDrag.turnDirY;
             if (proj > 0) {
-              // Extending further in current pull direction
               activeDrag.turnSvgX = svgDx;
               activeDrag.turnSvgY = svgDy;
             } else if (dTurn >= 3.0) {
-              // Reversed milking direction while holding
               activeDrag.turnSvgX = svgDx;
               activeDrag.turnSvgY = svgDy;
               activeDrag.turnDirX = dTurnX / dTurn;
               activeDrag.turnDirY = dTurnY / dTurn;
-              easterStatus = recordBreastPull(state, dTurn, speedSvg, now);
+              easterStatus = recordBreastPull(state, dTurn, instSpeedSvg, now);
             }
           }
-        } else {
-          // Fluid-bearing organs (womb, bladder, scrotum, kidneys) & suspended glands: slosh/squish on brisk shake reversals
-          const axisVal = Math.abs(svgDx) >= Math.abs(svgDy) ? svgDx : svgDy;
-          const speedSvg = Math.hypot(
-            activeDrag.velX * activeDrag.scaleX,
-            activeDrag.velY * activeDrag.scaleY,
-          );
-          if (activeDrag.strokeDir === 0) {
-            if (Math.abs(axisVal) >= 3.2 && speedSvg >= 38) {
-              activeDrag.strokeDir = axisVal > 0 ? 1 : -1;
-              activeDrag.extremumVal = axisVal;
-              const isFluidChamber =
-                state.kind === "womb"
-                || state.kind === "bladder"
-                || state.kind === "scrotum"
-                || state.kind === "kidney-l"
-                || state.kind === "kidney-r";
-              playOrganSound(isFluidChamber ? "fluid-slosh" : "grab-squish", state.el, {
-                gain: Math.min(0.82, 0.28 + (speedSvg / 170) * 0.45),
-                rate: state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" ? 0.92 : 1.1,
-              });
-            }
-          } else if ((axisVal - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
-            activeDrag.extremumVal = axisVal;
-          } else if ((activeDrag.extremumVal - axisVal) * activeDrag.strokeDir >= 3.4) {
-            activeDrag.extremumVal = axisVal;
-            activeDrag.strokeDir = (activeDrag.strokeDir * -1) as -1 | 1;
-            const isFluidChamber =
-              state.kind === "womb"
-              || state.kind === "bladder"
-              || state.kind === "scrotum"
-              || state.kind === "kidney-l"
-              || state.kind === "kidney-r";
-            playOrganSound(isFluidChamber ? "fluid-slosh" : "grab-squish", state.el, {
-              gain: Math.min(0.86, 0.32 + (speedSvg / 165) * 0.48),
-              rate: state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" ? 0.94 : 1.12,
-            });
-          }
+          arousalWetness = Math.min(1, getBreastStim(state.el).charge);
+        }
+
+        // Continuously morph drag foley gain, pitch/viscosity, and timbre with real-time drag intensity!
+        if (easterStatus !== "shoot") {
+          updateOrganDragAudio(state.el, state.kind, state.zone, {
+            speedSvg: instSpeedSvg,
+            tension,
+            vySvg: instVySvg,
+            arousalWetness,
+          });
         }
 
         if (easterStatus === "shoot" || easterStatus === "express") {
