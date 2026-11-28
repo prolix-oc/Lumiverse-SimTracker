@@ -4774,7 +4774,8 @@ var pulse_thread_tracker_default = {
        ========================================= */
     .pt-root-toggle,
     .pt-motion-toggle,
-    .pt-xray-toggle {
+    .pt-xray-toggle,
+    .pt-sfx-toggle {
         position: absolute;
         opacity: 0;
         pointer-events: none;
@@ -4863,6 +4864,42 @@ var pulse_thread_tracker_default = {
         border-color: rgba(56, 189, 248, 0.46);
         background: rgba(56, 189, 248, 0.14);
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+    }
+
+    .pt-mode-sfx {
+        font-family: inherit;
+        line-height: 1;
+    }
+
+    .pt-sfx-icon {
+        width: 11px;
+        height: 11px;
+        flex-shrink: 0;
+    }
+
+    .pt-sfx-wave-1,
+    .pt-sfx-wave-2 {
+        display: none;
+    }
+
+    .pt-sfx-mute-x {
+        opacity: 0.65;
+    }
+
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx {
+        color: #ffbeeb;
+        border-color: rgba(244, 114, 182, 0.44);
+        background: rgba(244, 114, 182, 0.13);
+        box-shadow: 0 0 10px rgba(244, 114, 182, 0.20);
+    }
+
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx .pt-sfx-wave-1,
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx .pt-sfx-wave-2 {
+        display: inline;
+    }
+
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx .pt-sfx-mute-x {
+        display: none;
     }
 
     .pt-root-bar::after {
@@ -6328,6 +6365,7 @@ var pulse_thread_tracker_default = {
     <input type="checkbox" id="pt-root-toggle" class="pt-root-toggle" checked>
     <input type="checkbox" id="pt-motion-toggle" class="pt-motion-toggle" checked>
     <input type="checkbox" id="pt-xray-toggle" class="pt-xray-toggle">
+    <input type="checkbox" class="pt-sfx-toggle" checked>
 
     <!-- Collapse bar: global summary + Live / X-Ray mode controls -->
     <div class="pt-root-bar">
@@ -6346,6 +6384,15 @@ var pulse_thread_tracker_default = {
             <label for="pt-xray-toggle" class="pt-mode-chip pt-mode-xray" title="Toggle anatomical X-Ray cutaway">
                 <span>X-Ray</span>
             </label>
+            <button type="button" class="pt-mode-chip pt-mode-sfx" data-pt-toggle-sfx="1" title="Toggle organ &amp; fluid sound effects" aria-label="Toggle organ sound effects">
+                <svg class="pt-sfx-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.2 6.1H4.8L8.2 3.3v9.4L4.8 9.9H2.2z"/>
+                    <path class="pt-sfx-wave-1" d="M10.6 5.5a3.4 3.4 0 0 1 0 5"/>
+                    <path class="pt-sfx-wave-2" d="M12.7 3.6a6 6 0 0 1 0 8.8"/>
+                    <path class="pt-sfx-mute-x" d="M10.6 6l3.4 4M14 6l-3.4 4"/>
+                </svg>
+                <span>SFX</span>
+            </button>
             <label for="pt-root-toggle" class="pt-root-chevron" title="Collapse or expand tracker">
                 <svg class="icon-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </label>
@@ -16002,6 +16049,7 @@ var DEFAULT_CONFIG = {
   trackerFormat: "json",
   retainTrackerCount: 3,
   enableInlineTemplates: false,
+  enableOrganSfx: true,
   userPresets: [],
   inlinePacks: [],
   useSecondaryLLM: false,
@@ -17107,6 +17155,7 @@ async function loadConfig(userId) {
       trackerFormat: sanitizeTrackerFormat(parsed.trackerFormat),
       retainTrackerCount: sanitizeRetainCount(parsed.retainTrackerCount),
       enableInlineTemplates: sanitizeInlineEnabled(parsed.enableInlineTemplates),
+      enableOrganSfx: sanitizeBool(parsed.enableOrganSfx, DEFAULT_CONFIG.enableOrganSfx),
       userPresets: sanitizePresetArray(parsed.userPresets),
       inlinePacks: sanitizeInlinePacks(parsed.inlinePacks),
       useSecondaryLLM: sanitizeBool(parsed.useSecondaryLLM, DEFAULT_CONFIG.useSecondaryLLM),
@@ -18337,6 +18386,7 @@ spindle.onFrontendMessage(async (payload, userId) => {
         trackerFormat: sanitizeTrackerFormat(incoming?.trackerFormat ?? config.trackerFormat),
         retainTrackerCount: sanitizeRetainCount(incoming?.retainTrackerCount ?? config.retainTrackerCount),
         enableInlineTemplates: sanitizeInlineEnabled(incoming?.enableInlineTemplates ?? config.enableInlineTemplates),
+        enableOrganSfx: sanitizeBool(incoming?.enableOrganSfx ?? config.enableOrganSfx, config.enableOrganSfx),
         userPresets: sanitizePresetArray(incoming?.userPresets ?? config.userPresets),
         inlinePacks: sanitizeInlinePacks(incoming?.inlinePacks ?? config.inlinePacks),
         useSecondaryLLM: sanitizeBool(incoming?.useSecondaryLLM ?? config.useSecondaryLLM, config.useSecondaryLLM),

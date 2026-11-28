@@ -61,6 +61,7 @@ type TrackerConfig = {
   trackerFormat: "json" | "yaml";
   retainTrackerCount: number;
   enableInlineTemplates: boolean;
+  enableOrganSfx: boolean;
   userPresets: TemplatePreset[];
   inlinePacks: Array<Record<string, unknown>>;
   useSecondaryLLM: boolean;
@@ -87,6 +88,7 @@ const DEFAULT_CONFIG: TrackerConfig = {
   trackerFormat: "json",
   retainTrackerCount: 3,
   enableInlineTemplates: false,
+  enableOrganSfx: true,
   userPresets: [],
   inlinePacks: [],
   useSecondaryLLM: false,
@@ -1575,6 +1577,7 @@ async function loadConfig(userId: string): Promise<void> {
       trackerFormat: sanitizeTrackerFormat(parsed.trackerFormat),
       retainTrackerCount: sanitizeRetainCount(parsed.retainTrackerCount),
       enableInlineTemplates: sanitizeInlineEnabled(parsed.enableInlineTemplates),
+      enableOrganSfx: sanitizeBool(parsed.enableOrganSfx, DEFAULT_CONFIG.enableOrganSfx),
       userPresets: sanitizePresetArray(parsed.userPresets),
       inlinePacks: sanitizeInlinePacks(parsed.inlinePacks),
       useSecondaryLLM: sanitizeBool(parsed.useSecondaryLLM, DEFAULT_CONFIG.useSecondaryLLM),
@@ -3243,6 +3246,7 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
         trackerFormat: sanitizeTrackerFormat(incoming?.trackerFormat ?? config.trackerFormat),
         retainTrackerCount: sanitizeRetainCount(incoming?.retainTrackerCount ?? config.retainTrackerCount),
         enableInlineTemplates: sanitizeInlineEnabled(incoming?.enableInlineTemplates ?? config.enableInlineTemplates),
+        enableOrganSfx: sanitizeBool(incoming?.enableOrganSfx ?? config.enableOrganSfx, config.enableOrganSfx),
         userPresets: sanitizePresetArray(incoming?.userPresets ?? config.userPresets),
         inlinePacks: sanitizeInlinePacks(incoming?.inlinePacks ?? config.inlinePacks),
         useSecondaryLLM: sanitizeBool(incoming?.useSecondaryLLM ?? config.useSecondaryLLM, config.useSecondaryLLM),

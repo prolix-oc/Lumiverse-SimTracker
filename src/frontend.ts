@@ -3,6 +3,21 @@ import type { SpindleFrontendContext, SpindleModelComboboxHandle } from "lumiver
 import { getTemplatePresets, mergeTemplatePresets, type TemplatePreset } from "./templatePresets";
 import { parseTrackerBlock, type TrackerData } from "./trackerData";
 import { createInlineTemplateProcessor } from "./inlineTemplates";
+import {
+  isOrganSfxEnabled,
+  playActionReflexFoley,
+  playBreastPullFoley,
+  playCanalThrustFoley,
+  playMaleClimaxShootFoley,
+  playMaleStrokeFoley,
+  playOrganReleaseSlapFoley,
+  playOrganSound,
+  playOrganTouchFoley,
+  setGlobalOrganSfxEnabled,
+  syncOrganSfxCheckboxes,
+  unlockOrganAudio,
+  writeStoredSfxPreference,
+} from "./organAudio";
 
 type FertilityCycleBias =
   | "random"
@@ -31,6 +46,7 @@ type TrackerConfig = {
   trackerFormat: "json" | "yaml";
   retainTrackerCount: number;
   enableInlineTemplates: boolean;
+  enableOrganSfx: boolean;
   userPresets: TemplatePreset[];
   inlinePacks: Array<Record<string, unknown>>;
   useSecondaryLLM: boolean;
@@ -69,6 +85,7 @@ const DEFAULT_CONFIG: TrackerConfig = {
   trackerFormat: "json",
   retainTrackerCount: 3,
   enableInlineTemplates: false,
+  enableOrganSfx: true,
   userPresets: [],
   inlinePacks: [],
   useSecondaryLLM: false,
@@ -2205,6 +2222,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
   if (!host) return;
   // Always re-bind freshly rendered tab bars (warm-path innerHTML swaps reuse host)
   bindHorizontalTabBars(host);
+  syncOrganSfxCheckboxes(host);
 
   if (BOUND_PT_INTERACTION_HOSTS.has(host)) return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
@@ -2307,6 +2325,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
     showZoneHud(zone, "Climax · Shooting Semen!", 2400, 1);
 
     const penisEl = svg?.querySelector<SVGElement>('[data-pt-jiggle="penis"]') || state.el;
+    playMaleClimaxShootFoley(penisEl);
     const scrotumEl = svg?.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]') || null;
     const testisL = svg?.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]') || null;
     const testisR = svg?.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]') || null;
@@ -2343,6 +2362,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
     state: JiggleSpringState,
     ampSvg: number,
     vertSpeedSvg: number,
+    strokeDir: -1 | 1,
     now: number,
   ): "none" | "leak" | "shoot" => {
     const zone = state.zone;
@@ -2392,8 +2412,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
       }
       sustainTransientClass(zone, "is-leaking-semen", 3900);
       zone.style.setProperty("--male-leak-level", Math.min(1, 0.45 + stim.charge * 0.6).toFixed(2));
+      playMaleStrokeFoley(state.el, zone, strokeDir, vigor, stim.charge, "leak");
       return "leak";
     }
+    playMaleStrokeFoley(state.el, zone, strokeDir, vigor, stim.charge, "none");
     return "none";
   };
 
@@ -2450,6 +2472,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
         sustainTransientClass(siblingEl, "is-leaking-milk", 4800);
       }
       showZoneHud(zone, "Letdown · Expressing Milk!", 2250, 1);
+      playBreastPullFoley(state.el, state.kind, vigor, "express");
 
       // Rhythmic letdown pulses + coupled womb oxytocin contraction
       const page = state.el.closest(".pt-page");
@@ -2480,8 +2503,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
       if (siblingEl && siblingStim && siblingStim.charge >= 0.50) {
         sustainTransientClass(siblingEl, "is-leaking-milk", 4400);
       }
+      playBreastPullFoley(state.el, state.kind, vigor, "leak");
       return "leak";
     }
+    playBreastPullFoley(state.el, state.kind, vigor, "none");
     return "none";
   };
   const updateRingScrubAt = (ring: HTMLElement, clientX: number, clientY: number, isDraggingRing: boolean) => {
@@ -2507,7 +2532,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
       isDraggingRing ? day / 28 : undefined,
     );
     if (activeRingDrag && activeRingDrag.ring === ring) {
-      activeRingDrag.lastDay = day;
+      if (activeRingDrag.lastDay !== day) {
+        activeRingDrag.lastDay = day;
+        playOrganSound("dial-tick", ring, { gain: 0.28, rate: 0.92 + (day / 28) * 0.22 });
+      }
       ring.style.setProperty("--cycle-accent", info.accentVar);
       if (activeRingDrag.strongEl) activeRingDrag.strongEl.textContent = String(day);
       if (activeRingDrag.spanEl) activeRingDrag.spanEl.textContent = info.shortPhase;
@@ -2603,6 +2631,9 @@ function bindPulseThreadInteractions(host: Element | null): void {
     if (pointer.pointerType === "mouse" && pointer.button !== 0) return;
     const target = pointer.target as Element | null;
     if (!target || !host.contains(target)) return;
+    if (isOrganSfxEnabled(target)) {
+      unlockOrganAudio();
+    }
 
     // A. Interactive Cycle Chronometer rotary press-drag scrub (mobile + desktop)
     const ring = target.closest?.("[data-pt-ring]") as HTMLElement | null;
@@ -2621,6 +2652,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
         lastDay: 1,
       };
       ring.classList.add("is-grabbed");
+      playOrganSound("dial-tick", ring, { gain: 0.34, rate: 0.88 });
       updateRingScrubAt(ring, pointer.clientX, pointer.clientY, true);
       try { ring.setPointerCapture(pointer.pointerId); } catch { /* ignore */ }
       return;
@@ -2651,6 +2683,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
     state.zone?.classList.add("has-grabbed-part");
     triggerSvgTouchRipple(svg, pointer.clientX, pointer.clientY);
     ACTIVE_JIGGLES.add(state);
+    playOrganTouchFoley(jiggleEl, state.kind, state.zone);
     ensureJiggleLoop();
 
     const tipEl = target.closest?.("[data-pt-tip]") as Element | null;
@@ -2705,6 +2738,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       const zone = ring.closest(".pt-bio-zone");
       triggerZoneTransientClass(zone, "pt-fx-ring-snap", 620);
       const info = describeCycleDay(lastDay);
+      playOrganSound("dial-tick", ring, { gain: 0.36, rate: 1.18 });
       showZoneHud(zone, `Dial · Day ${lastDay} (${info.phase})`, 950);
       return;
     }
@@ -2753,6 +2787,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       if (drag.peakTension >= 0.64 || flickSpeed > 65) {
         triggerDeepDragReflex(state);
       }
+      playOrganReleaseSlapFoley(state.el, state.kind, zone, drag.peakTension, flickSpeed, true);
 
       if (state.kind === "penis" && zone?.classList.contains("is-shooting-semen")) {
         showZoneHud(zone, "Climax · Shooting Semen!", 1900, 1);
@@ -2790,6 +2825,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       const pokeSq = isUpwardOrgan ? -1.45 : 1.85;
       impulseJigglePart(state.el, pokeX, pokeY, pokeSq);
       triggerSympatheticJiggle(state.el, state.kind, pokeX, pokeY, pokeSq);
+      playOrganReleaseSlapFoley(state.el, state.kind, zone, 0.42, 48, false);
     }
   };
 
@@ -2797,17 +2833,39 @@ function bindPulseThreadInteractions(host: Element | null): void {
   host.addEventListener("pointercancel", (event) => finishInteractionDrag(event as PointerEvent));
 
   host.addEventListener("click", (event) => {
-    if (performance.now() < suppressActionClickUntil) {
+    const target = event.target as Element | null;
+    const sfxBtn = target?.closest?.("[data-pt-toggle-sfx]") as HTMLElement | null;
+    if (!sfxBtn && performance.now() < suppressActionClickUntil) {
       event.stopPropagation();
       return;
     }
-    const target = event.target as Element | null;
+    if (sfxBtn && host.contains(sfxBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const root = sfxBtn.closest(".pulse-tabbed-root");
+      const currentCb = root?.querySelector<HTMLInputElement>(".pt-sfx-toggle");
+      const nextEnabled = !(currentCb ? currentCb.checked : isOrganSfxEnabled(sfxBtn));
+      writeStoredSfxPreference(nextEnabled);
+      if (nextEnabled) {
+        setGlobalOrganSfxEnabled(true);
+      }
+      syncOrganSfxCheckboxes(document, nextEnabled);
+      const panelSfx = byId<HTMLInputElement>("sst-lumi-sfx");
+      if (panelSfx) panelSfx.checked = nextEnabled;
+      if (nextEnabled) {
+        unlockOrganAudio();
+        playOrganSound("viscous-drip", sfxBtn, { gain: 0.48, rate: 1.08 });
+      }
+      return;
+    }
+
     const actionEl = target?.closest?.("[data-pt-action]") as Element | null;
     if (!actionEl || !host.contains(actionEl)) return;
     const zone = actionEl.closest(".pt-bio-zone");
     const page = actionEl.closest(".pt-page");
     const action = actionEl.getAttribute("data-pt-action") || "";
-
+    unlockOrganAudio();
+    playActionReflexFoley(action, actionEl);
     switch (action) {
       case "clench-vag":
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
@@ -2935,7 +2993,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
               activeDrag.strokeDir = svgDy > 0 ? 1 : -1;
               activeDrag.extremumVal = svgDy;
               activeDrag.prevExtremumVal = 0;
-              easterStatus = recordMaleStroke(state, Math.abs(svgDy), vertSpeedSvg, now);
+              easterStatus = recordMaleStroke(state, Math.abs(svgDy), vertSpeedSvg, activeDrag.strokeDir, now);
             }
           } else if ((svgDy - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
             activeDrag.extremumVal = svgDy;
@@ -2944,7 +3002,34 @@ function bindPulseThreadInteractions(host: Element | null): void {
             activeDrag.prevExtremumVal = activeDrag.extremumVal;
             activeDrag.extremumVal = svgDy;
             activeDrag.strokeDir = (activeDrag.strokeDir * -1) as -1 | 1;
-            easterStatus = recordMaleStroke(state, Math.max(2.8, legAmp), vertSpeedSvg, now);
+            easterStatus = recordMaleStroke(state, Math.max(2.8, legAmp), vertSpeedSvg, activeDrag.strokeDir, now);
+          }
+        } else if (
+          state.kind === "vag-shaft"
+          || state.kind === "vagina"
+          || state.kind === "anal-shaft"
+          || state.kind === "anal"
+          || state.kind === "prostate"
+        ) {
+          // Canal & mucosal thrust/withdrawal stroke foley ("schlick" / "squelch" + brisk wet slap)
+          const vertSpeedSvg = Math.hypot(
+            activeDrag.velX * activeDrag.scaleX * 0.45,
+            activeDrag.velY * activeDrag.scaleY,
+          );
+          if (activeDrag.strokeDir === 0) {
+            if (Math.abs(svgDy) >= 2.6) {
+              activeDrag.strokeDir = svgDy > 0 ? 1 : -1;
+              activeDrag.extremumVal = svgDy;
+              activeDrag.prevExtremumVal = 0;
+              playCanalThrustFoley(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
+            }
+          } else if ((svgDy - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
+            activeDrag.extremumVal = svgDy;
+          } else if ((activeDrag.extremumVal - svgDy) * activeDrag.strokeDir >= 2.8) {
+            activeDrag.prevExtremumVal = activeDrag.extremumVal;
+            activeDrag.extremumVal = svgDy;
+            activeDrag.strokeDir = (activeDrag.strokeDir * -1) as -1 | 1;
+            playCanalThrustFoley(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
           }
         } else if (state.kind === "breast-l" || state.kind === "breast-r") {
           // Female Breasts Easter Egg: repeated pull-and-release or held milking tugs
@@ -2977,6 +3062,44 @@ function bindPulseThreadInteractions(host: Element | null): void {
               activeDrag.turnDirY = dTurnY / dTurn;
               easterStatus = recordBreastPull(state, dTurn, speedSvg, now);
             }
+          }
+        } else {
+          // Fluid-bearing organs (womb, bladder, scrotum, kidneys) & suspended glands: slosh/squish on brisk shake reversals
+          const axisVal = Math.abs(svgDx) >= Math.abs(svgDy) ? svgDx : svgDy;
+          const speedSvg = Math.hypot(
+            activeDrag.velX * activeDrag.scaleX,
+            activeDrag.velY * activeDrag.scaleY,
+          );
+          if (activeDrag.strokeDir === 0) {
+            if (Math.abs(axisVal) >= 3.2 && speedSvg >= 38) {
+              activeDrag.strokeDir = axisVal > 0 ? 1 : -1;
+              activeDrag.extremumVal = axisVal;
+              const isFluidChamber =
+                state.kind === "womb"
+                || state.kind === "bladder"
+                || state.kind === "scrotum"
+                || state.kind === "kidney-l"
+                || state.kind === "kidney-r";
+              playOrganSound(isFluidChamber ? "fluid-slosh" : "grab-squish", state.el, {
+                gain: Math.min(0.82, 0.28 + (speedSvg / 170) * 0.45),
+                rate: state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" ? 0.92 : 1.1,
+              });
+            }
+          } else if ((axisVal - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
+            activeDrag.extremumVal = axisVal;
+          } else if ((activeDrag.extremumVal - axisVal) * activeDrag.strokeDir >= 3.4) {
+            activeDrag.extremumVal = axisVal;
+            activeDrag.strokeDir = (activeDrag.strokeDir * -1) as -1 | 1;
+            const isFluidChamber =
+              state.kind === "womb"
+              || state.kind === "bladder"
+              || state.kind === "scrotum"
+              || state.kind === "kidney-l"
+              || state.kind === "kidney-r";
+            playOrganSound(isFluidChamber ? "fluid-slosh" : "grab-squish", state.el, {
+              gain: Math.min(0.86, 0.32 + (speedSvg / 165) * 0.48),
+              rate: state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" ? 0.94 : 1.12,
+            });
           }
         }
 
@@ -3107,6 +3230,7 @@ const PANEL_HTML = `
       <label>Retain tracker tags in prompt<input id="sst-lumi-retain" type="number" min="0" max="20" value="3" /></label>
       <label class="sst-lumi-checkbox"><input id="sst-lumi-inline" type="checkbox" />Enable inline displays</label>
       <label class="sst-lumi-checkbox"><input id="sst-lumi-hide" type="checkbox" checked />Hide tracker tags in chat</label>
+      <label class="sst-lumi-checkbox"><input id="sst-lumi-sfx" type="checkbox" checked />Enable organ &amp; fluid sound effects</label>
       <label>New-chat fertility cycle start
         <select id="sst-lumi-cycle-bias">
           <option value="random">Random</option>
@@ -4197,6 +4321,7 @@ export function setup(ctx: SpindleFrontendContext) {
     const identifierInput = byId<HTMLInputElement>("sst-lumi-identifier");
     const hideInput = byId<HTMLInputElement>("sst-lumi-hide");
     const inlineInput = byId<HTMLInputElement>("sst-lumi-inline");
+    const sfxInput = byId<HTMLInputElement>("sst-lumi-sfx");
     const formatSelect = byId<HTMLSelectElement>("sst-lumi-format");
     const retainInput = byId<HTMLInputElement>("sst-lumi-retain");
     if (templateSelect) templateSelect.value = config.templateId;
@@ -4204,6 +4329,7 @@ export function setup(ctx: SpindleFrontendContext) {
     if (identifierInput) identifierInput.value = config.codeBlockIdentifier;
     if (hideInput) hideInput.checked = config.hideSimBlocks;
     if (inlineInput) inlineInput.checked = config.enableInlineTemplates;
+    if (sfxInput) sfxInput.checked = config.enableOrganSfx;
     if (formatSelect) formatSelect.value = config.trackerFormat;
     if (retainInput) retainInput.value = String(config.retainTrackerCount);
 
@@ -4890,6 +5016,10 @@ export function setup(ctx: SpindleFrontendContext) {
         typeof incoming.enableInlineTemplates === "boolean"
           ? incoming.enableInlineTemplates
           : DEFAULT_CONFIG.enableInlineTemplates,
+      enableOrganSfx:
+        typeof incoming.enableOrganSfx === "boolean"
+          ? incoming.enableOrganSfx
+          : DEFAULT_CONFIG.enableOrganSfx,
       userPresets: Array.isArray(incoming.userPresets) ? (incoming.userPresets as TemplatePreset[]) : [],
       inlinePacks: Array.isArray(incoming.inlinePacks) ? (incoming.inlinePacks as Array<Record<string, unknown>>) : [],
       useSecondaryLLM: typeof incoming.useSecondaryLLM === "boolean" ? incoming.useSecondaryLLM : DEFAULT_CONFIG.useSecondaryLLM,
@@ -4913,6 +5043,8 @@ export function setup(ctx: SpindleFrontendContext) {
           ? Math.min(0.95, Math.max(0.3, incoming.typeSafeConfidenceFloor))
           : DEFAULT_CONFIG.typeSafeConfidenceFloor,
     };
+    setGlobalOrganSfxEnabled(config.enableOrganSfx);
+    syncOrganSfxCheckboxes(document, config.enableOrganSfx);
     configReady = true;
     if (configRetryTimer) {
       clearTimeout(configRetryTimer);
@@ -5156,6 +5288,7 @@ export function setup(ctx: SpindleFrontendContext) {
     const identifierInput = byId<HTMLInputElement>("sst-lumi-identifier");
     const hideInput = byId<HTMLInputElement>("sst-lumi-hide");
     const inlineInput = byId<HTMLInputElement>("sst-lumi-inline");
+    const sfxInput = byId<HTMLInputElement>("sst-lumi-sfx");
     const formatSelect = byId<HTMLSelectElement>("sst-lumi-format");
     const retainInput = byId<HTMLInputElement>("sst-lumi-retain");
     const cycleBiasSelect = byId<HTMLSelectElement>("sst-lumi-cycle-bias");
@@ -5184,6 +5317,7 @@ export function setup(ctx: SpindleFrontendContext) {
       codeBlockIdentifier: sanitizeIdentifier(identifierInput?.value || fallbackId || "sim"),
       hideSimBlocks: Boolean(hideInput?.checked),
       enableInlineTemplates: Boolean(inlineInput?.checked),
+      enableOrganSfx: Boolean(sfxInput?.checked),
       trackerFormat: formatSelect?.value === "yaml" ? "yaml" : "json",
       retainTrackerCount: sanitizeRetainCount(retainInput?.value || "3"),
       useSecondaryLLM: Boolean(llmEnable?.checked),
@@ -5203,6 +5337,9 @@ export function setup(ctx: SpindleFrontendContext) {
       typeSafeConception: Boolean(tsConception?.checked),
       typeSafeConfidenceFloor: Math.min(0.95, Math.max(0.3, Number(tsConfidence?.value) || DEFAULT_CONFIG.typeSafeConfidenceFloor)),
     };
+    setGlobalOrganSfxEnabled(config.enableOrganSfx);
+    writeStoredSfxPreference(config.enableOrganSfx);
+    syncOrganSfxCheckboxes(document, config.enableOrganSfx);
     persistConfig();
     configTrackerTagNameHint = config.trackerTagName;
     applyTagInterceptor();

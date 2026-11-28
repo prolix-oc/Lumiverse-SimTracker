@@ -10160,7 +10160,8 @@ var pulse_thread_tracker_default = {
        ========================================= */
     .pt-root-toggle,
     .pt-motion-toggle,
-    .pt-xray-toggle {
+    .pt-xray-toggle,
+    .pt-sfx-toggle {
         position: absolute;
         opacity: 0;
         pointer-events: none;
@@ -10249,6 +10250,42 @@ var pulse_thread_tracker_default = {
         border-color: rgba(56, 189, 248, 0.46);
         background: rgba(56, 189, 248, 0.14);
         box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+    }
+
+    .pt-mode-sfx {
+        font-family: inherit;
+        line-height: 1;
+    }
+
+    .pt-sfx-icon {
+        width: 11px;
+        height: 11px;
+        flex-shrink: 0;
+    }
+
+    .pt-sfx-wave-1,
+    .pt-sfx-wave-2 {
+        display: none;
+    }
+
+    .pt-sfx-mute-x {
+        opacity: 0.65;
+    }
+
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx {
+        color: #ffbeeb;
+        border-color: rgba(244, 114, 182, 0.44);
+        background: rgba(244, 114, 182, 0.13);
+        box-shadow: 0 0 10px rgba(244, 114, 182, 0.20);
+    }
+
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx .pt-sfx-wave-1,
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx .pt-sfx-wave-2 {
+        display: inline;
+    }
+
+    .pt-sfx-toggle:checked ~ .pt-root-bar .pt-mode-sfx .pt-sfx-mute-x {
+        display: none;
     }
 
     .pt-root-bar::after {
@@ -11714,6 +11751,7 @@ var pulse_thread_tracker_default = {
     <input type="checkbox" id="pt-root-toggle" class="pt-root-toggle" checked>
     <input type="checkbox" id="pt-motion-toggle" class="pt-motion-toggle" checked>
     <input type="checkbox" id="pt-xray-toggle" class="pt-xray-toggle">
+    <input type="checkbox" class="pt-sfx-toggle" checked>
 
     <!-- Collapse bar: global summary + Live / X-Ray mode controls -->
     <div class="pt-root-bar">
@@ -11732,6 +11770,15 @@ var pulse_thread_tracker_default = {
             <label for="pt-xray-toggle" class="pt-mode-chip pt-mode-xray" title="Toggle anatomical X-Ray cutaway">
                 <span>X-Ray</span>
             </label>
+            <button type="button" class="pt-mode-chip pt-mode-sfx" data-pt-toggle-sfx="1" title="Toggle organ &amp; fluid sound effects" aria-label="Toggle organ sound effects">
+                <svg class="pt-sfx-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.2 6.1H4.8L8.2 3.3v9.4L4.8 9.9H2.2z"/>
+                    <path class="pt-sfx-wave-1" d="M10.6 5.5a3.4 3.4 0 0 1 0 5"/>
+                    <path class="pt-sfx-wave-2" d="M12.7 3.6a6 6 0 0 1 0 8.8"/>
+                    <path class="pt-sfx-mute-x" d="M10.6 6l3.4 4M14 6l-3.4 4"/>
+                </svg>
+                <span>SFX</span>
+            </button>
             <label for="pt-root-toggle" class="pt-root-chevron" title="Collapse or expand tracker">
                 <svg class="icon-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </label>
@@ -21292,6 +21339,1024 @@ function createInlineTemplateProcessor(deps) {
   return { processMessage, processAll, clearMessage, observeDocument, destroy };
 }
 
+// src/organAudio.ts
+var SAMPLE_RATE = 24000;
+var VARIATIONS_PER_KIND = 3;
+var HTML_AUDIO_POOL_SIZE = 10;
+var SFX_STORAGE_KEY = "sst_pt_sfx_enabled";
+var MIN_INTERVAL_MS = {
+  "slap-heavy": 42,
+  "slap-firm": 38,
+  "grab-squish": 45,
+  "schlick-in": 48,
+  "schlick-out": 48,
+  "squelch-tight": 52,
+  "fluid-slosh": 85,
+  "viscous-drip": 55,
+  "semen-spurt": 45,
+  "milk-spray": 50,
+  "dial-tick": 18
+};
+var BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function encodeBytesBase64(bytes) {
+  const len = bytes.length;
+  const parts = [];
+  let chunk = "";
+  for (let i = 0;i < len; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < len ? bytes[i + 1] : 0;
+    const b2 = i + 2 < len ? bytes[i + 2] : 0;
+    const trip = b0 << 16 | b1 << 8 | b2;
+    chunk += BASE64_CHARS[trip >>> 18 & 63] + BASE64_CHARS[trip >>> 12 & 63] + (i + 1 < len ? BASE64_CHARS[trip >>> 6 & 63] : "=") + (i + 2 < len ? BASE64_CHARS[trip & 63] : "=");
+    if (chunk.length >= 8192) {
+      parts.push(chunk);
+      chunk = "";
+    }
+  }
+  if (chunk)
+    parts.push(chunk);
+  return parts.join("");
+}
+function encodeMonoWavBytes(samples, sampleRate = SAMPLE_RATE) {
+  const numSamples = samples.length;
+  const dataBytes = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+  const writeAscii = (offset, text) => {
+    for (let i = 0;i < text.length; i++) {
+      view.setUint8(offset + i, text.charCodeAt(i));
+    }
+  };
+  writeAscii(0, "RIFF");
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(8, "WAVE");
+  writeAscii(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeAscii(36, "data");
+  view.setUint32(40, dataBytes, true);
+  let off = 44;
+  for (let i = 0;i < numSamples; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(off, clamped < 0 ? clamped * 32768 : clamped * 32767, true);
+    off += 2;
+  }
+  return new Uint8Array(buffer);
+}
+function createPrng(seedInit) {
+  let s = seedInit >>> 0 || 2654435769;
+  return () => {
+    s ^= s << 13;
+    s ^= s >>> 17;
+    s ^= s << 5;
+    return (s >>> 0) / 4294967296;
+  };
+}
+function createFastSVF() {
+  let ic1eq = 0;
+  let ic2eq = 0;
+  let a1 = 0;
+  let a2 = 0;
+  let a3 = 0;
+  let k = 1;
+  let ctrlCountdown = 0;
+  return {
+    step(x, fc, q) {
+      if (ctrlCountdown <= 0) {
+        ctrlCountdown = 16;
+        const f = Math.min(0.41 * SAMPLE_RATE, Math.max(28, fc));
+        const g = Math.tan(Math.PI * f / SAMPLE_RATE);
+        k = 1 / Math.max(0.45, q);
+        a1 = 1 / (1 + g * (g + k));
+        a2 = g * a1;
+        a3 = g * a2;
+      }
+      ctrlCountdown--;
+      const v3 = x - ic2eq;
+      const v1 = a1 * ic1eq + a2 * v3;
+      const v2 = ic2eq + a2 * ic1eq + a3 * v3;
+      ic1eq = 2 * v1 - ic1eq;
+      ic2eq = 2 * v2 - ic2eq;
+      return { lp: v2, bp: v1, hp: x - k * v1 - v2 };
+    }
+  };
+}
+function addMinnaertBubble(buf, rnd, startSec, durSec, f0, sweepRatio, amp) {
+  const i0 = Math.max(0, Math.floor(startSec * SAMPLE_RATE));
+  const len = Math.max(14, Math.floor(durSec * SAMPLE_RATE));
+  const i1 = Math.min(buf.length, i0 + len);
+  const attack = Math.max(3, Math.floor(0.0012 * SAMPLE_RATE));
+  let phase = rnd() * Math.PI * 2;
+  for (let i = i0;i < i1; i++) {
+    const k = i - i0;
+    const u = k / len;
+    const att = k < attack ? k / attack : 1;
+    const env = att * Math.exp(-u * 5.1);
+    const freq = f0 * (1 + (sweepRatio - 1) * Math.pow(u, 1.32));
+    phase += 2 * Math.PI * freq / SAMPLE_RATE;
+    buf[i] += (Math.sin(phase) + 0.16 * Math.sin(phase * 2)) * env * amp;
+  }
+}
+function finalizeWaveform(buf, drive = 1.35, peak = 0.92) {
+  let maxAbs = 0.000001;
+  for (let i = 0;i < buf.length; i++) {
+    const a = Math.abs(buf[i]);
+    if (a > maxAbs)
+      maxAbs = a;
+  }
+  const scale = drive / maxAbs;
+  const invTanh = 1 / Math.tanh(drive);
+  const fadeIn = Math.min(28, buf.length >>> 3);
+  const fadeOut = Math.min(180, buf.length >>> 2);
+  for (let i = 0;i < buf.length; i++) {
+    let s = Math.tanh(buf[i] * scale) * invTanh * peak;
+    if (i < fadeIn)
+      s *= i / fadeIn;
+    if (i >= buf.length - fadeOut)
+      s *= (buf.length - 1 - i) / fadeOut;
+    buf[i] = s;
+  }
+  return buf;
+}
+function synthesizeVariation(kind, variantIdx) {
+  const rnd = createPrng(1375183633 ^ variantIdx * 2246822507 ^ kind.length * 3266489909 ^ kind.charCodeAt(0) * 7919);
+  const jitter = 0.93 + rnd() * 0.14;
+  switch (kind) {
+    case "slap-heavy": {
+      const buf = new Float32Array(Math.floor(0.255 * SAMPLE_RATE));
+      const svfFlesh = createFastSVF();
+      const svfClap = createFastSVF();
+      const svfSheen = createFastSVF();
+      let phase = 0;
+      const tFlam1 = 0.0052 + rnd() * 0.0018;
+      const tFlam2 = 0.0112 + rnd() * 0.0028;
+      const tRecoil = 0.052 + rnd() * 0.014;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const fSub = (40 + 106 * Math.exp(-t * 34)) * jitter;
+        phase += 2 * Math.PI * fSub / SAMPLE_RATE;
+        const subEnv = Math.min(1, t / 0.0018) * Math.exp(-t * 17.5);
+        const sub = (Math.sin(phase) + 0.38 * Math.sin(phase * 2.04) + 0.14 * Math.sin(phase * 3.1)) * subEnv * 1.08;
+        const n = rnd() * 2 - 1;
+        const flamEnv = Math.exp(-t * 165) * 1 + (t > tFlam1 ? Math.exp(-(t - tFlam1) * 145) * 0.86 : 0) + (t > tFlam2 ? Math.exp(-(t - tFlam2) * 118) * 0.54 : 0) + (t > tRecoil ? Math.exp(-(t - tRecoil) * 68) * 0.18 : 0);
+        const midFlesh = svfFlesh.step(n * flamEnv, 410 * jitter, 1.65).bp * 1.15;
+        const skinClap = svfClap.step(n * flamEnv, (980 + 820 * Math.exp(-t * 58)) * jitter, 2.15).bp * 1.38;
+        const wetSnap = svfSheen.step(n * flamEnv, 2550 * jitter, 3).bp * 0.72;
+        buf[i] += sub + midFlesh + skinClap + wetSnap;
+      }
+      for (let b = 0;b < 15; b++) {
+        const bt = 0.0025 + Math.pow(rnd(), 1.65) * 0.088;
+        addMinnaertBubble(buf, rnd, bt, 0.006 + rnd() * 0.017, (540 + rnd() * 1550) * jitter, 1.45 + rnd() * 0.6, 0.21 + rnd() * 0.22);
+      }
+      return finalizeWaveform(buf, 1.55, 0.94);
+    }
+    case "slap-firm": {
+      const buf = new Float32Array(Math.floor(0.205 * SAMPLE_RATE));
+      const svfMid = createFastSVF();
+      const svfSnap = createFastSVF();
+      let phase = 0;
+      const tFlam = 0.0044 + rnd() * 0.0016;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const fSub = (54 + 132 * Math.exp(-t * 42)) * jitter;
+        phase += 2 * Math.PI * fSub / SAMPLE_RATE;
+        const subEnv = Math.min(1, t / 0.0014) * Math.exp(-t * 23);
+        const sub = (Math.sin(phase) + 0.34 * Math.sin(phase * 2.08)) * subEnv * 0.92;
+        const n = rnd() * 2 - 1;
+        const env = Math.exp(-t * 185) + (t > tFlam ? Math.exp(-(t - tFlam) * 150) * 0.78 : 0);
+        const thwack = svfMid.step(n * env, (1180 + 700 * Math.exp(-t * 65)) * jitter, 2.3).bp * 1.42;
+        const gloss = svfSnap.step(n * env, 2850 * jitter, 3.3).bp * 0.78;
+        buf[i] += sub + thwack + gloss;
+      }
+      for (let b = 0;b < 11; b++) {
+        const bt = 0.002 + Math.pow(rnd(), 1.8) * 0.062;
+        addMinnaertBubble(buf, rnd, bt, 0.005 + rnd() * 0.013, (740 + rnd() * 1800) * jitter, 1.5 + rnd() * 0.55, 0.22 + rnd() * 0.18);
+      }
+      return finalizeWaveform(buf, 1.48, 0.92);
+    }
+    case "grab-squish": {
+      const buf = new Float32Array(Math.floor(0.14 * SAMPLE_RATE));
+      const svfRub = createFastSVF();
+      let phase = 0;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const fDimple = (46 + 62 * Math.exp(-t * 28)) * jitter;
+        phase += 2 * Math.PI * fDimple / SAMPLE_RATE;
+        const dimple = Math.sin(phase) * Math.sin(Math.min(1, t / 0.012) * (Math.PI / 2)) * Math.exp(-t * 22) * 0.72;
+        const n = rnd() * 2 - 1;
+        const rubEnv = Math.sin(Math.min(1, t / 0.024) * Math.PI) * Math.exp(-t * 18);
+        const rub = svfRub.step(n * rubEnv, (460 + 380 * (t / 0.14)) * jitter, 3.2).bp * 0.85;
+        buf[i] += dimple + rub;
+      }
+      for (let b = 0;b < 6; b++) {
+        const bt = 0.008 + rnd() * 0.068;
+        addMinnaertBubble(buf, rnd, bt, 0.007 + rnd() * 0.014, (520 + rnd() * 1150) * jitter, 1.42 + rnd() * 0.45, 0.24 + rnd() * 0.18);
+      }
+      return finalizeWaveform(buf, 1.25, 0.84);
+    }
+    case "schlick-in": {
+      const buf = new Float32Array(Math.floor(0.175 * SAMPLE_RATE));
+      const f1 = createFastSVF();
+      const f2 = createFastSVF();
+      let rugaePhase = 0;
+      let cushionPhase = 0;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const u = i / buf.length;
+        rugaePhase += 2 * Math.PI * (64 + 28 * (1 - u)) * jitter / SAMPLE_RATE;
+        cushionPhase += 2 * Math.PI * (52 + 48 * Math.exp(-t * 26)) / SAMPLE_RATE;
+        const glideEnv = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.78)), 1.15);
+        const rugaeMod = 0.62 + 0.38 * Math.sin(rugaePhase);
+        const excite = (rnd() * 2 - 1) * glideEnv * rugaeMod;
+        const form1 = f1.step(excite, (720 - 380 * u) * jitter, 4.4).bp * 1.35;
+        const form2 = f2.step(excite, (2280 - 1060 * u) * jitter, 5.1).bp * 0.95;
+        const cushion = Math.sin(cushionPhase) * Math.exp(-t * 22) * 0.42;
+        buf[i] += form1 + form2 + cushion;
+      }
+      for (let b = 0;b < 13; b++) {
+        const bt = 0.012 + rnd() * 0.125;
+        addMinnaertBubble(buf, rnd, bt, 0.006 + rnd() * 0.015, (540 + rnd() * 1650) * jitter, 1.48 + rnd() * 0.55, 0.26 + rnd() * 0.24);
+      }
+      return finalizeWaveform(buf, 1.38, 0.9);
+    }
+    case "schlick-out": {
+      const buf = new Float32Array(Math.floor(0.185 * SAMPLE_RATE));
+      const f1 = createFastSVF();
+      const f2 = createFastSVF();
+      let rugaePhase = 0;
+      const snapTime = 0.078 + rnd() * 0.022;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const u = i / buf.length;
+        rugaePhase += 2 * Math.PI * (58 + 38 * u) * jitter / SAMPLE_RATE;
+        const env = Math.sin(Math.PI * Math.pow(u, 0.85)) * (t < snapTime ? 0.82 : 1.05 * Math.exp(-(t - snapTime) * 14));
+        const excite = (rnd() * 2 - 1) * env * (0.65 + 0.35 * Math.sin(rugaePhase));
+        const form1 = f1.step(excite, (320 + 540 * Math.pow(u, 1.15)) * jitter, 4.9).bp * 1.35;
+        const form2 = f2.step(excite, (1080 + 1780 * Math.pow(u, 1.2)) * jitter, 5.6).bp * 1.05;
+        buf[i] += form1 + form2;
+      }
+      addMinnaertBubble(buf, rnd, snapTime, 0.016, 980 * jitter, 2.35, 0.68);
+      addMinnaertBubble(buf, rnd, snapTime + 0.006, 0.012, 1420 * jitter, 2.05, 0.48);
+      for (let b = 0;b < 14; b++) {
+        const bt = 0.01 + rnd() * 0.14;
+        addMinnaertBubble(buf, rnd, bt, 0.005 + rnd() * 0.015, (640 + rnd() * 1950) * jitter, 1.55 + rnd() * 0.65, 0.24 + rnd() * 0.24);
+      }
+      return finalizeWaveform(buf, 1.42, 0.91);
+    }
+    case "squelch-tight": {
+      const buf = new Float32Array(Math.floor(0.195 * SAMPLE_RATE));
+      const f1 = createFastSVF();
+      const f2 = createFastSVF();
+      let squeezePhase = 0;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const u = i / buf.length;
+        squeezePhase += 2 * Math.PI * (44 + 44 * Math.sin(Math.PI * u)) * jitter / SAMPLE_RATE;
+        const muscle = Math.sin(squeezePhase) * Math.sin(Math.PI * u) * 0.55;
+        const env = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.82)), 1.25);
+        const n = (rnd() * 2 - 1) * env;
+        const s1 = f1.step(n, (225 + 360 * Math.sin(Math.PI * u)) * jitter, 6.2).bp * 1.55;
+        const s2 = f2.step(n, (780 + 820 * u) * jitter, 5.2).bp * 0.92;
+        buf[i] += muscle + s1 + s2;
+      }
+      for (let b = 0;b < 14; b++) {
+        const bt = 0.015 + rnd() * 0.145;
+        addMinnaertBubble(buf, rnd, bt, 0.008 + rnd() * 0.019, (340 + rnd() * 1080) * jitter, 1.52 + rnd() * 0.58, 0.28 + rnd() * 0.24);
+      }
+      return finalizeWaveform(buf, 1.45, 0.9);
+    }
+    case "fluid-slosh": {
+      const buf = new Float32Array(Math.floor(0.26 * SAMPLE_RATE));
+      const svfWave = createFastSVF();
+      const svfWall = createFastSVF();
+      let wavePhase = 0;
+      for (let i = 0;i < buf.length; i++) {
+        const u = i / buf.length;
+        wavePhase += 2 * Math.PI * (52 + 26 * Math.sin(Math.PI * u)) / SAMPLE_RATE;
+        const swell = Math.sin(Math.PI * Math.pow(u, 0.76));
+        const n = (rnd() * 2 - 1) * swell;
+        const crestFc = (175 + 410 * Math.sin(Math.PI * Math.pow(u, 0.9))) * jitter;
+        const sloshBand = svfWave.step(n, crestFc, 3.9).bp * 1.4 + Math.sin(wavePhase) * swell * 0.32;
+        buf[i] += sloshBand;
+      }
+      for (let b = 0;b < 17; b++) {
+        const bt = 0.014 + rnd() * 0.205;
+        addMinnaertBubble(buf, rnd, bt, 0.009 + rnd() * 0.022, (240 + rnd() * 860) * jitter, 1.38 + rnd() * 0.48, 0.25 + rnd() * 0.22);
+      }
+      for (let i = 0;i < buf.length; i++) {
+        buf[i] = svfWall.step(buf[i], 1450 * jitter, 0.85).lp;
+      }
+      return finalizeWaveform(buf, 1.32, 0.88);
+    }
+    case "viscous-drip": {
+      const buf = new Float32Array(Math.floor(0.155 * SAMPLE_RATE));
+      addMinnaertBubble(buf, rnd, 0.003, 0.008, 1080 * jitter, 1.85, 0.32);
+      addMinnaertBubble(buf, rnd, 0.011, 0.03, (470 + rnd() * 90) * jitter, 2.45, 0.92);
+      addMinnaertBubble(buf, rnd, 0.056 + rnd() * 0.014, 0.019, (760 + rnd() * 180) * jitter, 2.15, 0.52);
+      addMinnaertBubble(buf, rnd, 0.078 + rnd() * 0.014, 0.011, (1240 + rnd() * 260) * jitter, 1.75, 0.24);
+      return finalizeWaveform(buf, 1.22, 0.86);
+    }
+    case "semen-spurt": {
+      const buf = new Float32Array(Math.floor(0.22 * SAMPLE_RATE));
+      const fJet1 = createFastSVF();
+      const fJet2 = createFastSVF();
+      let throbPhase = 0;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const u = i / buf.length;
+        const fThrob = (46 + 58 * Math.exp(-t * 24)) * jitter;
+        throbPhase += 2 * Math.PI * fThrob / SAMPLE_RATE;
+        const throb = (Math.sin(throbPhase) + 0.28 * Math.sin(throbPhase * 2)) * Math.min(1, t / 0.004) * Math.exp(-t * 16) * 0.78;
+        const jetEnv = Math.min(1, t / 0.012) * Math.exp(-t * 13.5);
+        const n = (rnd() * 2 - 1) * jetEnv;
+        const j1 = fJet1.step(n, (380 + 920 * Math.pow(u, 0.65)) * jitter, 4.6).bp * 1.35;
+        const j2 = fJet2.step(n, (1220 + 1680 * Math.pow(u, 0.7)) * jitter, 5).bp * 0.95;
+        buf[i] += throb + j1 + j2;
+      }
+      for (let b = 0;b < 16; b++) {
+        const bt = 0.006 + Math.pow(rnd(), 1.25) * 0.165;
+        addMinnaertBubble(buf, rnd, bt, 0.006 + rnd() * 0.016, (620 + rnd() * 2100) * jitter, 1.58 + rnd() * 0.65, 0.25 + rnd() * 0.25);
+      }
+      return finalizeWaveform(buf, 1.46, 0.93);
+    }
+    case "milk-spray": {
+      const buf = new Float32Array(Math.floor(0.225 * SAMPLE_RATE));
+      const fStream1 = createFastSVF();
+      const fStream2 = createFastSVF();
+      let swellPhase = 0;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        const u = i / buf.length;
+        swellPhase += 2 * Math.PI * (68 + 56 * Math.exp(-t * 20)) * jitter / SAMPLE_RATE;
+        const swell = Math.sin(swellPhase) * Math.min(1, t / 0.008) * Math.exp(-t * 18) * 0.46;
+        const sprayEnv = Math.sin(Math.PI * Math.pow(u, 0.72)) * Math.exp(-t * 6.5);
+        const flutter = 0.74 + 0.26 * Math.sin(2 * Math.PI * 38 * t);
+        const n = (rnd() * 2 - 1) * sprayEnv * flutter;
+        const s1 = fStream1.step(n, (1050 + 950 * u) * jitter, 4.2).bp * 1.18;
+        const s2 = fStream2.step(n, (2350 + 900 * u) * jitter, 4.8).bp * 0.88;
+        buf[i] += swell + s1 + s2;
+      }
+      for (let b = 0;b < 16; b++) {
+        const bt = 0.008 + rnd() * 0.18;
+        addMinnaertBubble(buf, rnd, bt, 0.004 + rnd() * 0.012, (880 + rnd() * 2200) * jitter, 1.5 + rnd() * 0.55, 0.2 + rnd() * 0.2);
+      }
+      return finalizeWaveform(buf, 1.34, 0.88);
+    }
+    case "dial-tick": {
+      const buf = new Float32Array(Math.floor(0.032 * SAMPLE_RATE));
+      let p1 = 0;
+      let p2 = 0;
+      for (let i = 0;i < buf.length; i++) {
+        const t = i / SAMPLE_RATE;
+        p1 += 2 * Math.PI * 1760 * jitter / SAMPLE_RATE;
+        p2 += 2 * Math.PI * 3380 * jitter / SAMPLE_RATE;
+        const env = Math.exp(-t * 260);
+        buf[i] = (Math.sin(p1) * 0.68 + Math.sin(p2) * 0.32 + (rnd() * 2 - 1) * Math.exp(-t * 520) * 0.35) * env;
+      }
+      return finalizeWaveform(buf, 1.15, 0.72);
+    }
+  }
+}
+var soundBank = new Map;
+var roundRobinCursor = new Map;
+var lastPlayedAt = new Map;
+var webAudioCtx = null;
+var webAudioMaster = null;
+var webAudioFailed = false;
+var htmlAudioPool = [];
+var htmlAudioPoolIdx = 0;
+var htmlSilentUnlocked = false;
+var silentDataUriCache = null;
+var globalSfxEnabled = true;
+var activeWebVoices = 0;
+function readStoredSfxPreference() {
+  try {
+    const v = window.localStorage?.getItem(SFX_STORAGE_KEY);
+    if (v === "0" || v === "false")
+      return false;
+    if (v === "1" || v === "true")
+      return true;
+  } catch {}
+  return null;
+}
+function writeStoredSfxPreference(enabled) {
+  try {
+    window.localStorage?.setItem(SFX_STORAGE_KEY, enabled ? "1" : "0");
+  } catch {}
+}
+function setGlobalOrganSfxEnabled(enabled) {
+  globalSfxEnabled = enabled;
+}
+function isOrganSfxEnabled(contextNode) {
+  if (!globalSfxEnabled)
+    return false;
+  const root = contextNode?.closest?.(".pulse-tabbed-root") || (typeof document !== "undefined" ? document.querySelector(".pulse-tabbed-root") : null);
+  const toggle = root?.querySelector(".pt-sfx-toggle");
+  if (toggle)
+    return toggle.checked;
+  const stored = readStoredSfxPreference();
+  return stored !== null ? stored : true;
+}
+function syncOrganSfxCheckboxes(scope, fallbackEnabled = globalSfxEnabled) {
+  if (typeof document === "undefined")
+    return;
+  const stored = readStoredSfxPreference();
+  const desired = globalSfxEnabled ? stored !== null ? stored : fallbackEnabled : false;
+  const root = scope || document;
+  const toggles = root.querySelectorAll(".pt-sfx-toggle");
+  toggles.forEach((cb) => {
+    cb.checked = desired;
+    if (desired)
+      cb.setAttribute("checked", "");
+    else
+      cb.removeAttribute("checked");
+  });
+}
+function getVariations(kind) {
+  let list = soundBank.get(kind);
+  if (!list) {
+    list = [];
+    for (let i = 0;i < VARIATIONS_PER_KIND; i++) {
+      list.push({
+        samples: synthesizeVariation(kind, i),
+        wavBytes: null,
+        dataUri: null,
+        blobUrl: null,
+        audioBuffer: null
+      });
+    }
+    soundBank.set(kind, list);
+  }
+  return list;
+}
+function getSilentDataUri() {
+  if (!silentDataUriCache) {
+    const tiny = new Float32Array(64);
+    const bytes = encodeMonoWavBytes(tiny, 8000);
+    silentDataUriCache = `data:audio/wav;base64,${encodeBytesBase64(bytes)}`;
+  }
+  return silentDataUriCache;
+}
+function ensureHtmlAudioPool() {
+  if (htmlAudioPool.length === 0 && typeof Audio !== "undefined") {
+    for (let i = 0;i < HTML_AUDIO_POOL_SIZE; i++) {
+      const el = new Audio;
+      el.preload = "auto";
+      htmlAudioPool.push(el);
+    }
+  }
+  return htmlAudioPool;
+}
+function ensureWebAudioGraph() {
+  if (webAudioFailed || typeof window === "undefined")
+    return null;
+  if (!webAudioCtx) {
+    const w = window;
+    const Ctor = w.AudioContext || w.webkitAudioContext;
+    if (!Ctor) {
+      webAudioFailed = true;
+      return null;
+    }
+    try {
+      webAudioCtx = new Ctor;
+      const master = webAudioCtx.createGain();
+      master.gain.value = 0.92;
+      if (typeof webAudioCtx.createDynamicsCompressor === "function") {
+        const comp = webAudioCtx.createDynamicsCompressor();
+        comp.threshold.value = -10;
+        comp.knee.value = 12;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.09;
+        master.connect(comp);
+        comp.connect(webAudioCtx.destination);
+      } else {
+        master.connect(webAudioCtx.destination);
+      }
+      webAudioMaster = master;
+    } catch {
+      webAudioFailed = true;
+      webAudioCtx = null;
+      return null;
+    }
+  }
+  return webAudioCtx;
+}
+function unlockOrganAudio() {
+  if (typeof window === "undefined")
+    return;
+  const ctx = ensureWebAudioGraph();
+  if (ctx && ctx.state !== "running") {
+    try {
+      ctx.resume()?.catch(() => {});
+      const silent = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {}
+  }
+  if (!htmlSilentUnlocked && (!ctx || ctx.state !== "running")) {
+    const pool = ensureHtmlAudioPool();
+    if (pool.length > 0) {
+      htmlSilentUnlocked = true;
+      const primer = pool[0];
+      try {
+        primer.volume = 0.01;
+        primer.src = getSilentDataUri();
+        primer.play()?.catch(() => {
+          htmlSilentUnlocked = false;
+        });
+      } catch {
+        htmlSilentUnlocked = false;
+      }
+    }
+  }
+}
+function playViaWebAudio(ctx, variation, gain, rate, pan, brightness) {
+  if (!webAudioMaster || activeWebVoices >= 12)
+    return false;
+  try {
+    if (!variation.audioBuffer) {
+      const ab = ctx.createBuffer(1, variation.samples.length, SAMPLE_RATE);
+      ab.getChannelData(0).set(variation.samples);
+      variation.audioBuffer = ab;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = variation.audioBuffer;
+    src.playbackRate.value = rate;
+    const voiceGain = ctx.createGain();
+    voiceGain.gain.value = gain;
+    let tail = src;
+    if (Math.abs(brightness - 1) > 0.06 && typeof ctx.createBiquadFilter === "function") {
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = Math.max(650, Math.min(11500, 4600 * brightness));
+      filter.Q.value = 0.7;
+      tail.connect(filter);
+      tail = filter;
+    }
+    if (Math.abs(pan) > 0.02 && typeof ctx.createStereoPanner === "function") {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      tail.connect(panner);
+      tail = panner;
+    }
+    tail.connect(voiceGain);
+    voiceGain.connect(webAudioMaster);
+    activeWebVoices++;
+    src.onended = () => {
+      activeWebVoices = Math.max(0, activeWebVoices - 1);
+      try {
+        voiceGain.disconnect();
+      } catch {}
+    };
+    src.start(0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function ensureVariationMediaSources(v) {
+  if (!v.wavBytes) {
+    v.wavBytes = encodeMonoWavBytes(v.samples, SAMPLE_RATE);
+  }
+  if (!v.dataUri) {
+    v.dataUri = `data:audio/wav;base64,${encodeBytesBase64(v.wavBytes)}`;
+  }
+  if (!v.blobUrl && typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+    try {
+      v.blobUrl = URL.createObjectURL(new Blob([v.wavBytes.buffer], { type: "audio/wav" }));
+    } catch {
+      v.blobUrl = null;
+    }
+  }
+  return { primarySrc: v.dataUri, backupBlobSrc: v.blobUrl };
+}
+function playViaHtmlAudioPool(variation, gain, rate) {
+  const pool = ensureHtmlAudioPool();
+  if (pool.length === 0)
+    return false;
+  let chosen = null;
+  for (let i = 0;i < pool.length; i++) {
+    const idx = (htmlAudioPoolIdx + i) % pool.length;
+    if (pool[idx].paused || pool[idx].ended) {
+      chosen = pool[idx];
+      htmlAudioPoolIdx = (idx + 1) % pool.length;
+      break;
+    }
+  }
+  if (!chosen) {
+    chosen = pool[htmlAudioPoolIdx % pool.length];
+    htmlAudioPoolIdx = (htmlAudioPoolIdx + 1) % pool.length;
+  }
+  const { primarySrc, backupBlobSrc } = ensureVariationMediaSources(variation);
+  try {
+    if (chosen.src !== primarySrc && (!backupBlobSrc || chosen.src !== backupBlobSrc)) {
+      chosen.src = primarySrc;
+    }
+    const pitchable = chosen;
+    pitchable.preservesPitch = false;
+    pitchable.webkitPreservesPitch = false;
+    pitchable.mozPreservesPitch = false;
+    chosen.volume = Math.max(0, Math.min(1, gain * 0.92));
+    chosen.playbackRate = Math.max(0.65, Math.min(1.48, rate));
+    try {
+      chosen.currentTime = 0;
+    } catch {}
+    const playPromise = chosen.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {
+        if (backupBlobSrc && chosen && chosen.src !== backupBlobSrc) {
+          try {
+            chosen.src = backupBlobSrc;
+            chosen.play()?.catch(() => {});
+          } catch {}
+        }
+      });
+    }
+    htmlSilentUnlocked = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function playOrganSound(kind, contextNode, options = {}) {
+  if (!isOrganSfxEnabled(contextNode))
+    return false;
+  if (options.delayMs && options.delayMs > 0 && typeof window !== "undefined") {
+    const immediateOpts = { ...options, delayMs: 0 };
+    window.setTimeout(() => {
+      playOrganSound(kind, contextNode, immediateOpts);
+    }, options.delayMs);
+    return true;
+  }
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const minGap = MIN_INTERVAL_MS[kind] ?? 40;
+  const prev = lastPlayedAt.get(kind) ?? -1e9;
+  if (now - prev < minGap)
+    return false;
+  lastPlayedAt.set(kind, now);
+  const variations = getVariations(kind);
+  const cursor = roundRobinCursor.get(kind) ?? 0;
+  const variation = variations[cursor % variations.length];
+  roundRobinCursor.set(kind, cursor + 1);
+  const root = contextNode?.closest?.(".pulse-tabbed-root");
+  const xrayBoost = root?.querySelector(".pt-xray-toggle")?.checked ? 1.18 : 1;
+  const gain = Math.max(0.02, Math.min(1.2, options.gain ?? 0.72));
+  const rateJitter = 0.95 + Math.random() * 0.1;
+  const rate = Math.max(0.62, Math.min(1.55, (options.rate ?? 1) * rateJitter));
+  const pan = Math.max(-1, Math.min(1, options.pan ?? 0));
+  const brightness = Math.max(0.45, Math.min(1.45, (options.brightness ?? 1) * xrayBoost));
+  if (!options.forceHtmlAudio) {
+    const ctx = ensureWebAudioGraph();
+    if (ctx && ctx.state === "running") {
+      if (playViaWebAudio(ctx, variation, gain, rate, pan, brightness)) {
+        return true;
+      }
+    } else if (ctx && ctx.state === "suspended") {
+      try {
+        ctx.resume()?.catch(() => {});
+      } catch {}
+    }
+  }
+  return playViaHtmlAudioPool(variation, Math.min(1, gain), rate);
+}
+function organStereoPan(kind) {
+  if (kind === "breast-l" || kind === "ovary-l" || kind === "kidney-l")
+    return -0.34;
+  if (kind === "breast-r" || kind === "ovary-r" || kind === "kidney-r")
+    return 0.34;
+  if (kind === "testis-l")
+    return -0.24;
+  if (kind === "testis-r")
+    return 0.24;
+  return 0;
+}
+function estimateBreastMassPitch(el) {
+  try {
+    const svgEl = el;
+    if (typeof svgEl.getBBox === "function") {
+      const w = svgEl.getBBox().width;
+      if (w > 0) {
+        const norm = Math.max(0, Math.min(1, (w - 24) / 28));
+        return 1.14 - norm * 0.32;
+      }
+    }
+  } catch {}
+  return 0.94;
+}
+function zoneWetnessBoost(zone) {
+  if (!zone)
+    return 1;
+  const cl = zone.classList;
+  let boost = 1;
+  if (cl.contains("is-ovulating") || cl.contains("is-shooting-semen") || cl.contains("is-expressing-milk"))
+    boost += 0.24;
+  else if (cl.contains("is-fertile") || cl.contains("is-penetrated") || cl.contains("is-leaking-semen") || cl.contains("is-leaking-milk") || cl.contains("is-lactating")) {
+    boost += 0.15;
+  }
+  return boost;
+}
+function playOrganTouchFoley(el, kind, zone) {
+  const pan = organStereoPan(kind);
+  const wet = zoneWetnessBoost(zone);
+  if (kind === "vagina" || kind === "vag-shaft") {
+    playOrganSound("schlick-in", el, { gain: 0.34 * wet, rate: 1.04, pan });
+    return;
+  }
+  if (kind === "anal" || kind === "anal-shaft" || kind === "prostate") {
+    playOrganSound("squelch-tight", el, { gain: 0.34, rate: kind === "prostate" ? 1.12 : 0.98, pan });
+    return;
+  }
+  if (kind === "breast-l" || kind === "breast-r") {
+    const rate = estimateBreastMassPitch(el);
+    playOrganSound("grab-squish", el, { gain: 0.36, rate, pan });
+    if (zone?.classList.contains("is-lactating") || el.classList.contains("is-leaking-milk")) {
+      playOrganSound("fluid-slosh", el, { gain: 0.22, rate: rate * 1.08, pan, delayMs: 28 });
+    }
+    return;
+  }
+  if (kind === "bladder" || kind === "womb") {
+    playOrganSound("grab-squish", el, { gain: 0.34, rate: 0.88, pan, brightness: 0.86 });
+    if (zone?.classList.contains("is-full") || zone?.classList.contains("is-urgent") || zone?.classList.contains("evt-fill-surge")) {
+      playOrganSound("fluid-slosh", el, { gain: 0.28, rate: 0.92, pan, brightness: 0.85, delayMs: 24 });
+    }
+    return;
+  }
+  if (kind === "scrotum") {
+    playOrganSound("grab-squish", el, { gain: 0.36, rate: 0.86, pan });
+    return;
+  }
+  if (kind === "penis") {
+    playOrganSound("grab-squish", el, { gain: 0.34 * wet, rate: 1.02, pan });
+    return;
+  }
+  playOrganSound("grab-squish", el, { gain: 0.3, rate: 1.12, pan });
+}
+function playOrganReleaseSlapFoley(el, kind, zone, peakTension, flickSpeed, wasMoved) {
+  const pan = organStereoPan(kind);
+  const wet = zoneWetnessBoost(zone);
+  const rawEnergy = wasMoved ? Math.max(peakTension * 0.78, Math.min(1.15, flickSpeed / 108)) : 0.44;
+  const power = Math.max(0.28, Math.min(1.08, rawEnergy));
+  switch (kind) {
+    case "breast-l":
+    case "breast-r": {
+      const massRate = estimateBreastMassPitch(el);
+      playOrganSound("slap-heavy", el, {
+        gain: (0.38 + power * 0.56) * wet,
+        rate: massRate * (0.96 + power * 0.08),
+        pan,
+        brightness: 0.92 + power * 0.22
+      });
+      if (zone?.classList.contains("is-lactating") || el.classList.contains("is-leaking-milk")) {
+        playOrganSound("fluid-slosh", el, { gain: 0.22 + power * 0.24, rate: massRate * 1.06, pan, delayMs: 42 });
+      }
+      if (el.classList.contains("is-leaking-milk") && power > 0.52) {
+        playOrganSound("viscous-drip", el, { gain: 0.36, rate: 1.06, pan, delayMs: 75 });
+      }
+      break;
+    }
+    case "scrotum": {
+      playOrganSound("slap-heavy", el, {
+        gain: 0.4 + power * 0.54,
+        rate: 0.88 + power * 0.08,
+        pan
+      });
+      if (zone?.classList.contains("is-loaded") || power > 0.58) {
+        playOrganSound("fluid-slosh", el, { gain: 0.22 + power * 0.22, rate: 0.95, delayMs: 38 });
+      }
+      break;
+    }
+    case "testis-l":
+    case "testis-r": {
+      playOrganSound("slap-firm", el, {
+        gain: 0.36 + power * 0.5,
+        rate: 1.04 + power * 0.08,
+        pan
+      });
+      break;
+    }
+    case "penis": {
+      playOrganSound("slap-firm", el, {
+        gain: (0.4 + power * 0.54) * wet,
+        rate: 0.94 + power * 0.1,
+        pan,
+        brightness: 0.98 + power * 0.18
+      });
+      if (zone?.classList.contains("is-leaking-semen")) {
+        playOrganSound("schlick-out", el, { gain: 0.3 + power * 0.25, rate: 1.08, delayMs: 26 });
+      }
+      break;
+    }
+    case "vagina":
+    case "vag-shaft": {
+      playOrganSound("schlick-out", el, {
+        gain: Math.min(1.1, (0.44 + power * 0.48) * wet),
+        rate: 0.95 + power * 0.14,
+        pan
+      });
+      if (power >= 0.56) {
+        playOrganSound("slap-heavy", el, {
+          gain: (power - 0.32) * 0.78 * wet,
+          rate: 0.96,
+          pan,
+          delayMs: 12
+        });
+      }
+      break;
+    }
+    case "anal":
+    case "anal-shaft":
+    case "prostate": {
+      playOrganSound("squelch-tight", el, {
+        gain: 0.44 + power * 0.48,
+        rate: kind === "prostate" ? 1.1 : 0.94 + power * 0.1,
+        pan
+      });
+      if (power >= 0.6) {
+        playOrganSound("slap-heavy", el, {
+          gain: (power - 0.35) * 0.72,
+          rate: 0.9,
+          pan,
+          delayMs: 14
+        });
+      }
+      break;
+    }
+    case "womb": {
+      playOrganSound("slap-heavy", el, {
+        gain: 0.34 + power * 0.44,
+        rate: 0.84,
+        brightness: 0.82
+      });
+      playOrganSound("fluid-slosh", el, {
+        gain: (0.3 + power * 0.42) * wet,
+        rate: 0.9,
+        brightness: 0.86,
+        delayMs: 28
+      });
+      break;
+    }
+    case "bladder":
+    case "kidney-l":
+    case "kidney-r": {
+      playOrganSound(kind === "bladder" ? "slap-heavy" : "grab-squish", el, {
+        gain: 0.32 + power * 0.4,
+        rate: kind === "bladder" ? 0.88 : 1.08,
+        pan,
+        brightness: 0.85
+      });
+      playOrganSound("fluid-slosh", el, {
+        gain: 0.34 + power * 0.45,
+        rate: kind === "bladder" ? 0.94 : 1.12,
+        pan,
+        delayMs: 22
+      });
+      break;
+    }
+    default: {
+      playOrganSound("slap-firm", el, { gain: 0.34 + power * 0.4, rate: 1.12, pan });
+      break;
+    }
+  }
+}
+function playMaleStrokeFoley(el, zone, direction, vigor, charge, easterResult) {
+  if (easterResult === "shoot")
+    return;
+  const wetness = Math.min(1.25, 0.75 + charge * 0.5 + (easterResult === "leak" ? 0.2 : 0));
+  const schlickKind = direction < 0 ? "schlick-out" : "schlick-in";
+  playOrganSound(schlickKind, el, {
+    gain: Math.min(1, (0.34 + vigor * 0.44) * wetness),
+    rate: (direction < 0 ? 1.05 : 0.96) + vigor * 0.12
+  });
+  if (vigor >= 0.46) {
+    playOrganSound("slap-firm", el, {
+      gain: (vigor - 0.32) * 0.78,
+      rate: 0.92 + vigor * 0.14,
+      delayMs: 14
+    });
+  }
+  if (easterResult === "leak" && zone && Math.random() < 0.55) {
+    playOrganSound("viscous-drip", el, { gain: 0.38, rate: 0.98 + Math.random() * 0.12, delayMs: 52 });
+  }
+}
+function playMaleClimaxShootFoley(el) {
+  const pulses = [
+    [0, 1, 0.98],
+    [220, 0.88, 1.03],
+    [450, 0.74, 0.95],
+    [700, 0.6, 0.9]
+  ];
+  for (const [delayMs, gain, rate] of pulses) {
+    playOrganSound("semen-spurt", el, { gain: 0.92 * gain, rate, delayMs });
+    if (delayMs === 0 || delayMs === 220) {
+      playOrganSound("slap-firm", el, { gain: 0.54 * gain, rate: 0.9, delayMs: delayMs + 10 });
+    }
+  }
+  playOrganSound("viscous-drip", el, { gain: 0.46, rate: 0.94, delayMs: 1020 });
+}
+function playBreastPullFoley(el, kind, vigor, easterResult) {
+  const pan = organStereoPan(kind);
+  const massRate = estimateBreastMassPitch(el);
+  if (easterResult === "express") {
+    playOrganSound("milk-spray", el, { gain: 0.86, rate: 1, pan, delayMs: 0 });
+    playOrganSound("milk-spray", el, { gain: 0.72, rate: 1.06, pan, delayMs: 270 });
+    playOrganSound("milk-spray", el, { gain: 0.56, rate: 0.96, pan, delayMs: 540 });
+    playOrganSound("viscous-drip", el, { gain: 0.46, rate: 1.04, pan: -pan * 0.85, delayMs: 420 });
+    playOrganSound("viscous-drip", el, { gain: 0.42, rate: 0.98, pan, delayMs: 840 });
+    return;
+  }
+  playOrganSound("grab-squish", el, {
+    gain: 0.34 + vigor * 0.36,
+    rate: massRate * (0.96 + vigor * 0.1),
+    pan
+  });
+  if (vigor >= 0.55) {
+    playOrganSound("slap-heavy", el, {
+      gain: (vigor - 0.38) * 0.62,
+      rate: massRate,
+      pan,
+      delayMs: 18
+    });
+  }
+  if (easterResult === "leak") {
+    playOrganSound("viscous-drip", el, { gain: 0.52, rate: 1.02, pan, delayMs: 45 });
+  }
+}
+function playCanalThrustFoley(el, kind, zone, directionY, speedSvg) {
+  const vigor = Math.max(0.25, Math.min(1, speedSvg / 145));
+  const wet = zoneWetnessBoost(zone);
+  if (kind === "vag-shaft" || kind === "vagina") {
+    const sKind = directionY < 0 ? "schlick-in" : "schlick-out";
+    playOrganSound(sKind, el, {
+      gain: Math.min(1.05, (0.4 + vigor * 0.48) * wet),
+      rate: (directionY < 0 ? 0.96 : 1.06) + vigor * 0.1
+    });
+    if (directionY < 0 && vigor >= 0.52) {
+      playOrganSound("slap-heavy", el, {
+        gain: (vigor - 0.34) * 0.85 * wet,
+        rate: 0.94,
+        delayMs: 12
+      });
+    }
+    return;
+  }
+  if (kind === "anal-shaft" || kind === "anal" || kind === "prostate") {
+    playOrganSound("squelch-tight", el, {
+      gain: 0.42 + vigor * 0.48,
+      rate: (directionY < 0 ? 0.92 : 1.04) + vigor * 0.1
+    });
+    if (directionY < 0 && vigor >= 0.56) {
+      playOrganSound("slap-heavy", el, {
+        gain: (vigor - 0.38) * 0.78,
+        rate: 0.88,
+        delayMs: 14
+      });
+    }
+  }
+}
+function playActionReflexFoley(action, contextEl) {
+  switch (action) {
+    case "clench-vag":
+      playOrganSound("schlick-in", contextEl, { gain: 0.68, rate: 0.96 });
+      playOrganSound("schlick-out", contextEl, { gain: 0.62, rate: 1.06, delayMs: 165 });
+      break;
+    case "pulse-cervix":
+      playOrganSound("schlick-out", contextEl, { gain: 0.72, rate: 0.92 });
+      playOrganSound("fluid-slosh", contextEl, { gain: 0.48, rate: 0.96, delayMs: 120 });
+      break;
+    case "pulse-ovary":
+      playOrganSound("viscous-drip", contextEl, { gain: 0.58, rate: 1.08 });
+      break;
+    case "pulse-breast":
+      playOrganSound("milk-spray", contextEl, { gain: 0.72, rate: 1.02 });
+      playOrganSound("viscous-drip", contextEl, { gain: 0.46, rate: 1.04, delayMs: 230 });
+      break;
+    case "clench-anal":
+      playOrganSound("squelch-tight", contextEl, { gain: 0.74, rate: 0.94 });
+      break;
+    case "pulse-prostate":
+      playOrganSound("squelch-tight", contextEl, { gain: 0.72, rate: 1.06 });
+      playOrganSound("slap-firm", contextEl, { gain: 0.44, rate: 0.94, delayMs: 110 });
+      break;
+    case "pulse-male":
+      playOrganSound("slap-firm", contextEl, { gain: 0.62, rate: 0.96 });
+      playOrganSound("viscous-drip", contextEl, { gain: 0.42, rate: 0.98, delayMs: 140 });
+      break;
+    case "pulse-bladder":
+      playOrganSound("fluid-slosh", contextEl, { gain: 0.78, rate: 0.92 });
+      break;
+    default:
+      break;
+  }
+}
+
 // src/frontend.ts
 var FERTILITY_CYCLE_BIAS_VALUES = [
   "random",
@@ -21310,6 +22375,7 @@ var DEFAULT_CONFIG = {
   trackerFormat: "json",
   retainTrackerCount: 3,
   enableInlineTemplates: false,
+  enableOrganSfx: true,
   userPresets: [],
   inlinePacks: [],
   useSecondaryLLM: false,
@@ -23066,6 +24132,7 @@ function bindPulseThreadInteractions(host) {
   if (!host)
     return;
   bindHorizontalTabBars(host);
+  syncOrganSfxCheckboxes(host);
   if (BOUND_PT_INTERACTION_HOSTS.has(host))
     return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
@@ -23107,6 +24174,7 @@ function bindPulseThreadInteractions(host) {
     triggerZoneTransientClass(zone, "pt-fx-twitch", 1400);
     showZoneHud(zone, "Climax · Shooting Semen!", 2400, 1);
     const penisEl = svg?.querySelector('[data-pt-jiggle="penis"]') || state.el;
+    playMaleClimaxShootFoley(penisEl);
     const scrotumEl = svg?.querySelector('[data-pt-jiggle="scrotum"]') || null;
     const testisL = svg?.querySelector('[data-pt-jiggle="testis-l"]') || null;
     const testisR = svg?.querySelector('[data-pt-jiggle="testis-r"]') || null;
@@ -23137,7 +24205,7 @@ function bindPulseThreadInteractions(host) {
       }
     }
   };
-  const recordMaleStroke = (state, ampSvg, vertSpeedSvg, now) => {
+  const recordMaleStroke = (state, ampSvg, vertSpeedSvg, strokeDir, now) => {
     const zone = state.zone;
     if (!zone)
       return "none";
@@ -23174,8 +24242,10 @@ function bindPulseThreadInteractions(host) {
       }
       sustainTransientClass(zone, "is-leaking-semen", 3900);
       zone.style.setProperty("--male-leak-level", Math.min(1, 0.45 + stim.charge * 0.6).toFixed(2));
+      playMaleStrokeFoley(state.el, zone, strokeDir, vigor, stim.charge, "leak");
       return "leak";
     }
+    playMaleStrokeFoley(state.el, zone, strokeDir, vigor, stim.charge, "none");
     return "none";
   };
   const recordBreastPull = (state, ampSvg, speedSvg, now) => {
@@ -23222,6 +24292,7 @@ function bindPulseThreadInteractions(host) {
         sustainTransientClass(siblingEl, "is-leaking-milk", 4800);
       }
       showZoneHud(zone, "Letdown · Expressing Milk!", 2250, 1);
+      playBreastPullFoley(state.el, state.kind, vigor, "express");
       const page = state.el.closest(".pt-page");
       const wombZone = page?.querySelector(".pt-zone-womb") || null;
       if (wombZone) {
@@ -23252,8 +24323,10 @@ function bindPulseThreadInteractions(host) {
       if (siblingEl && siblingStim && siblingStim.charge >= 0.5) {
         sustainTransientClass(siblingEl, "is-leaking-milk", 4400);
       }
+      playBreastPullFoley(state.el, state.kind, vigor, "leak");
       return "leak";
     }
+    playBreastPullFoley(state.el, state.kind, vigor, "none");
     return "none";
   };
   const updateRingScrubAt = (ring, clientX, clientY, isDraggingRing) => {
@@ -23275,7 +24348,10 @@ function bindPulseThreadInteractions(host) {
     ring.classList.add("is-scrubbing");
     showZoneHud(ring.closest(".pt-bio-zone"), `Day ${day} · ${info.phase} · ${info.risk} Risk`, undefined, isDraggingRing ? day / 28 : undefined);
     if (activeRingDrag && activeRingDrag.ring === ring) {
-      activeRingDrag.lastDay = day;
+      if (activeRingDrag.lastDay !== day) {
+        activeRingDrag.lastDay = day;
+        playOrganSound("dial-tick", ring, { gain: 0.28, rate: 0.92 + day / 28 * 0.22 });
+      }
       ring.style.setProperty("--cycle-accent", info.accentVar);
       if (activeRingDrag.strongEl)
         activeRingDrag.strongEl.textContent = String(day);
@@ -23370,6 +24446,9 @@ function bindPulseThreadInteractions(host) {
     const target = pointer.target;
     if (!target || !host.contains(target))
       return;
+    if (isOrganSfxEnabled(target)) {
+      unlockOrganAudio();
+    }
     const ring = target.closest?.("[data-pt-ring]");
     if (ring && host.contains(ring)) {
       pointer.stopPropagation();
@@ -23386,6 +24465,7 @@ function bindPulseThreadInteractions(host) {
         lastDay: 1
       };
       ring.classList.add("is-grabbed");
+      playOrganSound("dial-tick", ring, { gain: 0.34, rate: 0.88 });
       updateRingScrubAt(ring, pointer.clientX, pointer.clientY, true);
       try {
         ring.setPointerCapture(pointer.pointerId);
@@ -23414,6 +24494,7 @@ function bindPulseThreadInteractions(host) {
     state.zone?.classList.add("has-grabbed-part");
     triggerSvgTouchRipple(svg, pointer.clientX, pointer.clientY);
     ACTIVE_JIGGLES.add(state);
+    playOrganTouchFoley(jiggleEl, state.kind, state.zone);
     ensureJiggleLoop();
     const tipEl = target.closest?.("[data-pt-tip]");
     const initialTip = tipEl?.getAttribute("data-pt-tip") || state.preset.shortName;
@@ -23471,6 +24552,7 @@ function bindPulseThreadInteractions(host) {
       const zone = ring.closest(".pt-bio-zone");
       triggerZoneTransientClass(zone, "pt-fx-ring-snap", 620);
       const info = describeCycleDay(lastDay);
+      playOrganSound("dial-tick", ring, { gain: 0.36, rate: 1.18 });
       showZoneHud(zone, `Dial · Day ${lastDay} (${info.phase})`, 950);
       return;
     }
@@ -23514,6 +24596,7 @@ function bindPulseThreadInteractions(host) {
       if (drag.peakTension >= 0.64 || flickSpeed > 65) {
         triggerDeepDragReflex(state);
       }
+      playOrganReleaseSlapFoley(state.el, state.kind, zone, drag.peakTension, flickSpeed, true);
       if (state.kind === "penis" && zone?.classList.contains("is-shooting-semen")) {
         showZoneHud(zone, "Climax · Shooting Semen!", 1900, 1);
       } else if (state.kind === "penis" && zone?.classList.contains("is-leaking-semen")) {
@@ -23538,22 +24621,46 @@ function bindPulseThreadInteractions(host) {
       const pokeSq = isUpwardOrgan ? -1.45 : 1.85;
       impulseJigglePart(state.el, pokeX, pokeY, pokeSq);
       triggerSympatheticJiggle(state.el, state.kind, pokeX, pokeY, pokeSq);
+      playOrganReleaseSlapFoley(state.el, state.kind, zone, 0.42, 48, false);
     }
   };
   host.addEventListener("pointerup", (event) => finishInteractionDrag(event));
   host.addEventListener("pointercancel", (event) => finishInteractionDrag(event));
   host.addEventListener("click", (event) => {
-    if (performance.now() < suppressActionClickUntil) {
+    const target = event.target;
+    const sfxBtn = target?.closest?.("[data-pt-toggle-sfx]");
+    if (!sfxBtn && performance.now() < suppressActionClickUntil) {
       event.stopPropagation();
       return;
     }
-    const target = event.target;
+    if (sfxBtn && host.contains(sfxBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const root = sfxBtn.closest(".pulse-tabbed-root");
+      const currentCb = root?.querySelector(".pt-sfx-toggle");
+      const nextEnabled = !(currentCb ? currentCb.checked : isOrganSfxEnabled(sfxBtn));
+      writeStoredSfxPreference(nextEnabled);
+      if (nextEnabled) {
+        setGlobalOrganSfxEnabled(true);
+      }
+      syncOrganSfxCheckboxes(document, nextEnabled);
+      const panelSfx = byId("sst-lumi-sfx");
+      if (panelSfx)
+        panelSfx.checked = nextEnabled;
+      if (nextEnabled) {
+        unlockOrganAudio();
+        playOrganSound("viscous-drip", sfxBtn, { gain: 0.48, rate: 1.08 });
+      }
+      return;
+    }
     const actionEl = target?.closest?.("[data-pt-action]");
     if (!actionEl || !host.contains(actionEl))
       return;
     const zone = actionEl.closest(".pt-bio-zone");
     const page = actionEl.closest(".pt-page");
     const action = actionEl.getAttribute("data-pt-action") || "";
+    unlockOrganAudio();
+    playActionReflexFoley(action, actionEl);
     switch (action) {
       case "clench-vag":
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
@@ -23665,7 +24772,7 @@ function bindPulseThreadInteractions(host) {
               activeDrag.strokeDir = svgDy > 0 ? 1 : -1;
               activeDrag.extremumVal = svgDy;
               activeDrag.prevExtremumVal = 0;
-              easterStatus = recordMaleStroke(state, Math.abs(svgDy), vertSpeedSvg, now);
+              easterStatus = recordMaleStroke(state, Math.abs(svgDy), vertSpeedSvg, activeDrag.strokeDir, now);
             }
           } else if ((svgDy - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
             activeDrag.extremumVal = svgDy;
@@ -23674,7 +24781,24 @@ function bindPulseThreadInteractions(host) {
             activeDrag.prevExtremumVal = activeDrag.extremumVal;
             activeDrag.extremumVal = svgDy;
             activeDrag.strokeDir = activeDrag.strokeDir * -1;
-            easterStatus = recordMaleStroke(state, Math.max(2.8, legAmp), vertSpeedSvg, now);
+            easterStatus = recordMaleStroke(state, Math.max(2.8, legAmp), vertSpeedSvg, activeDrag.strokeDir, now);
+          }
+        } else if (state.kind === "vag-shaft" || state.kind === "vagina" || state.kind === "anal-shaft" || state.kind === "anal" || state.kind === "prostate") {
+          const vertSpeedSvg = Math.hypot(activeDrag.velX * activeDrag.scaleX * 0.45, activeDrag.velY * activeDrag.scaleY);
+          if (activeDrag.strokeDir === 0) {
+            if (Math.abs(svgDy) >= 2.6) {
+              activeDrag.strokeDir = svgDy > 0 ? 1 : -1;
+              activeDrag.extremumVal = svgDy;
+              activeDrag.prevExtremumVal = 0;
+              playCanalThrustFoley(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
+            }
+          } else if ((svgDy - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
+            activeDrag.extremumVal = svgDy;
+          } else if ((activeDrag.extremumVal - svgDy) * activeDrag.strokeDir >= 2.8) {
+            activeDrag.prevExtremumVal = activeDrag.extremumVal;
+            activeDrag.extremumVal = svgDy;
+            activeDrag.strokeDir = activeDrag.strokeDir * -1;
+            playCanalThrustFoley(state.el, state.kind, state.zone, activeDrag.strokeDir, vertSpeedSvg);
           }
         } else if (state.kind === "breast-l" || state.kind === "breast-r") {
           const speedSvg = Math.hypot(activeDrag.velX * activeDrag.scaleX, activeDrag.velY * activeDrag.scaleY);
@@ -23701,6 +24825,30 @@ function bindPulseThreadInteractions(host) {
               activeDrag.turnDirY = dTurnY / dTurn;
               easterStatus = recordBreastPull(state, dTurn, speedSvg, now);
             }
+          }
+        } else {
+          const axisVal = Math.abs(svgDx) >= Math.abs(svgDy) ? svgDx : svgDy;
+          const speedSvg = Math.hypot(activeDrag.velX * activeDrag.scaleX, activeDrag.velY * activeDrag.scaleY);
+          if (activeDrag.strokeDir === 0) {
+            if (Math.abs(axisVal) >= 3.2 && speedSvg >= 38) {
+              activeDrag.strokeDir = axisVal > 0 ? 1 : -1;
+              activeDrag.extremumVal = axisVal;
+              const isFluidChamber = state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" || state.kind === "kidney-l" || state.kind === "kidney-r";
+              playOrganSound(isFluidChamber ? "fluid-slosh" : "grab-squish", state.el, {
+                gain: Math.min(0.82, 0.28 + speedSvg / 170 * 0.45),
+                rate: state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" ? 0.92 : 1.1
+              });
+            }
+          } else if ((axisVal - activeDrag.extremumVal) * activeDrag.strokeDir > 0) {
+            activeDrag.extremumVal = axisVal;
+          } else if ((activeDrag.extremumVal - axisVal) * activeDrag.strokeDir >= 3.4) {
+            activeDrag.extremumVal = axisVal;
+            activeDrag.strokeDir = activeDrag.strokeDir * -1;
+            const isFluidChamber = state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" || state.kind === "kidney-l" || state.kind === "kidney-r";
+            playOrganSound(isFluidChamber ? "fluid-slosh" : "grab-squish", state.el, {
+              gain: Math.min(0.86, 0.32 + speedSvg / 165 * 0.48),
+              rate: state.kind === "womb" || state.kind === "bladder" || state.kind === "scrotum" ? 0.94 : 1.12
+            });
           }
         }
         if (easterStatus === "shoot" || easterStatus === "express") {} else if (state.kind === "penis" && state.zone) {
@@ -23814,6 +24962,7 @@ var PANEL_HTML = `
       <label>Retain tracker tags in prompt<input id="sst-lumi-retain" type="number" min="0" max="20" value="3" /></label>
       <label class="sst-lumi-checkbox"><input id="sst-lumi-inline" type="checkbox" />Enable inline displays</label>
       <label class="sst-lumi-checkbox"><input id="sst-lumi-hide" type="checkbox" checked />Hide tracker tags in chat</label>
+      <label class="sst-lumi-checkbox"><input id="sst-lumi-sfx" type="checkbox" checked />Enable organ &amp; fluid sound effects</label>
       <label>New-chat fertility cycle start
         <select id="sst-lumi-cycle-bias">
           <option value="random">Random</option>
@@ -24759,6 +25908,7 @@ function setup(ctx) {
     const identifierInput = byId("sst-lumi-identifier");
     const hideInput = byId("sst-lumi-hide");
     const inlineInput = byId("sst-lumi-inline");
+    const sfxInput = byId("sst-lumi-sfx");
     const formatSelect = byId("sst-lumi-format");
     const retainInput = byId("sst-lumi-retain");
     if (templateSelect)
@@ -24771,6 +25921,8 @@ function setup(ctx) {
       hideInput.checked = config.hideSimBlocks;
     if (inlineInput)
       inlineInput.checked = config.enableInlineTemplates;
+    if (sfxInput)
+      sfxInput.checked = config.enableOrganSfx;
     if (formatSelect)
       formatSelect.value = config.trackerFormat;
     if (retainInput)
@@ -25392,6 +26544,7 @@ function setup(ctx) {
       trackerFormat: incoming.trackerFormat === "yaml" ? "yaml" : "json",
       retainTrackerCount: typeof incoming.retainTrackerCount === "number" ? incoming.retainTrackerCount : DEFAULT_CONFIG.retainTrackerCount,
       enableInlineTemplates: typeof incoming.enableInlineTemplates === "boolean" ? incoming.enableInlineTemplates : DEFAULT_CONFIG.enableInlineTemplates,
+      enableOrganSfx: typeof incoming.enableOrganSfx === "boolean" ? incoming.enableOrganSfx : DEFAULT_CONFIG.enableOrganSfx,
       userPresets: Array.isArray(incoming.userPresets) ? incoming.userPresets : [],
       inlinePacks: Array.isArray(incoming.inlinePacks) ? incoming.inlinePacks : [],
       useSecondaryLLM: typeof incoming.useSecondaryLLM === "boolean" ? incoming.useSecondaryLLM : DEFAULT_CONFIG.useSecondaryLLM,
@@ -25409,6 +26562,8 @@ function setup(ctx) {
       typeSafeConception: typeof incoming.typeSafeConception === "boolean" ? incoming.typeSafeConception : DEFAULT_CONFIG.typeSafeConception,
       typeSafeConfidenceFloor: typeof incoming.typeSafeConfidenceFloor === "number" && Number.isFinite(incoming.typeSafeConfidenceFloor) ? Math.min(0.95, Math.max(0.3, incoming.typeSafeConfidenceFloor)) : DEFAULT_CONFIG.typeSafeConfidenceFloor
     };
+    setGlobalOrganSfxEnabled(config.enableOrganSfx);
+    syncOrganSfxCheckboxes(document, config.enableOrganSfx);
     configReady = true;
     if (configRetryTimer) {
       clearTimeout(configRetryTimer);
@@ -25622,6 +26777,7 @@ function setup(ctx) {
     const identifierInput = byId("sst-lumi-identifier");
     const hideInput = byId("sst-lumi-hide");
     const inlineInput = byId("sst-lumi-inline");
+    const sfxInput = byId("sst-lumi-sfx");
     const formatSelect = byId("sst-lumi-format");
     const retainInput = byId("sst-lumi-retain");
     const cycleBiasSelect = byId("sst-lumi-cycle-bias");
@@ -25647,6 +26803,7 @@ function setup(ctx) {
       codeBlockIdentifier: sanitizeIdentifier(identifierInput?.value || fallbackId || "sim"),
       hideSimBlocks: Boolean(hideInput?.checked),
       enableInlineTemplates: Boolean(inlineInput?.checked),
+      enableOrganSfx: Boolean(sfxInput?.checked),
       trackerFormat: formatSelect?.value === "yaml" ? "yaml" : "json",
       retainTrackerCount: sanitizeRetainCount(retainInput?.value || "3"),
       useSecondaryLLM: Boolean(llmEnable?.checked),
@@ -25664,6 +26821,9 @@ function setup(ctx) {
       typeSafeConception: Boolean(tsConception?.checked),
       typeSafeConfidenceFloor: Math.min(0.95, Math.max(0.3, Number(tsConfidence?.value) || DEFAULT_CONFIG.typeSafeConfidenceFloor))
     };
+    setGlobalOrganSfxEnabled(config.enableOrganSfx);
+    writeStoredSfxPreference(config.enableOrganSfx);
+    syncOrganSfxCheckboxes(document, config.enableOrganSfx);
     persistConfig();
     configTrackerTagNameHint = config.trackerTagName;
     applyTagInterceptor();
