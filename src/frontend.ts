@@ -333,6 +333,118 @@ function hasLactationTracking(stats: unknown): boolean {
   );
 }
 
+type BladderAnatomy = "female" | "futanari" | "male";
+
+function hasExplicitMaleReproductiveData(record: Record<string, unknown>): boolean {
+  return (
+    Number(record.refractory_minutes) > 0 ||
+    Number(record.refractory_total) > 0 ||
+    Number(record.semen_capacity_ml) > 0 ||
+    Number(record.semen_ml) > 0 ||
+    Number(record.semen_volume_ml) > 0 ||
+    Number(record.male_fertility_pct) > 0 ||
+    Number(record.sperm_count_pct) > 0
+  );
+}
+
+function hasExplicitFemaleReproductiveData(record: Record<string, unknown>): boolean {
+  const stage = cycleStage(record);
+  return (
+    record.preg === true ||
+    record.conceived === true ||
+    Number(record.days_preg) > 0 ||
+    Number(record.cycle_day) > 0 ||
+    Number(record.womb_fullness_pct) > 0 ||
+    Number(record.womb_receptivity_pct) > 0 ||
+    Number(record.vag_depth_pct) > 0 ||
+    Number(record.cervix_state_id) > 0 ||
+    Number(record.breeding_count) > 0 ||
+    ["pregnancy", "ovulation", "menstruation", "follicular", "luteal"].includes(stage)
+  );
+}
+
+function hasExplicitFemaleBreastData(record: Record<string, unknown>): boolean {
+  return (
+    record.lactating === true ||
+    Number(record.milk_ml) > 0 ||
+    Number(record.milk_capacity_ml) > 0 ||
+    Number(record.breast_fullness_pct) > 0 ||
+    Number(record.nipple_sensitivity_pct) > 0
+  );
+}
+
+function bladderAnatomy(stats: unknown): BladderAnatomy {
+  if (!stats || typeof stats !== "object" || Array.isArray(stats)) return "female";
+  const record = stats as Record<string, unknown>;
+  const sex = sexValue(record);
+  if (["futanari", "futa", "both", "intersex", "hermaphrodite"].includes(sex)) {
+    return "futanari";
+  }
+  const maleData = hasExplicitMaleReproductiveData(record);
+  const femaleRepro = hasExplicitFemaleReproductiveData(record);
+  const femaleBreast = hasExplicitFemaleBreastData(record);
+
+  if (sex === "male") {
+    return femaleRepro || femaleBreast ? "futanari" : "male";
+  }
+  if (sex === "female") {
+    return maleData ? "futanari" : "female";
+  }
+
+  const maleDataOnlyOrHybrid = maleData || Number(record.prostate_stimulation_pct) > 0;
+  const rawCup = typeof record.cup_size === "string"
+    ? record.cup_size.trim().toUpperCase().replace(/[^A-Z]/g, "")
+    : "";
+  const femaleData = femaleRepro || femaleBreast || Boolean(sanitizeCupSize(rawCup));
+  if (maleDataOnlyOrHybrid && femaleData) return "futanari";
+  if (maleDataOnlyOrHybrid) return "male";
+  return "female";
+}
+
+function isPhallicBladder(stats: unknown): boolean {
+  const kind = bladderAnatomy(stats);
+  return kind === "futanari" || kind === "male";
+}
+
+function hasBladderTracking(stats: unknown): boolean {
+  if (!stats || typeof stats !== "object" || Array.isArray(stats)) return false;
+  const record = stats as Record<string, unknown>;
+  const sex = sexValue(record);
+  return (
+    ["male", "female", "futanari", "futa", "both", "intersex", "hermaphrodite"].includes(sex) ||
+    hasMaleBiology(record) ||
+    hasFemaleBiology(record) ||
+    hasProstateTracking(record) ||
+    hasLactationTracking(record) ||
+    Number(record.bladder_fullness_pct) > 0 ||
+    Number(record.urination_need_pct) > 0 ||
+    Number(record.bladder_pressure_pct) > 0
+  );
+}
+
+type BodyFrame = "fem" | "masc";
+
+function bodyFrame(stats: unknown): BodyFrame {
+  if (!stats || typeof stats !== "object" || Array.isArray(stats)) return "fem";
+  const record = stats as Record<string, unknown>;
+  const raw = String(record.body_frame ?? record.body_type ?? record.frame ?? "").trim().toLowerCase();
+  if (["fem", "feminine", "female", "curvy", "hourglass", "femboy", "soft", "petite"].includes(raw)) {
+    return "fem";
+  }
+  if (["masc", "masculine", "male", "athletic", "muscular", "tomboy", "broad"].includes(raw)) {
+    return "masc";
+  }
+  return bladderAnatomy(record) === "male" ? "masc" : "fem";
+}
+
+function isMascFrame(stats: unknown): boolean {
+  return bodyFrame(stats) === "masc";
+}
+
+function isFemFrame(stats: unknown): boolean {
+  return bodyFrame(stats) === "fem";
+}
+
 function milkPercent(stats: unknown): number {
   if (!stats || typeof stats !== "object" || Array.isArray(stats)) return 0;
   const record = stats as Record<string, unknown>;
@@ -347,19 +459,19 @@ function milkPercent(stats: unknown): number {
 // triple-D notation are accepted as aliases for the next size up.
 
 const CUP_SIZE_SCALE: Record<string, { x: number; y: number }> = {
-  AA: { x: 0.55, y: 0.58 },
-  A:  { x: 0.65, y: 0.70 },
-  B:  { x: 0.78, y: 0.82 },
-  C:  { x: 0.88, y: 0.90 },
+  AA: { x: 0.58, y: 0.56 },
+  A:  { x: 0.70, y: 0.67 },
+  B:  { x: 0.81, y: 0.78 },
+  C:  { x: 0.91, y: 0.89 },
   D:  { x: 1.00, y: 1.00 },
-  DD: { x: 1.08, y: 1.08 },
-  E:  { x: 1.08, y: 1.08 }, // EU = DD
-  F:  { x: 1.13, y: 1.14 },
-  G:  { x: 1.18, y: 1.21 },
-  H:  { x: 1.22, y: 1.28 },
-  I:  { x: 1.25, y: 1.32 },
-  J:  { x: 1.28, y: 1.36 },
-  K:  { x: 1.30, y: 1.40 },
+  DD: { x: 1.07, y: 1.09 },
+  E:  { x: 1.07, y: 1.09 }, // EU = DD
+  F:  { x: 1.13, y: 1.17 },
+  G:  { x: 1.19, y: 1.25 },
+  H:  { x: 1.24, y: 1.32 },
+  I:  { x: 1.28, y: 1.38 },
+  J:  { x: 1.31, y: 1.43 },
+  K:  { x: 1.34, y: 1.48 },
 };
 
 const CUP_SIZE_ALIASES: Record<string, string> = {
@@ -666,220 +778,291 @@ function fmtCoord(n: number): string {
   return r.toFixed(2).replace(/\.?0+$/, "");
 }
 
-function breastMetrics(xS: number, yS: number) {
-  const topY = 39;
-  const height = 16 + 40 * yS;
-  const bottomY = topY + height;
-  const apexY = topY + height * 0.62;
-  const innerY = topY + height * 0.58;
-  const innerOffset = Math.max(0.75, 5.4 - (xS - 0.55) * 6.2);
-  const outerOffset = 15 + 25.5 * xS;
-  const width = outerOffset - innerOffset;
-  const bottomOffset = innerOffset + width * 0.52;
-  const topOffset = innerOffset + width * 0.49;
-  return { topY, height, bottomY, apexY, innerY, innerOffset, outerOffset, width, bottomOffset, topOffset };
+interface BreastSideElasticState {
+  bodyPath: string;
+  rimPath: string;
+  underShadePath: string;
+  cleavageShadePath: string;
+  axillaPath: string;
+  castPath: string;
+  veinPath: string;
+  xrayContourPath: string;
+  xraySpecularPath: string;
+  xrayFoldPath: string;
+  xrayDuctPath: string;
+  rootTopY: number;
+  bottomY: number;
+  apexX: number;
+  areolaY: number;
+  domeX: number;
+  domeY: number;
+  domeRX: number;
+  domeRY: number;
+  sheenX: number;
+  sheenY: number;
+  sheenRX: number;
+  sheenRY: number;
+  castOpacity: number;
 }
 
-function buildBreastPath(side: "left" | "right", xS: number, yS: number): string {
+/**
+ * Unified chest-rooted breast Bezier solver for both static Handlebars rendering
+ * (dx = 0, dy = 0, sq = 0) and live 60fps interactive soft-tissue jiggle.
+ *
+ * Pectoral crest, sternal upper root, and axillary Tail of Spence stay 100%
+ * anchored to the chest wall while the lower overhanging pole, cleavage wall,
+ * inframammary crease, cast shadow, and nipple deform elastically with midline
+ * cleavage collision cushioning (zero cross-sternum overlap or chest detachment).
+ */
+function computeBreastSideElastic(
+  side: "left" | "right",
+  xS: number,
+  yS: number,
+  dx = 0,
+  dy = 0,
+  sq = 0,
+): BreastSideElasticState {
   const sgn = side === "left" ? -1 : 1;
-  const center = 50;
-  const m = breastMetrics(xS, yS);
+  // Natural mid-chest placement: leaves a sunlit decolletage (y=26..39) below the collarbones,
+  // with a long, supple upper-pole vertical teardrop stretch even on smaller AA-C cup sizes.
+  const rootTopY = 36.2;
+  const cupT = Math.max(0, yS - 0.56); // 0 at AA .. 0.22 at B .. 0.33 at C .. 0.44 at D .. 0.69 at G .. 0.92 at K
 
-  const topX = center + sgn * m.topOffset;
-  const outerX = center + sgn * m.outerOffset;
-  const bottomX = center + sgn * m.bottomOffset;
-  const innerX = center + sgn * m.innerOffset;
+  // Generous vertical stretch for AA-C (H=34.5..41.0 -> bottomY=70.7..77.2), progressing smoothly to D (79.9) & G (87.0)
+  const restHeight = 34.5 + 16.5 * cupT + 10.2 * cupT * cupT;
+  const restBottomY = rootTopY + restHeight;
 
-  // G1-continuous anatomical rounded teardrop: horizontal tangents across the
-  // upper-chest dome (no pinched triangular point), sweeping into a lush
-  // gravity-rounded lower pole and natural medial cleavage.
-  const c1aX = topX + sgn * m.width * 0.36;
-  const c1aY = m.topY;
-  const c1bX = outerX + sgn * m.width * 0.01;
-  const c1bY = m.apexY - m.height * 0.34;
+  // Close-set natural cleavage valley: gentle gap on petite AA/A, soft close valley on B/C/D, plush touching cleavage on DD+
+  const restInnerOffset = Math.max(0.45, 2.25 - (xS - 0.58) * 3.9);
+  // Balanced feminine bust projection: sleek inside ribcage for AA-B, kisses ribcage at C, graceful hourglass swell on D-K
+  const restOuterOffset = 17.5 + 18.5 * xS;
+  const restWidth = restOuterOffset - restInnerOffset;
 
-  const c2aX = outerX + sgn * m.width * 0.05;
-  const c2aY = m.apexY + m.height * 0.25;
-  const c2bX = bottomX + sgn * m.width * 0.36;
-  const c2bY = m.bottomY + m.height * 0.02;
+  // Fixed chest-wall anatomical anchors (0% displacement during jiggle)
+  const sternalRootX = 50 + sgn * (restInnerOffset + 3.4 + restWidth * 0.06);
+  const sternalRootY = 39.5;
+  const pecTopX = 50 + sgn * (restInnerOffset + restWidth * 0.48);
+  const axillaOffset = Math.min(34.2, Math.max(25.5, restOuterOffset * 0.89));
+  const axillaX = 50 + sgn * axillaOffset;
+  const axillaY = 41.6;
 
-  const c3aX = bottomX - sgn * m.width * 0.36;
-  const c3aY = m.bottomY + m.height * 0.01;
-  const c3bX = innerX - sgn * m.width * 0.02;
-  const c3bY = m.innerY + m.height * 0.26;
+  // Anisotropic soft-tissue compliance: supple outward/downward, cushioned inward/upward
+  const isInward = sgn * dx < 0;
+  const dxEff = isInward ? dx * 0.76 : dx * 0.94;
+  const dyEff = dy < 0 ? dy * 0.80 : dy * 0.88;
 
-  const c4aX = innerX + sgn * m.width * 0.02;
-  const c4aY = m.innerY - m.height * 0.34;
-  const c4bX = topX - sgn * m.width * 0.34;
-  const c4bY = m.topY;
+  // Volume-preserving horizontal plump when lifted/squashed, slight narrowing when stretched down
+  const volScaleX = 1 + Math.max(-0.085, Math.min(0.11, -dyEff * 0.012 + sq * 0.46));
+  const hw = restWidth * 0.5 * volScaleX;
+
+  const restMidX = 50 + sgn * (restInnerOffset + restWidth * 0.50);
+  const moundCenterX = restMidX + dxEff * 0.88;
+  const bottomY = Math.max(rootTopY + 24, restBottomY + dyEff * 0.90);
+  const effHeight = bottomY - rootTopY;
+
+  const outerX = moundCenterX + sgn * hw * 1.01 + dxEff * 0.10;
+  const rawInnerX = moundCenterX - sgn * hw * 0.99 + dxEff * 0.10;
+  // Physical midline cleavage collision cushion: breasts press together into cleavage instead of overlapping
+  const innerX = side === "left"
+    ? Math.min(49.60, rawInnerX)
+    : Math.max(50.40, rawInnerX);
+
+  const effSpanX = Math.max(12, Math.abs(outerX - innerX));
+  const bottomX = innerX + sgn * effSpanX * 0.51 + dxEff * 0.04;
+  const outHalfW = Math.abs(outerX - bottomX);
+  const inHalfW = Math.abs(bottomX - innerX);
+
+  // Upper pole (~57% of height) carries the long, supple vertical teardrop stretch,
+  // while the lower pole stays a round, plush semi-sphere (outDrop/outHalfW = 0.86..0.95 -> zero vertical egg, zero flat bottom!)
+  const outDrop = Math.min(effHeight * 0.45, Math.max(10.5, outHalfW * (0.86 + 0.14 * cupT) + dyEff * 0.18));
+  const inDrop = Math.min(effHeight * 0.41, Math.max(9.6, inHalfW * (0.78 + 0.13 * cupT) + dyEff * 0.16));
+  const outerY = bottomY - outDrop;
+  const innerY = bottomY - inDrop;
+  const outRise = Math.max(8, outerY - axillaY);
+  const inRise = Math.max(8, innerY - sternalRootY);
+
+  // Exact circular/elliptical Bezier kappa (0.552) -> lush smooth semi-ellipse
+  const c2aX = outerX;
+  const c2aY = outerY + outDrop * 0.552;
+  const c2bX = bottomX + sgn * outHalfW * 0.552;
+  const c2bY = bottomY;
+  const c3aX = bottomX - sgn * inHalfW * 0.552;
+  const c3aY = bottomY;
+  const c3bX = innerX;
+  const c3bY = innerY + inDrop * 0.552;
 
   const F = fmtCoord;
-  return [
-    `M ${F(topX)} ${F(m.topY)}`,
-    `C ${F(c1aX)} ${F(c1aY)}, ${F(c1bX)} ${F(c1bY)}, ${F(outerX)} ${F(m.apexY)}`,
-    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(m.innerY)}`,
-    `C ${F(c4aX)} ${F(c4aY)}, ${F(c4bX)} ${F(c4bY)}, ${F(topX)} ${F(m.topY)}`,
+
+  // 6-anchor G1/G2 chest-rooted stretched-teardrop breast silhouette
+  const bodyPath = [
+    `M ${F(sternalRootX)} ${F(sternalRootY)}`,
+    `Q ${F(pecTopX)} ${F(rootTopY)} ${F(axillaX)} ${F(axillaY)}`,
+    `C ${F(axillaX + sgn * (Math.abs(outerX - axillaX) * 0.26) + dxEff * 0.12)} ${F(axillaY + outRise * 0.42)}, ${F(outerX)} ${F(outerY - outRise * 0.46)}, ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `C ${F(innerX)} ${F(innerY - inRise * 0.50)}, ${F(sternalRootX - sgn * 0.8)} ${F(sternalRootY + inRise * 0.42)}, ${F(sternalRootX)} ${F(sternalRootY)}`,
     "Z",
   ].join(" ");
-}
 
-function buildBreastContourPath(side: "left" | "right", xS: number, yS: number): string {
-  // Open sculptural rim sweeping from the lateral axillary slope around the
-  // full lower pole and curving softly up into the cleavage valley — leaves
-  // the upper chest wall smoothly blended without an artificial oval cap.
-  const sgn = side === "left" ? -1 : 1;
-  const center = 50;
-  const m = breastMetrics(xS, yS);
-
-  const startX = center + sgn * (m.outerOffset - m.width * 0.12);
-  const startY = m.topY + m.height * 0.24;
-  const outerX = center + sgn * m.outerOffset;
-  const bottomX = center + sgn * m.bottomOffset;
-  const innerX = center + sgn * m.innerOffset;
-  const endX = center + sgn * (m.innerOffset + m.width * 0.12);
-  const endY = m.topY + m.height * 0.30;
-
-  const F = fmtCoord;
-  return [
-    `M ${F(startX)} ${F(startY)}`,
-    `C ${F(outerX - sgn * m.width * 0.02)} ${F(m.apexY - m.height * 0.22)}, ${F(outerX + sgn * m.width * 0.01)} ${F(m.apexY - m.height * 0.06)}, ${F(outerX)} ${F(m.apexY)}`,
-    `C ${F(outerX + sgn * m.width * 0.05)} ${F(m.apexY + m.height * 0.24)}, ${F(bottomX + sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.25)}, ${F(innerX)} ${F(m.innerY)}`,
-    `C ${F(innerX)} ${F(m.innerY - m.height * 0.14)}, ${F(innerX + sgn * m.width * 0.04)} ${F(m.topY + m.height * 0.38)}, ${F(endX)} ${F(endY)}`,
+  // Lower-overhang inframammary crease ONLY (upper ends fade to 0 opacity via gradient stroke)
+  const rimPath = [
+    `M ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
   ].join(" ");
-}
 
-function buildBreastUnderShadePath(side: "left" | "right", xS: number, yS: number): string {
-  // Crescent underside ambient-occlusion shadow cradling the lower pole for 3D weight.
-  const sgn = side === "left" ? -1 : 1;
-  const center = 50;
-  const m = breastMetrics(xS, yS);
-  const outerX = center + sgn * m.outerOffset;
-  const bottomX = center + sgn * m.bottomOffset;
-  const innerX = center + sgn * m.innerOffset;
-  const F = fmtCoord;
-  return [
-    `M ${F(outerX)} ${F(m.apexY + m.height * 0.02)}`,
-    `C ${F(outerX + sgn * m.width * 0.05)} ${F(m.apexY + m.height * 0.24)}, ${F(bottomX + sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.25)}, ${F(innerX)} ${F(m.innerY + m.height * 0.04)}`,
-    `Q ${F(bottomX)} ${F(m.bottomY - m.height * 0.15)}, ${F(outerX)} ${F(m.apexY + m.height * 0.02)}`,
+  // True 3D spherical crescent lower-pole shadow cradling the round bottom hemisphere
+  const crescentMidY = bottomY - outDrop * 0.54;
+  const underShadePath = [
+    `M ${F(outerX)} ${F(outerY - outRise * 0.06)}`,
+    `L ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `Q ${F(innerX + sgn * effSpanX * 0.03)} ${F(innerY - inRise * 0.08)} ${F(innerX + sgn * effSpanX * 0.07)} ${F(innerY - inRise * 0.04)}`,
+    `C ${F(bottomX - sgn * inHalfW * 0.46)} ${F(crescentMidY)}, ${F(bottomX + sgn * outHalfW * 0.48)} ${F(crescentMidY)}, ${F(outerX - sgn * effSpanX * 0.06)} ${F(outerY - outRise * 0.04)}`,
     "Z",
   ].join(" ");
-}
 
-function buildBreastSpecularPath(side: "left" | "right", xS: number, yS: number): string {
-  // Curved upper-dome specular ribbon following the convex surface.
-  const sgn = side === "left" ? -1 : 1;
-  const center = 50;
-  const m = breastMetrics(xS, yS);
-  const p1X = center + sgn * (m.innerOffset + m.width * 0.26);
-  const p1Y = m.topY + m.height * 0.32;
-  const p2X = center + sgn * (m.innerOffset + m.width * 0.72);
-  const p2Y = m.topY + m.height * 0.44;
-  const ctrlX = center + sgn * (m.innerOffset + m.width * 0.54);
-  const ctrlY = m.topY + m.height * 0.22;
-  const F = fmtCoord;
-  return `M ${F(p1X)} ${F(p1Y)} Q ${F(ctrlX)} ${F(ctrlY)} ${F(p2X)} ${F(p2Y)}`;
-}
-
-function buildBreastDuctPath(side: "left" | "right", apexX: number, areolaY: number, xS: number, yS: number): string {
-  const sgn = side === "left" ? -1 : 1;
-  const m = breastMetrics(xS, yS);
-  const rX = m.width * 0.36;
-  const rY = m.height * 0.32;
-  const F = fmtCoord;
-  return [
-    // Upper-outer lobule branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.42)} ${F(areolaY - rY * 0.64)} ${F(apexX + sgn * rX * 0.78)} ${F(areolaY - rY * 1.12)}`,
-    // Upper-central branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.06)} ${F(areolaY - rY * 0.68)} ${F(apexX - sgn * rX * 0.08)} ${F(areolaY - rY * 1.18)}`,
-    // Upper-medial branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.34)} ${F(areolaY - rY * 0.62)} ${F(apexX - sgn * rX * 0.62)} ${F(areolaY - rY * 0.92)}`,
-    // Lateral branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.66)} ${F(areolaY - rY * 0.14)} ${F(apexX + sgn * rX * 0.94)} ${F(areolaY - rY * 0.32)}`,
-    // Lower-outer branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.50)} ${F(areolaY + rY * 0.32)} ${F(apexX + sgn * rX * 0.68)} ${F(areolaY + rY * 0.56)}`,
-    // Lower-medial branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.44)} ${F(areolaY + rY * 0.24)} ${F(apexX - sgn * rX * 0.64)} ${F(areolaY + rY * 0.46)}`,
-  ].join(" ");
-}
-
-function fleshBreastMetrics(xS: number, yS: number) {
-  // Diverged naturalistic Flesh-Mode breast proportions: seamless upper-chest
-  // slope, natural lateral teardrop flare past the narrowing ribcage, soft
-  // Y-cleavage valley, and realistic outward-tilted nipple placement.
-  const topY = 34.5;
-  const height = 16.5 + 39.5 * yS;
-  const bottomY = topY + height;
-  const apexY = topY + height * 0.64;
-  const innerY = topY + height * 0.57;
-  const innerOffset = Math.max(0.6, 4.8 - (xS - 0.55) * 5.6);
-  const outerOffset = 17.5 + 24.5 * xS;
-  const width = outerOffset - innerOffset;
-  const bottomOffset = innerOffset + width * 0.50;
-  const topOffset = innerOffset + width * 0.44;
-  return { topY, height, bottomY, apexY, innerY, innerOffset, outerOffset, width, bottomOffset, topOffset };
-}
-
-function buildFleshBreastBodyPath(side: "left" | "right", xS: number, yS: number): string {
-  const sgn = side === "left" ? -1 : 1;
-  const m = fleshBreastMetrics(xS, yS);
-  const topX = 50 + sgn * m.topOffset;
-  const outerX = 50 + sgn * m.outerOffset;
-  const bottomX = 50 + sgn * m.bottomOffset;
-  const innerX = 50 + sgn * m.innerOffset;
-  const F = fmtCoord;
-  return [
-    `M ${F(topX)} ${F(m.topY)}`,
-    `C ${F(topX + sgn * m.width * 0.34)} ${F(m.topY + 1.2)}, ${F(outerX - sgn * m.width * 0.04)} ${F(m.apexY - m.height * 0.32)}, ${F(outerX)} ${F(m.apexY)}`,
-    `C ${F(outerX + sgn * m.width * 0.04)} ${F(m.apexY + m.height * 0.25)}, ${F(bottomX + sgn * m.width * 0.38)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.26)}, ${F(innerX)} ${F(m.innerY)}`,
-    `C ${F(innerX + sgn * m.width * 0.03)} ${F(m.innerY - m.height * 0.28)}, ${F(topX - sgn * m.width * 0.30)} ${F(m.topY + 1.0)}, ${F(topX)} ${F(m.topY)}`,
+  // Cup-scaled pillowy medial cleavage form shadow
+  const cleavWidth = Math.min(effSpanX * 0.34, (3.4 + 6.2 * cupT) + (isInward ? Math.abs(dxEff) * 0.50 : 0));
+  const cleavTopX = sternalRootX + sgn * 0.9;
+  const cleavTopY = sternalRootY + inRise * 0.14;
+  const cleavBotX = bottomX - sgn * inHalfW * 0.28;
+  const cleavBotY = bottomY - inDrop * 0.03;
+  const cleavageShadePath = [
+    `M ${F(cleavTopX)} ${F(cleavTopY)}`,
+    `C ${F(innerX)} ${F(innerY - inRise * 0.48)}, ${F(innerX)} ${F(innerY - inRise * 0.15)}, ${F(innerX)} ${F(innerY)}`,
+    `C ${F(c3bX)} ${F(c3bY)}, ${F(c3aX)} ${F(c3aY)}, ${F(cleavBotX)} ${F(cleavBotY)}`,
+    `Q ${F(innerX + sgn * cleavWidth)} ${F(innerY + inDrop * 0.12)} ${F(cleavTopX)} ${F(cleavTopY)}`,
     "Z",
   ].join(" ");
-}
 
-function buildFleshBreastRimPath(side: "left" | "right", xS: number, yS: number): string {
-  // Open lower-and-lateral inframammary crease ONLY — upper 45% has zero line
-  // so the breast melts seamlessly into the pectoral chest and axillary tail.
-  const sgn = side === "left" ? -1 : 1;
-  const m = fleshBreastMetrics(xS, yS);
-  const startX = 50 + sgn * (m.outerOffset - m.width * 0.06);
-  const startY = m.apexY - m.height * 0.15;
-  const outerX = 50 + sgn * m.outerOffset;
-  const bottomX = 50 + sgn * m.bottomOffset;
-  const innerX = 50 + sgn * m.innerOffset;
-  const endX = 50 + sgn * (m.innerOffset + m.width * 0.05);
-  const endY = m.innerY - m.height * 0.08;
-  const F = fmtCoord;
-  return [
-    `M ${F(startX)} ${F(startY)}`,
-    `C ${F(outerX - sgn * m.width * 0.01)} ${F(m.apexY - m.height * 0.06)}, ${F(outerX)} ${F(m.apexY - m.height * 0.02)}, ${F(outerX)} ${F(m.apexY)}`,
-    `C ${F(outerX + sgn * m.width * 0.04)} ${F(m.apexY + m.height * 0.25)}, ${F(bottomX + sgn * m.width * 0.38)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.26)}, ${F(innerX)} ${F(m.innerY)}`,
-    `Q ${F(innerX)} ${F(m.innerY - m.height * 0.05)} ${F(endX)} ${F(endY)}`,
-  ].join(" ");
-}
+  // Anterior axillary fold / Tail of Spence flowing down from shoulder-pec crease into outer breast slope
+  const axStartX = 50 + sgn * 35.1;
+  const axStartY = 36.8;
+  const axMidX = 50 + sgn * 34.4 + dxEff * 0.08;
+  const axMidY = 42.2 + dyEff * 0.05;
+  const axEndX = 50 + sgn * Math.max(32.0, Math.min(34.4, restOuterOffset * 0.91)) + dxEff * 0.10;
+  const axEndY = 47.4 + dyEff * 0.08;
+  const axillaPath = `M ${F(axStartX)} ${F(axStartY)} Q ${F(axMidX)} ${F(axMidY)} ${F(axEndX)} ${F(axEndY)}`;
 
-function buildFleshUnderCastShadowPath(side: "left" | "right", xS: number, yS: number): string {
-  // Soft crescent cast shadow projected onto the ribcage below the underboob fold.
-  const sgn = side === "left" ? -1 : 1;
-  const m = fleshBreastMetrics(xS, yS);
-  const outerX = 50 + sgn * (m.outerOffset - m.width * 0.06);
-  const bottomX = 50 + sgn * m.bottomOffset;
-  const innerX = 50 + sgn * (m.innerOffset + m.width * 0.04);
-  const drop = 3.2 + 4.4 * yS;
-  const F = fmtCoord;
-  return [
-    `M ${F(outerX)} ${F(m.apexY + m.height * 0.14)}`,
-    `Q ${F(bottomX)} ${F(m.bottomY + 1.2)} ${F(innerX)} ${F(m.innerY + m.height * 0.16)}`,
-    `Q ${F(bottomX)} ${F(m.bottomY + drop)} ${F(outerX)} ${F(m.apexY + m.height * 0.14)}`,
+  // Cup-scaled parabolic inframammary cast shadow projected onto ribcage beneath the lower pole
+  const castOuterX = outerX - sgn * effSpanX * 0.12;
+  const castOuterY = outerY + outDrop * 0.50;
+  const castInnerX = innerX + sgn * effSpanX * 0.11;
+  const castInnerY = innerY + inDrop * 0.54;
+  const castDrop = Math.max(1.5, 2.0 + 4.8 * cupT + dyEff * 0.32);
+  const castOpacity = roundCoord(Math.max(0.18, Math.min(0.95, 0.44 + 0.44 * cupT + dyEff * 0.04)));
+  const castPath = [
+    `M ${F(castOuterX)} ${F(castOuterY)}`,
+    `Q ${F(bottomX)} ${F(bottomY + 0.8)} ${F(castInnerX)} ${F(castInnerY)}`,
+    `Q ${F(bottomX)} ${F(bottomY + castDrop)} ${F(castOuterX)} ${F(castOuterY)}`,
     "Z",
   ].join(" ");
+
+  // Nipple sits naturally on the lower-forward teardrop apex (~0.61..0.66 of stretched height -> well below armpits!)
+  const apexX = innerX + sgn * effSpanX * 0.51;
+  const areolaY = rootTopY + effHeight * (0.61 + 0.05 * Math.min(1.0, cupT)) + dyEff * 0.04;
+
+  // Delicate organic S-curved upper-pole subcutaneous veins
+  const v1StartX = pecTopX - sgn * restWidth * 0.16;
+  const v1StartY = rootTopY + 5.5;
+  const v1MidX = (v1StartX + apexX) * 0.5 - sgn * effSpanX * 0.08;
+  const v1MidY = (v1StartY + areolaY) * 0.5;
+  const v1EndX = apexX - sgn * effSpanX * 0.12;
+  const v1EndY = areolaY - effHeight * 0.14;
+
+  const v2StartX = pecTopX + sgn * restWidth * 0.18;
+  const v2StartY = rootTopY + 6.8;
+  const v2MidX = (v2StartX + apexX) * 0.5 + sgn * effSpanX * 0.10;
+  const v2MidY = (v2StartY + areolaY) * 0.52;
+  const v2EndX = apexX + sgn * effSpanX * 0.15;
+  const v2EndY = areolaY - effHeight * 0.12;
+  const veinPath = [
+    `M ${F(v1StartX)} ${F(v1StartY)} Q ${F(v1MidX)} ${F(v1MidY)} ${F(v1EndX)} ${F(v1EndY)}`,
+    `M ${F(v2StartX)} ${F(v2StartY)} Q ${F(v2MidX)} ${F(v2MidY)} ${F(v2EndX)} ${F(v2EndY)}`,
+  ].join(" ");
+
+  // Elongated vertical-teardrop 3D dome highlight & upper-pole stretch sheen
+  const domeX = innerX + sgn * effSpanX * 0.46;
+  const domeY = rootTopY + effHeight * 0.51;
+  const domeRX = Math.max(8.0, effSpanX * 0.51);
+  const domeRY = Math.max(10.0, effHeight * 0.46);
+
+  const sheenX = innerX + sgn * effSpanX * 0.44 - dxEff * 0.18;
+  const sheenY = rootTopY + effHeight * 0.42 - dyEff * 0.14;
+  const sheenRX = Math.max(5.6, effSpanX * 0.33);
+  const sheenRY = Math.max(6.8, effHeight * 0.28);
+
+  // X-Ray open contour, specular ribbon, inframammary fold, and mammary duct tree
+  const xStartX = axillaX + dxEff * 0.10 - sgn * effSpanX * 0.02;
+  const xStartY = axillaY + outRise * 0.18;
+  const xEndX = innerX + sgn * effSpanX * 0.04;
+  const xEndY = innerY - inRise * 0.34;
+  const xrayContourPath = [
+    `M ${F(xStartX)} ${F(xStartY)}`,
+    `C ${F(outerX - sgn * effSpanX * 0.02)} ${F(outerY - outRise * 0.44)}, ${F(outerX)} ${F(outerY - outRise * 0.14)}, ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `Q ${F(innerX)} ${F(innerY - inRise * 0.16)} ${F(xEndX)} ${F(xEndY)}`,
+  ].join(" ");
+
+  const sp1X = innerX + sgn * effSpanX * 0.24 - dxEff * 0.14;
+  const sp1Y = rootTopY + effHeight * 0.34 - dyEff * 0.10;
+  const sp2X = innerX + sgn * effSpanX * 0.70 - dxEff * 0.14;
+  const sp2Y = rootTopY + effHeight * 0.47 - dyEff * 0.10;
+  const spCtrlX = innerX + sgn * effSpanX * 0.50 - dxEff * 0.16;
+  const spCtrlY = rootTopY + effHeight * 0.24 - dyEff * 0.12;
+  const xraySpecularPath = `M ${F(sp1X)} ${F(sp1Y)} Q ${F(spCtrlX)} ${F(spCtrlY)} ${F(sp2X)} ${F(sp2Y)}`;
+
+  const foldOuter = outerX - sgn * effSpanX * 0.18;
+  const foldInner = innerX + sgn * effSpanX * 0.18;
+  const foldStartY = bottomY - outDrop * 0.16;
+  const foldDipY = bottomY + Math.max(2.0, 4.2 + dyEff * 0.25);
+  const xrayFoldPath = `M ${F(foldOuter)} ${F(foldStartY)} Q ${F(bottomX)} ${F(foldDipY)} ${F(foldInner)} ${F(foldStartY + 0.5)}`;
+
+  const rX = effSpanX * 0.36;
+  const rY = effHeight * 0.32;
+  const xrayDuctPath = [
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.42)} ${F(areolaY - rY * 0.64)} ${F(pecTopX + sgn * restWidth * 0.28)} ${F(rootTopY + effHeight * 0.28)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.04)} ${F(areolaY - rY * 0.68)} ${F(pecTopX - sgn * restWidth * 0.04)} ${F(rootTopY + effHeight * 0.25)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.34)} ${F(areolaY - rY * 0.62)} ${F(sternalRootX + sgn * restWidth * 0.10)} ${F(rootTopY + effHeight * 0.34)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.66)} ${F(areolaY - rY * 0.14)} ${F(apexX + sgn * rX * 0.92)} ${F(areolaY - rY * 0.30)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.50)} ${F(areolaY + rY * 0.30)} ${F(apexX + sgn * rX * 0.66)} ${F(areolaY + rY * 0.52)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.44)} ${F(areolaY + rY * 0.22)} ${F(apexX - sgn * rX * 0.62)} ${F(areolaY + rY * 0.42)}`,
+  ].join(" ");
+
+  return {
+    bodyPath,
+    rimPath,
+    underShadePath,
+    cleavageShadePath,
+    axillaPath,
+    castPath,
+    veinPath,
+    xrayContourPath,
+    xraySpecularPath,
+    xrayFoldPath,
+    xrayDuctPath,
+    rootTopY,
+    bottomY: roundCoord(bottomY),
+    apexX: roundCoord(apexX),
+    areolaY: roundCoord(areolaY),
+    domeX: roundCoord(domeX),
+    domeY: roundCoord(domeY),
+    domeRX: roundCoord(domeRX),
+    domeRY: roundCoord(domeRY),
+    sheenX: roundCoord(sheenX),
+    sheenY: roundCoord(sheenY),
+    sheenRX: roundCoord(sheenRX),
+    sheenRY: roundCoord(sheenRY),
+    castOpacity,
+  };
 }
 
 interface BreastGeometry {
+  cupX: number;
+  cupY: number;
   pathLeft: string;
   pathRight: string;
   contourLeftPath: string;
@@ -892,10 +1075,24 @@ interface BreastGeometry {
   ductRightPath: string;
   fleshLeftPath: string;
   fleshRightPath: string;
+  fleshUnderShadeLeftPath: string;
+  fleshUnderShadeRightPath: string;
+  fleshCleavageLeftPath: string;
+  fleshCleavageRightPath: string;
   fleshRimLeftPath: string;
   fleshRimRightPath: string;
+  fleshAxillaLeftPath: string;
+  fleshAxillaRightPath: string;
   fleshCastLeftPath: string;
   fleshCastRightPath: string;
+  fleshCastOpacity: number;
+  fleshVeinLeftPath: string;
+  fleshVeinRightPath: string;
+  fleshDomeXLeft: number;
+  fleshDomeXRight: number;
+  fleshDomeY: number;
+  fleshDomeRX: number;
+  fleshDomeRY: number;
   fleshApexXLeft: number;
   fleshApexXRight: number;
   fleshAreolaY: number;
@@ -939,135 +1136,102 @@ interface BreastGeometry {
   mass: number;
   cupLabel: string;
 }
+
 function computeBreastGeometry(stats: unknown): BreastGeometry {
   const { x: xS, y: yS } = cupScaleFor(stats);
-  const m = breastMetrics(xS, yS);
-
-  const pathLeft = buildBreastPath("left", xS, yS);
-  const pathRight = buildBreastPath("right", xS, yS);
-  const contourLeftPath = buildBreastContourPath("left", xS, yS);
-  const contourRightPath = buildBreastContourPath("right", xS, yS);
-  const underShadeLeftPath = buildBreastUnderShadePath("left", xS, yS);
-  const underShadeRightPath = buildBreastUnderShadePath("right", xS, yS);
-  const specularLeftPath = buildBreastSpecularPath("left", xS, yS);
-  const specularRightPath = buildBreastSpecularPath("right", xS, yS);
+  const left = computeBreastSideElastic("left", xS, yS);
+  const right = computeBreastSideElastic("right", xS, yS);
 
   const fullness = stats && typeof stats === "object" && !Array.isArray(stats)
     ? clampPercent((stats as Record<string, unknown>).breast_fullness_pct)
     : 0;
-  const range = m.bottomY - m.topY;
-  const fillTop = m.bottomY - (fullness / 100) * range;
+  const range = left.bottomY - left.rootTopY;
+  const fillTop = left.bottomY - (fullness / 100) * range;
   const fillHeight = (fullness / 100) * range;
 
-  const apexXLeft = 50 - (m.innerOffset + m.width * 0.55);
-  const apexXRight = 50 + (m.innerOffset + m.width * 0.55);
-
-  const areolaY = m.topY + m.height * 0.66;
-  const areolaR = Math.max(3.2, Math.min(6.8, 4.8 * Math.sqrt(yS)));
-  const nippleR = Math.max(1.4, Math.min(2.8, 1.9 * Math.sqrt(yS)));
-  const nippleShadowY = areolaY + nippleR * 0.55;
-  const nippleHighlightXLeft = apexXLeft - nippleR * 0.34;
-  const nippleHighlightXRight = apexXRight - nippleR * 0.34;
-  const nippleHighlightY = areolaY - nippleR * 0.34;
-  const milkDropY = areolaY + nippleR + 1.8;
-
-  const ductLeftPath = buildBreastDuctPath("left", apexXLeft, areolaY, xS, yS);
-  const ductRightPath = buildBreastDuctPath("right", apexXRight, areolaY, xS, yS);
-
-  const cleavTop = m.innerY - m.height * 0.24;
-  const cleavMid = m.innerY + m.height * 0.04;
-  const cleavBot = m.innerY + m.height * 0.28;
-  const cleavagePath = `M 50 ${fmtCoord(cleavTop)} Q 49.5 ${fmtCoord(cleavMid)} 50 ${fmtCoord(cleavBot)}`;
-
-  const foldY = m.bottomY + 1.6;
-  const foldDipY = m.bottomY + 5.6;
-  const foldLeftOuter = 50 - (m.outerOffset - m.width * 0.14);
-  const foldLeftInner = 50 - (m.innerOffset + m.width * 0.14);
-  const foldRightOuter = 50 + (m.outerOffset - m.width * 0.14);
-  const foldRightInner = 50 + (m.innerOffset + m.width * 0.14);
-  const foldLeftPath = `M ${fmtCoord(foldLeftOuter)} ${fmtCoord(foldY - 1.4)} Q ${fmtCoord((foldLeftOuter + foldLeftInner) / 2)} ${fmtCoord(foldDipY)} ${fmtCoord(foldLeftInner)} ${fmtCoord(foldY - 0.2)}`;
-  const foldRightPath = `M ${fmtCoord(foldRightOuter)} ${fmtCoord(foldY - 1.4)} Q ${fmtCoord((foldRightOuter + foldRightInner) / 2)} ${fmtCoord(foldDipY)} ${fmtCoord(foldRightInner)} ${fmtCoord(foldY - 0.2)}`;
-
-  const glossY = m.topY + m.height * 0.35;
-  const glossXLeft = 50 - (m.innerOffset + m.width * 0.45);
-  const glossXRight = 50 + (m.innerOffset + m.width * 0.45);
-  const glossRX = Math.max(5.5, Math.min(15.5, m.width * 0.35));
-  const glossRY = Math.max(3.5, Math.min(10.5, m.height * 0.16));
-  const fm = fleshBreastMetrics(xS, yS);
-  const fleshLeftPath = buildFleshBreastBodyPath("left", xS, yS);
-  const fleshRightPath = buildFleshBreastBodyPath("right", xS, yS);
-  const fleshRimLeftPath = buildFleshBreastRimPath("left", xS, yS);
-  const fleshRimRightPath = buildFleshBreastRimPath("right", xS, yS);
-  const fleshCastLeftPath = buildFleshUnderCastShadowPath("left", xS, yS);
-  const fleshCastRightPath = buildFleshUnderCastShadowPath("right", xS, yS);
-  const fleshApexXLeft = 50 - (fm.innerOffset + fm.width * 0.57);
-  const fleshApexXRight = 50 + (fm.innerOffset + fm.width * 0.57);
-  const fleshAreolaY = fm.topY + fm.height * 0.67;
-  const fleshAreolaRX = Math.max(3.4, Math.min(7.2, 5.1 * Math.sqrt(yS)));
-  const fleshAreolaRY = fleshAreolaRX * 0.91;
-  const fleshSheenXLeft = 50 - (fm.innerOffset + fm.width * 0.44);
-  const fleshSheenXRight = 50 + (fm.innerOffset + fm.width * 0.44);
-  const fleshSheenY = fm.topY + fm.height * 0.42;
-  const fleshSheenRX = Math.max(7.5, Math.min(18.5, fm.width * 0.46));
-  const fleshSheenRY = Math.max(6.5, Math.min(16.0, fm.height * 0.28));
+  const areolaR = Math.max(2.9, Math.min(6.4, 4.5 * Math.sqrt(yS)));
+  const nippleR = Math.max(1.25, Math.min(2.4, 1.72 * Math.sqrt(yS)));
+  const fleshAreolaRX = Math.max(3.0, Math.min(6.5, 4.6 * Math.sqrt(yS)));
+  const fleshAreolaRY = fleshAreolaRX * 0.90;
+  const cleavHeight = left.bottomY - left.rootTopY;
+  const cleavTop = left.rootTopY + cleavHeight * 0.36;
+  const cleavMid = left.rootTopY + cleavHeight * 0.60;
+  const cleavBot = left.rootTopY + cleavHeight * 0.82;
+  const cleavagePath = `M 50 ${fmtCoord(cleavTop)} Q 49.6 ${fmtCoord(cleavMid)} 50 ${fmtCoord(cleavBot)}`;
 
   return {
-    pathLeft,
-    pathRight,
-    contourLeftPath,
-    contourRightPath,
-    underShadeLeftPath,
-    underShadeRightPath,
-    specularLeftPath,
-    specularRightPath,
-    ductLeftPath,
-    ductRightPath,
-    fleshLeftPath,
-    fleshRightPath,
-    fleshRimLeftPath,
-    fleshRimRightPath,
-    fleshCastLeftPath,
-    fleshCastRightPath,
-    fleshApexXLeft: roundCoord(fleshApexXLeft),
-    fleshApexXRight: roundCoord(fleshApexXRight),
-    fleshAreolaY: roundCoord(fleshAreolaY),
+    cupX: xS,
+    cupY: yS,
+    pathLeft: left.bodyPath,
+    pathRight: right.bodyPath,
+    contourLeftPath: left.xrayContourPath,
+    contourRightPath: right.xrayContourPath,
+    underShadeLeftPath: left.underShadePath,
+    underShadeRightPath: right.underShadePath,
+    specularLeftPath: left.xraySpecularPath,
+    specularRightPath: right.xraySpecularPath,
+    ductLeftPath: left.xrayDuctPath,
+    ductRightPath: right.xrayDuctPath,
+    fleshLeftPath: left.bodyPath,
+    fleshRightPath: right.bodyPath,
+    fleshUnderShadeLeftPath: left.underShadePath,
+    fleshUnderShadeRightPath: right.underShadePath,
+    fleshCleavageLeftPath: left.cleavageShadePath,
+    fleshCleavageRightPath: right.cleavageShadePath,
+    fleshRimLeftPath: left.rimPath,
+    fleshRimRightPath: right.rimPath,
+    fleshAxillaLeftPath: left.axillaPath,
+    fleshAxillaRightPath: right.axillaPath,
+    fleshCastLeftPath: left.castPath,
+    fleshCastRightPath: right.castPath,
+    fleshCastOpacity: left.castOpacity,
+    fleshVeinLeftPath: left.veinPath,
+    fleshVeinRightPath: right.veinPath,
+    fleshDomeXLeft: left.domeX,
+    fleshDomeXRight: right.domeX,
+    fleshDomeY: left.domeY,
+    fleshDomeRX: left.domeRX,
+    fleshDomeRY: left.domeRY,
+    fleshApexXLeft: left.apexX,
+    fleshApexXRight: right.apexX,
+    fleshAreolaY: left.areolaY,
     fleshAreolaRX: roundCoord(fleshAreolaRX),
     fleshAreolaRY: roundCoord(fleshAreolaRY),
-    fleshNippleHighlightXLeft: roundCoord(fleshApexXLeft - nippleR * 0.30),
-    fleshNippleHighlightXRight: roundCoord(fleshApexXRight + nippleR * 0.24),
-    fleshNippleHighlightY: roundCoord(fleshAreolaY - nippleR * 0.32),
-    fleshMilkDropY: roundCoord(fleshAreolaY + nippleR + 1.6),
-    fleshSheenXLeft: roundCoord(fleshSheenXLeft),
-    fleshSheenXRight: roundCoord(fleshSheenXRight),
-    fleshSheenY: roundCoord(fleshSheenY),
-    fleshSheenRX: roundCoord(fleshSheenRX),
-    fleshSheenRY: roundCoord(fleshSheenRY),
+    fleshNippleHighlightXLeft: roundCoord(left.apexX - nippleR * 0.30),
+    fleshNippleHighlightXRight: roundCoord(right.apexX + nippleR * 0.24),
+    fleshNippleHighlightY: roundCoord(left.areolaY - nippleR * 0.32),
+    fleshMilkDropY: roundCoord(left.areolaY + nippleR + 1.6),
+    fleshSheenXLeft: left.sheenX,
+    fleshSheenXRight: right.sheenX,
+    fleshSheenY: left.sheenY,
+    fleshSheenRX: left.sheenRX,
+    fleshSheenRY: left.sheenRY,
     fillTop: roundCoord(fillTop),
     fillHeight: roundCoord(fillHeight),
     fillSurfaceMid: roundCoord(fillTop + 3),
-    apexY: roundCoord(m.apexY),
-    bottomY: roundCoord(m.bottomY),
-    apexXLeft: roundCoord(apexXLeft),
-    apexXRight: roundCoord(apexXRight),
-    areolaY: roundCoord(areolaY),
+    apexY: roundCoord(left.rootTopY + cleavHeight * 0.63),
+    bottomY: left.bottomY,
+    apexXLeft: left.apexX,
+    apexXRight: right.apexX,
+    areolaY: left.areolaY,
     areolaR: roundCoord(areolaR),
     nippleR: roundCoord(nippleR),
-    nippleShadowY: roundCoord(nippleShadowY),
-    nippleHighlightXLeft: roundCoord(nippleHighlightXLeft),
-    nippleHighlightXRight: roundCoord(nippleHighlightXRight),
-    nippleHighlightY: roundCoord(nippleHighlightY),
-    milkDropY: roundCoord(milkDropY),
+    nippleShadowY: roundCoord(left.areolaY + nippleR * 0.55),
+    nippleHighlightXLeft: roundCoord(left.apexX - nippleR * 0.34),
+    nippleHighlightXRight: roundCoord(right.apexX - nippleR * 0.34),
+    nippleHighlightY: roundCoord(left.areolaY - nippleR * 0.34),
+    milkDropY: roundCoord(left.areolaY + nippleR + 1.6),
     cleavagePath,
-    foldLeftPath,
-    foldRightPath,
-    glossXLeft: roundCoord(glossXLeft),
-    glossXRight: roundCoord(glossXRight),
-    glossY: roundCoord(glossY),
-    glossRX: roundCoord(glossRX),
-    glossRY: roundCoord(glossRY),
-    pivotXLeft: roundCoord(50 - (m.innerOffset + m.width * 0.42)),
-    pivotXRight: roundCoord(50 + (m.innerOffset + m.width * 0.42)),
-    pivotY: roundCoord(m.topY + 4),
+    foldLeftPath: left.xrayFoldPath,
+    foldRightPath: right.xrayFoldPath,
+    glossXLeft: left.sheenX,
+    glossXRight: right.sheenX,
+    glossY: left.sheenY,
+    glossRX: roundCoord(Math.max(5.5, Math.min(14.5, left.sheenRX * 0.88))),
+    glossRY: roundCoord(Math.max(3.5, Math.min(9.5, left.sheenRY * 0.72))),
+    pivotXLeft: left.domeX,
+    pivotXRight: right.domeX,
+    pivotY: roundCoord(left.rootTopY + 5),
     mass: roundCoord(Math.max(0.65, Math.min(1.65, xS * yS * 0.85 + (fullness / 100) * 0.35))),
     cupLabel: cupSizeLabel(stats),
   };
@@ -1146,6 +1310,22 @@ function semenFillTop(value: unknown): number {
 function semenFillHeight(value: unknown): number {
   const pct = clampPercent(value);
   return (pct / 100) * 44;
+}
+
+function bladderFillTop(stats: unknown): number {
+  if (!stats || typeof stats !== "object" || Array.isArray(stats)) return 124;
+  const pct = clampPercent((stats as Record<string, unknown>).bladder_fullness_pct);
+  return isPhallicBladder(stats)
+    ? roundCoord(113 - (pct / 100) * 50)
+    : roundCoord(124 - (pct / 100) * 54);
+}
+
+function bladderFillHeight(stats: unknown): number {
+  if (!stats || typeof stats !== "object" || Array.isArray(stats)) return 0;
+  const pct = clampPercent((stats as Record<string, unknown>).bladder_fullness_pct);
+  return isPhallicBladder(stats)
+    ? roundCoord((pct / 100) * 50)
+    : roundCoord((pct / 100) * 54);
 }
 
 // ── Cervical os & penetration-depth geometry ─────────────────────────
@@ -1271,6 +1451,7 @@ interface PulsePhysiology {
   prostateTip: string;
   bladderTip: string;
   kidneyTip: string;
+  urethraTip: string;
   fleshWombTip: string;
   fleshOvaryTip: string;
   fleshVagTip: string;
@@ -1279,6 +1460,7 @@ interface PulsePhysiology {
   fleshProstateTip: string;
   fleshBladderTip: string;
   fleshKidneyTip: string;
+  fleshUrethraTip: string;
   wombBellyScale: string;
   wombBellyGlow: string;
   bladderBellyScale: string;
@@ -1433,8 +1615,15 @@ function computePulsePhysiology(
     ? `Rectum · ${analDepth}% Depth · ${analTight}% Tight`
     : `Rectum · ${analFull}% Full · ${analTight}% Tight`;
   const prostateTip = `Prostate · ${prostateStim}% Stimulated${isProstateHit ? " · Contact" : ""}`;
+  const bAnatomy = bladderAnatomy(stats);
+  const bladderLeaking = bladderPress > 85 || bladderFull >= 95;
   const bladderTip = `Bladder · ${bladderFull}% Full · ${bladderPress}% Pressure`;
   const kidneyTip = `Renal · Ureters Active · ${bladderUrg}% Urge`;
+  const urethraTip = bladderLeaking
+    ? `Penile Urethra · Leaking · ${bladderPress}% Strain`
+    : bladderPress >= 60
+      ? `Prostatic Sphincter · Clamping (${bladderPress}% Strain)`
+      : `Penile Urethra · ${bladderUrg}% Urge · Holding`;
   const fleshWombTip = conceived
     ? `Lower Belly · Pregnant (${Number(stats.days_preg) || 0}d) · ${wombFull}%`
     : wombFull >= 55
@@ -1458,7 +1647,20 @@ function computePulsePhysiology(
   const fleshBladderTip = bladderPress >= 70 || bladderUrg >= 75
     ? `Lower Abdomen · ${bladderFull}% Bulging · ${bladderPress}% Strain`
     : `Lower Abdomen · ${bladderFull}% Full · ${bladderUrg}% Urge`;
-  const fleshKidneyTip = `Waist Flanks · ${bladderUrg}% Renal Urge`;
+  const fleshKidneyTip = isMascFrame(stats)
+    ? `Oblique Flanks · ${bladderUrg}% Renal Urge`
+    : `Waist Flanks · ${bladderUrg}% Renal Urge`;
+  const fleshUrethraTip = bAnatomy === "male"
+    ? (bladderLeaking
+      ? `Phallus & Meatus · Leaking · ${bladderPress}% Strain`
+      : bladderPress >= 60
+        ? `Phallus & Scrotum · ${bladderPress}% Sphincter Hold`
+        : `Phallus & Scrotum · ${bladderUrg}% Urge · Relaxed`)
+    : (bladderLeaking
+      ? `Hybrid Phallus · Leaking · ${bladderPress}% Strain`
+      : bladderPress >= 60
+        ? `Hybrid Phallus · ${bladderPress}% Sphincter Hold`
+        : `Hybrid Phallus · ${bladderUrg}% Urge · Relaxed`);
   const wombBellyScale = (1 + (wombFull / 100) * 0.085 + (conceived ? 0.065 : 0)).toFixed(3);
   const wombBellyGlow = (0.18 + (wombFull / 100) * 0.56 + (conceived ? 0.22 : 0)).toFixed(2);
   const bladderBellyScale = (1 + (bladderFull / 100) * 0.095 + (bladderPress / 100) * 0.035).toFixed(3);
@@ -1512,6 +1714,7 @@ function computePulsePhysiology(
     prostateTip,
     bladderTip,
     kidneyTip,
+    urethraTip,
     fleshWombTip,
     fleshOvaryTip,
     fleshVagTip,
@@ -1520,6 +1723,7 @@ function computePulsePhysiology(
     fleshProstateTip,
     fleshBladderTip,
     fleshKidneyTip,
+    fleshUrethraTip,
     wombBellyScale,
     wombBellyGlow,
     bladderBellyScale,
@@ -1564,19 +1768,19 @@ interface JigglePreset {
 
 const JIGGLE_PRESETS: Record<string, JigglePreset> = {
   "breast-l": {
-    stiffness: 182,
-    damping: 6.9,
-    rotStiffness: 158,
-    rotDamping: 6.4,
-    sqStiffness: 222,
-    sqDamping: 8.0,
-    maxX: 6.8,
-    maxY: 8.2,
-    maxRot: 12.5,
-    maxSq: 0.17,
-    maxSkew: 5.2,
-    rotFromX: -1.15,
-    rotFromY: -0.38,
+    stiffness: 168,
+    damping: 6.4,
+    rotStiffness: 154,
+    rotDamping: 6.2,
+    sqStiffness: 214,
+    sqDamping: 7.8,
+    maxX: 5.8,
+    maxY: 6.8,
+    maxRot: 9.5,
+    maxSq: 0.16,
+    maxSkew: 4.2,
+    rotFromX: -0.95,
+    rotFromY: -0.32,
     sloshGain: 1.15,
     tipGain: 1.0,
     shortName: "Left Breast",
@@ -1584,19 +1788,19 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     hudLabel: "Recoil · Left Breast",
   },
   "breast-r": {
-    stiffness: 182,
-    damping: 6.9,
-    rotStiffness: 158,
-    rotDamping: 6.4,
-    sqStiffness: 222,
-    sqDamping: 8.0,
-    maxX: 6.8,
-    maxY: 8.2,
-    maxRot: 12.5,
-    maxSq: 0.17,
-    maxSkew: 5.2,
-    rotFromX: -1.15,
-    rotFromY: 0.38,
+    stiffness: 168,
+    damping: 6.4,
+    rotStiffness: 154,
+    rotDamping: 6.2,
+    sqStiffness: 214,
+    sqDamping: 7.8,
+    maxX: 5.8,
+    maxY: 6.8,
+    maxRot: 9.5,
+    maxSq: 0.16,
+    maxSkew: 4.2,
+    rotFromX: -0.95,
+    rotFromY: 0.32,
     sloshGain: 1.15,
     tipGain: 1.0,
     shortName: "Right Breast",
@@ -1863,6 +2067,26 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     dragVerb: "Slosh",
     hudLabel: "Slosh · Bladder",
   },
+  "bladder-phallus": {
+    stiffness: 178,
+    damping: 5.9,
+    rotStiffness: 156,
+    rotDamping: 5.4,
+    sqStiffness: 224,
+    sqDamping: 7.6,
+    maxX: 5.2,
+    maxY: 6.4,
+    maxRot: 19.5,
+    maxSq: 0.16,
+    maxSkew: 5.2,
+    rotFromX: -2.1,
+    rotFromY: 0,
+    sloshGain: 0,
+    tipGain: 1.05,
+    shortName: "Phallus",
+    dragVerb: "Sway",
+    hudLabel: "Pendulum · Urethral Shaft",
+  },
   "kidney-l": {
     stiffness: 214,
     damping: 7.4,
@@ -1905,6 +2129,36 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
   },
 };
 
+interface BreastElasticRefs {
+  side: "left" | "right";
+  xS: number;
+  yS: number;
+  restApexX: number;
+  restAreolaY: number;
+  fleshClipPath: SVGPathElement | null;
+  fleshBodyBase: SVGPathElement | null;
+  fleshBodyVert: SVGPathElement | null;
+  fleshUnderShade: SVGPathElement | null;
+  fleshCleavageShade: SVGPathElement | null;
+  fleshRim: SVGPathElement | null;
+  fleshAxilla: SVGPathElement | null;
+  fleshCast: SVGPathElement | null;
+  fleshVein: SVGPathElement | null;
+  fleshDome: SVGEllipseElement | null;
+  fleshSheen: SVGEllipseElement | null;
+  fleshBlush: SVGEllipseElement | null;
+  xrayClipPath: SVGPathElement | null;
+  xrayVol: SVGPathElement | null;
+  xrayContour: SVGPathElement | null;
+  xrayUnderShade: SVGPathElement | null;
+  xraySpecular: SVGPathElement | null;
+  xrayFold: SVGPathElement | null;
+  xrayDuct: SVGPathElement | null;
+  xrayDuctFlow: SVGPathElement | null;
+  xrayGloss: SVGEllipseElement | null;
+  tipGroup: SVGGElement | null;
+}
+
 interface JiggleSpringState {
   el: SVGElement;
   zone: HTMLElement | null;
@@ -1937,6 +2191,7 @@ interface JiggleSpringState {
   targetRot: number;
   targetSq: number;
   targetSkew: number;
+  breastRefs: BreastElasticRefs | null;
 }
 
 const JIGGLE_STATES = new WeakMap<SVGElement, JiggleSpringState>();
@@ -1953,6 +2208,104 @@ function prefersReducedMotion(): boolean {
 function softClamp(value: number, limit: number): number {
   if (limit <= 0) return 0;
   return limit * Math.tanh(value / limit);
+}
+
+function createBreastElasticRefs(el: SVGElement, kind: string): BreastElasticRefs | null {
+  if (kind !== "breast-l" && kind !== "breast-r") return null;
+  const side: "left" | "right" = kind === "breast-l" ? "left" : "right";
+  const rawX = Number(el.getAttribute("data-pt-cup-x"));
+  const rawY = Number(el.getAttribute("data-pt-cup-y"));
+  const xS = Number.isFinite(rawX) && rawX > 0.3 ? rawX : CUP_SIZE_DEFAULT.x;
+  const yS = Number.isFinite(rawY) && rawY > 0.3 ? rawY : CUP_SIZE_DEFAULT.y;
+  const rest = computeBreastSideElastic(side, xS, yS);
+  const svg = el.closest("svg");
+  const fleshBodyBase = el.querySelector<SVGPathElement>('[data-pt-role="flesh-body-base"]');
+  if (!fleshBodyBase) return null;
+  return {
+    side,
+    xS,
+    yS,
+    restApexX: rest.apexX,
+    restAreolaY: rest.areolaY,
+    fleshClipPath: svg?.querySelector<SVGPathElement>(`[data-pt-flesh-clip="${side}"]`) || null,
+    fleshBodyBase,
+    fleshBodyVert: el.querySelector<SVGPathElement>('[data-pt-role="flesh-body-vert"]'),
+    fleshUnderShade: el.querySelector<SVGPathElement>('[data-pt-role="flesh-under-shade"]'),
+    fleshCleavageShade: el.querySelector<SVGPathElement>('[data-pt-role="flesh-cleavage-shade"]'),
+    fleshRim: el.querySelector<SVGPathElement>('[data-pt-role="flesh-rim"]'),
+    fleshAxilla: el.querySelector<SVGPathElement>('[data-pt-role="flesh-axilla"]'),
+    fleshCast: el.querySelector<SVGPathElement>('[data-pt-role="flesh-cast"]'),
+    fleshVein: el.querySelector<SVGPathElement>('[data-pt-role="flesh-vein"]'),
+    fleshDome: el.querySelector<SVGEllipseElement>('[data-pt-role="flesh-dome"]'),
+    fleshSheen: el.querySelector<SVGEllipseElement>('[data-pt-role="flesh-sheen"]'),
+    fleshBlush: el.querySelector<SVGEllipseElement>('[data-pt-role="flesh-blush"]'),
+    xrayClipPath: svg?.querySelector<SVGPathElement>(`[data-pt-xray-clip="${side}"]`) || null,
+    xrayVol: el.querySelector<SVGPathElement>('[data-pt-role="xray-vol"]'),
+    xrayContour: el.querySelector<SVGPathElement>('[data-pt-role="xray-contour"]'),
+    xrayUnderShade: el.querySelector<SVGPathElement>('[data-pt-role="xray-under-shade"]'),
+    xraySpecular: el.querySelector<SVGPathElement>('[data-pt-role="xray-specular"]'),
+    xrayFold: el.querySelector<SVGPathElement>('[data-pt-role="xray-fold"]'),
+    xrayDuct: el.querySelector<SVGPathElement>('[data-pt-role="xray-duct"]'),
+    xrayDuctFlow: el.querySelector<SVGPathElement>('[data-pt-role="xray-duct-flow"]'),
+    xrayGloss: el.querySelector<SVGEllipseElement>('[data-pt-role="xray-gloss"]'),
+    tipGroup: el.querySelector<SVGGElement>(".pt-jiggle-tip"),
+  };
+}
+
+function setEllipseCoords(el: SVGEllipseElement | null, cx: number, cy: number, rx?: number, ry?: number): void {
+  if (!el) return;
+  el.setAttribute("cx", fmtCoord(cx));
+  el.setAttribute("cy", fmtCoord(cy));
+  if (rx !== undefined) el.setAttribute("rx", fmtCoord(rx));
+  if (ry !== undefined) el.setAttribute("ry", fmtCoord(ry));
+}
+
+function applyElasticBreastDeform(s: JiggleSpringState, refs: BreastElasticRefs, reset = false): void {
+  const dx = reset ? 0 : s.x;
+  const dy = reset ? 0 : s.y;
+  const sq = reset ? 0 : s.sq;
+  const st = computeBreastSideElastic(refs.side, refs.xS, refs.yS, dx, dy, sq);
+
+  refs.fleshClipPath?.setAttribute("d", st.bodyPath);
+  refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
+  refs.fleshBodyVert?.setAttribute("d", st.bodyPath);
+  refs.fleshUnderShade?.setAttribute("d", st.underShadePath);
+  refs.fleshCleavageShade?.setAttribute("d", st.cleavageShadePath);
+  refs.fleshRim?.setAttribute("d", st.rimPath);
+  refs.fleshAxilla?.setAttribute("d", st.axillaPath);
+  refs.fleshCast?.setAttribute("d", st.castPath);
+  if (refs.fleshCast) {
+    refs.fleshCast.style.opacity = reset ? "" : String(st.castOpacity);
+  }
+  refs.fleshVein?.setAttribute("d", st.veinPath);
+  setEllipseCoords(refs.fleshDome, st.domeX, st.domeY, st.domeRX, st.domeRY);
+  setEllipseCoords(refs.fleshSheen, st.sheenX, st.sheenY, st.sheenRX, st.sheenRY);
+  setEllipseCoords(refs.fleshBlush, st.apexX, st.areolaY);
+
+  refs.xrayClipPath?.setAttribute("d", st.bodyPath);
+  refs.xrayVol?.setAttribute("d", st.bodyPath);
+  refs.xrayContour?.setAttribute("d", st.xrayContourPath);
+  refs.xrayUnderShade?.setAttribute("d", st.underShadePath);
+  refs.xraySpecular?.setAttribute("d", st.xraySpecularPath);
+  refs.xrayFold?.setAttribute("d", st.xrayFoldPath);
+  refs.xrayDuct?.setAttribute("d", st.xrayDuctPath);
+  refs.xrayDuctFlow?.setAttribute("d", st.xrayDuctPath);
+  setEllipseCoords(refs.xrayGloss, st.sheenX, st.sheenY);
+
+  if (refs.tipGroup) {
+    if (reset) {
+      refs.tipGroup.style.transform = "";
+      refs.tipGroup.style.transformOrigin = "";
+    } else {
+      const dApexX = st.apexX - refs.restApexX + s.tipX * 0.55;
+      const dApexY = st.areolaY - refs.restAreolaY + s.tipY * 0.55;
+      // Subtle 3D spherical foreshortening as the nipple tilts toward the dome horizon
+      const perspX = Math.max(0.86, 1 - Math.abs(dx) * 0.015);
+      const perspY = Math.max(0.86, 1 - Math.abs(dy) * 0.013);
+      refs.tipGroup.style.transformOrigin = `${refs.restApexX}px ${refs.restAreolaY}px`;
+      refs.tipGroup.style.transform = `translate3d(${dApexX.toFixed(2)}px, ${dApexY.toFixed(2)}px, 0) scale(${perspX.toFixed(3)}, ${perspY.toFixed(3)})`;
+    }
+  }
 }
 
 function getOrCreateJiggleState(el: SVGElement): JiggleSpringState | null {
@@ -1998,6 +2351,7 @@ function getOrCreateJiggleState(el: SVGElement): JiggleSpringState | null {
     targetRot: 0,
     targetSq: 0,
     targetSkew: 0,
+    breastRefs: createBreastElasticRefs(el, kind),
   };
   JIGGLE_STATES.set(el, state);
   return state;
@@ -2005,11 +2359,18 @@ function getOrCreateJiggleState(el: SVGElement): JiggleSpringState | null {
 
 function applyJiggleTransform(s: JiggleSpringState): void {
   const p = s.preset;
-  const sx = 1 + s.sq;
-  const sy = 1 / Math.max(0.74, sx);
-  const skewStr = Math.abs(s.skew) > 0.04 ? ` skewX(${s.skew.toFixed(2)}deg)` : "";
-  s.el.style.transformOrigin = `${s.originX}px ${s.originY}px`;
-  s.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg)${skewStr} scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+  if (s.breastRefs) {
+    // Chest-root-pinned elastic Bezier skinning: keeps the entire pectoral & axillary
+    // attachment welded to the chest wall while preserving world-space torso skin gradients!
+    s.el.style.transform = "";
+    applyElasticBreastDeform(s, s.breastRefs, false);
+  } else {
+    const sx = 1 + s.sq;
+    const sy = 1 / Math.max(0.74, sx);
+    const skewStr = Math.abs(s.skew) > 0.04 ? ` skewX(${s.skew.toFixed(2)}deg)` : "";
+    s.el.style.transformOrigin = `${s.originX}px ${s.originY}px`;
+    s.el.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) rotate(${s.rot.toFixed(2)}deg)${skewStr} scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+  }
 
   const normX = Math.max(-1.35, Math.min(1.35, s.x / Math.max(1, p.maxX)));
   const normY = Math.max(-1.35, Math.min(1.35, s.y / Math.max(1, p.maxY)));
@@ -2024,7 +2385,7 @@ function applyJiggleTransform(s: JiggleSpringState): void {
     s.el.style.setProperty("--jg-slosh", `${s.slosh.toFixed(2)}deg`);
     s.el.style.setProperty("--jg-slosh-y", `${(-Math.abs(s.slosh) * 0.07 + s.sq * 2.0).toFixed(2)}px`);
   }
-  if (p.tipGain > 0) {
+  if (p.tipGain > 0 && !s.breastRefs) {
     s.el.style.setProperty("--jg-tip-x", `${s.tipX.toFixed(2)}px`);
     s.el.style.setProperty("--jg-tip-y", `${s.tipY.toFixed(2)}px`);
   }
@@ -2049,6 +2410,9 @@ function clearJiggleTransform(s: JiggleSpringState): void {
   s.vTipY = 0;
   s.tugX = 0;
   s.tugY = 0;
+  if (s.breastRefs) {
+    applyElasticBreastDeform(s, s.breastRefs, true);
+  }
   s.el.style.transform = "";
   s.el.style.removeProperty("--jg-x");
   s.el.style.removeProperty("--jg-y");
@@ -2235,10 +2599,10 @@ function applySympatheticDragTension(
 
   switch (kind) {
     case "breast-l":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), tx * 0.22, ty * 0.26, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), tx * 0.16, ty * 0.20, bucket);
       break;
     case "breast-r":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), tx * 0.22, ty * 0.26, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), tx * 0.16, ty * 0.20, bucket);
       break;
     case "penis":
       setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), tx * 0.28, ty * 0.34, bucket);
@@ -2282,6 +2646,10 @@ function applySympatheticDragTension(
     case "bladder":
       setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="kidney-l"]'), tx * 0.18, Math.max(0, ty) * 0.24, bucket);
       setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="kidney-r"]'), tx * 0.18, Math.max(0, ty) * 0.24, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="bladder-phallus"]'), tx * 0.30, ty * 0.26, bucket);
+      break;
+    case "bladder-phallus":
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="bladder"]'), tx * 0.24, ty * 0.28, bucket);
       break;
     case "kidney-l":
     case "kidney-r":
@@ -2309,10 +2677,10 @@ function triggerSympatheticJiggle(
 
   switch (kind) {
     case "breast-l":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), ivx * 0.36, ivy * 0.40, isq * 0.32);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), ivx * 0.26, ivy * 0.30, isq * 0.24);
       break;
     case "breast-r":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), ivx * 0.36, ivy * 0.40, isq * 0.32);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), ivx * 0.26, ivy * 0.30, isq * 0.24);
       break;
     case "testis-l":
       impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.34, ivy * 0.30, isq * 0.26);
@@ -2373,10 +2741,15 @@ function triggerSympatheticJiggle(
     case "bladder":
       impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="kidney-l"]'), ivx * 0.22, ivy * 0.24, isq * 0.18);
       impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="kidney-r"]'), ivx * 0.22, ivy * 0.24, isq * 0.18);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="bladder-phallus"]'), ivx * 0.36, ivy * 0.32, isq * 0.22);
+      break;
+    case "bladder-phallus":
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="bladder"]'), ivx * 0.28, Math.abs(ivy) * 0.28 + 12, 0.55);
       break;
     case "kidney-l":
     case "kidney-r":
       impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="bladder"]'), ivx * 0.28, Math.abs(ivy) * 0.32 + 16, 0.65);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="bladder-phallus"]'), ivx * 0.18, Math.abs(ivy) * 0.20, 0.22);
       break;
     default:
       break;
@@ -3046,6 +3419,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
         break;
       case "bladder":
+      case "bladder-phallus":
       case "kidney-l":
       case "kidney-r":
         triggerZoneTransientClass(zone, "pt-fx-strain", 800);
@@ -4198,6 +4572,14 @@ function registerTemplateHelpers(): void {
   Handlebars.registerHelper("analFillHeight", analFillHeight);
   Handlebars.registerHelper("semenFillTop", semenFillTop);
   Handlebars.registerHelper("semenFillHeight", semenFillHeight);
+  Handlebars.registerHelper("hasBladderTracking", hasBladderTracking);
+  Handlebars.registerHelper("bladderAnatomy", bladderAnatomy);
+  Handlebars.registerHelper("isPhallicBladder", isPhallicBladder);
+  Handlebars.registerHelper("bladderFillTop", bladderFillTop);
+  Handlebars.registerHelper("bladderFillHeight", bladderFillHeight);
+  Handlebars.registerHelper("bodyFrame", bodyFrame);
+  Handlebars.registerHelper("isMascFrame", isMascFrame);
+  Handlebars.registerHelper("isFemFrame", isFemFrame);
   // Variadic `or` / `and` — last argument is the Handlebars options
   // object, so we peel it off before folding. Values use JS truthiness
   // so `0`, `""`, `null`, `undefined`, and `false` are all falsy.

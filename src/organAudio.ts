@@ -766,6 +766,7 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
 
     case "womb":
     case "bladder":
+    case "bladder-phallus":
     case "kidney-l":
     case "kidney-r":
       return {
@@ -1424,6 +1425,7 @@ export function playOrganReleaseSlapFoley(
     }
 
     case "bladder":
+    case "bladder-phallus":
     case "kidney-l":
     case "kidney-r": {
       playOrganSound(kind === "bladder" ? "slap-heavy" : "grab-squish", el, {

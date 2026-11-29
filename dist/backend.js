@@ -4287,7 +4287,7 @@ var pulse_thread_tracker_default = {
         filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
     }
 
-    .pt-bladder-kidney {
+    .pt-bladder-kidney .pt-xray-only {
         stroke: color-mix(in srgb, #ffd86b 58%, #fff1c9 42%);
         stroke-width: 1.25;
         stroke-linejoin: round;
@@ -4364,6 +4364,15 @@ var pulse_thread_tracker_default = {
 
     .pt-bladder-sphincter.straining {
         filter: drop-shadow(0 0 4px rgba(255, 184, 52, 0.8));
+        animation: sphincterHold 0.85s ease-in-out infinite;
+    }
+
+    .pt-flesh-bladder-sphincter {
+        transform-box: fill-box;
+        transform-origin: center top;
+    }
+
+    .pt-flesh-bladder-sphincter.straining {
         animation: sphincterHold 0.85s ease-in-out infinite;
     }
 
@@ -5250,17 +5259,23 @@ var pulse_thread_tracker_default = {
 
     .pt-flesh-subcut-vein {
         fill: none;
-        stroke: rgba(116, 128, 176, 0.09);
-        stroke-width: 0.52;
+        stroke: rgba(112, 132, 184, 0.16);
+        stroke-width: 0.50;
         stroke-linecap: round;
+        opacity: 0;
         pointer-events: none;
         transition: stroke 400ms ease, opacity 400ms ease;
+    }
+
+    .pt-flesh-subcut-vein.is-engorged {
+        opacity: 0.55;
     }
 
     .pt-zone-breast.is-letdown .pt-flesh-subcut-vein,
     .pt-breast-unit.is-leaking-milk .pt-flesh-subcut-vein,
     .pt-breast-unit.is-expressing-milk .pt-flesh-subcut-vein {
-        stroke: rgba(112, 134, 188, 0.20);
+        opacity: 1;
+        stroke: rgba(112, 134, 188, 0.22);
     }
 
     /* --- Cycle Chronometer Interactive Rotary Scrub & 3D Gimbal Spring --- */
@@ -6452,8 +6467,6 @@ var pulse_thread_tracker_default = {
     }
 
     /* 3D overhead studio light specular counter-shift as curved tissue tilts */
-    .pt-breast-gloss,
-    .pt-breast-specular,
     .pt-jiggle-gleam {
         transition: opacity 180ms ease;
         transform: translate3d(calc(var(--jg-x, 0) * -2.1px), calc(var(--jg-y, 0) * -2.1px), 0);
@@ -6560,8 +6573,8 @@ var pulse_thread_tracker_default = {
             </div>
 
             <!-- Biological -->
-            {{#if (or (hasFertilityTracking stats) (hasRefractoryTracking stats) (hasLactationTracking stats) (hasAnalTracking stats) (eqi stats.sex "male") (eqi stats.sex "female") (eqi stats.sex "futanari") (eqi stats.sex "futa") (eqi stats.sex "both") (eqi stats.sex "intersex") (eqi stats.sex "hermaphrodite") (gt stats.bladder_fullness_pct 0) (gt stats.urination_need_pct 0) (gt stats.bladder_pressure_pct 0))}}
-            <div class="pt-bio-stack">
+            {{#if (or (hasFertilityTracking stats) (hasRefractoryTracking stats) (hasLactationTracking stats) (hasAnalTracking stats) (hasBladderTracking stats))}}
+            <div class="pt-bio-stack pt-frame-{{bodyFrame stats}}">
                 {{#if (hasFertilityTracking stats)}}
                 <!-- CYCLE CHRONOMETER -->
                 <div class="pt-bio-zone pt-zone-cycle {{#if physiology.isOvulating}}is-ovulating{{/if}}">
@@ -6617,20 +6630,20 @@ var pulse_thread_tracker_default = {
                 <div class="pt-bio-zone pt-zone-breast {{#if physiology.isMilkLetdown}}is-letdown{{/if}} {{#if physiology.evtMilkLetdown}}evt-letdown{{/if}}">
                         <div class="pt-part-hud" aria-hidden="true"></div>
                         <div class="pt-breast-vessel">
-                            <svg class="pt-breast-svg" viewBox="-4 4 108 118" aria-hidden="true" focusable="false">
+                            <svg class="pt-breast-svg" viewBox="-7 4 114 118" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-breast-clip-l-{{@index}}">
-                                        <path d="{{breastGeometry.pathLeft}}" />
+                                        <path data-pt-xray-clip="left" d="{{breastGeometry.pathLeft}}" />
                                     </clipPath>
                                     <clipPath id="pt-breast-clip-r-{{@index}}">
-                                        <path d="{{breastGeometry.pathRight}}" />
+                                        <path data-pt-xray-clip="right" d="{{breastGeometry.pathRight}}" />
                                     </clipPath>
                                     <radialGradient id="pt-breast-aura-{{@index}}" cx="50%" cy="56%" r="54%">
                                         <stop offset="0%" stop-color="#ff7aa8" stop-opacity="0.16" />
                                         <stop offset="60%" stop-color="#a83264" stop-opacity="0.05" />
                                         <stop offset="100%" stop-color="#000000" stop-opacity="0" />
                                     </radialGradient>
-                                    <!-- 3D Spherical-Teardrop Breast Volume Shading (left & right offset key lights) -->
+                                    <!-- 3D Spherical-Teardrop Breast Volume Shading (X-Ray cutaway) -->
                                     <radialGradient id="pt-breast-vol-l-{{@index}}" cx="38%" cy="30%" r="72%">
                                         <stop offset="0%" stop-color="#e894b3" stop-opacity="0.72" />
                                         <stop offset="36%" stop-color="#b44f79" stop-opacity="0.68" />
@@ -6683,83 +6696,133 @@ var pulse_thread_tracker_default = {
                                         <stop offset="80%" stop-color="#991d4a" />
                                         <stop offset="100%" stop-color="#5e0d2c" />
                                     </radialGradient>
-                                    <!-- FLESH MODE: Subsurface-Scattered Skin Torso, Seamless Blended Breasts, Areola & Nipple -->
+
+                                    <!-- FLESH MODE: World-Space Torso-Matched Skin, Cylindrical Arms & Zero-Seam 3D Breasts -->
                                     <clipPath id="pt-flesh-breast-clip-l-{{@index}}">
-                                        <path d="{{breastGeometry.fleshLeftPath}}" />
+                                        <path data-pt-flesh-clip="left" d="{{breastGeometry.fleshLeftPath}}" />
                                     </clipPath>
                                     <clipPath id="pt-flesh-breast-clip-r-{{@index}}">
-                                        <path d="{{breastGeometry.fleshRightPath}}" />
+                                        <path data-pt-flesh-clip="right" d="{{breastGeometry.fleshRightPath}}" />
                                     </clipPath>
-                                    <linearGradient id="pt-flesh-breast-fade-{{@index}}" x1="0" y1="0" x2="0" y2="1">
+                                    <linearGradient id="pt-flesh-breast-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="4" x2="50" y2="120">
                                         <stop offset="0%" stop-color="#000000" />
-                                        <stop offset="10%" stop-color="#ffffff" />
-                                        <stop offset="85%" stop-color="#ffffff" />
+                                        <stop offset="9%" stop-color="#ffffff" />
+                                        <stop offset="88%" stop-color="#ffffff" />
                                         <stop offset="100%" stop-color="#000000" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-breast-mask-{{@index}}">
-                                        <rect x="-6" y="4" width="112" height="118" fill="url(#pt-flesh-breast-fade-{{@index}})" />
+                                    <mask id="pt-flesh-breast-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-9" y="4" width="118" height="118">
+                                        <rect x="-9" y="4" width="118" height="118" fill="url(#pt-flesh-breast-fade-{{@index}})" />
                                     </mask>
-                                    <linearGradient id="pt-flesh-torso-{{@index}}" x1="0" y1="0" x2="1" y2="0">
+                                    <!-- Shared world-space chest skin gradient: torso & breasts sample IDENTICAL RGB at every (x,y) while contouring the hourglass waist! -->
+                                    <linearGradient id="pt-flesh-chest-skin-{{@index}}" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="90" y2="0">
                                         <stop offset="0%" stop-color="{{skinPalette.deep}}" />
                                         <stop offset="12%" stop-color="{{skinPalette.sub}}" />
-                                        <stop offset="28%" stop-color="{{skinPalette.base}}" />
-                                        <stop offset="50%" stop-color="{{skinPalette.hi}}" />
-                                        <stop offset="72%" stop-color="{{skinPalette.base}}" />
+                                        <stop offset="24%" stop-color="{{skinPalette.warm}}" />
+                                        <stop offset="37%" stop-color="{{skinPalette.base}}" />
+                                        <stop offset="50%" stop-color="{{skinPalette.base}}" />
+                                        <stop offset="63%" stop-color="{{skinPalette.base}}" />
+                                        <stop offset="76%" stop-color="{{skinPalette.warm}}" />
                                         <stop offset="88%" stop-color="{{skinPalette.sub}}" />
                                         <stop offset="100%" stop-color="{{skinPalette.deep}}" />
                                     </linearGradient>
-                                    <linearGradient id="pt-flesh-torso-v-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.34" />
-                                        <stop offset="22%" stop-color="{{skinPalette.spec}}" stop-opacity="0.14" />
-                                        <stop offset="58%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
-                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0.52" />
+                                    <linearGradient id="pt-flesh-chest-v-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="4" x2="50" y2="119">
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.28" />
+                                        <stop offset="24%" stop-color="{{skinPalette.hi}}" stop-opacity="0.36" />
+                                        <stop offset="56%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
+                                        <stop offset="82%" stop-color="{{skinPalette.warm}}" stop-opacity="0.08" />
+                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0.42" />
                                     </linearGradient>
+                                    <!-- Unified Feminine Torso + Fuller Shapely Arms + Cinched Hourglass Waist & Hip-Flare Silhouette Clip -->
+                                    <clipPath id="pt-flesh-torso-body-clip-{{@index}}">
+                                        {{#if (isMascFrame stats)}}
+                                        <path d="M 39.8 4 C 39.8 12.2, 34.4 17.2, 16.4 20.6 C 3.8 23.0, -4.6 30.2, -5.6 44.5 C -6.2 58.0, -5.4 73.0, -4.1 86.5 C -3.0 96.5, -1.6 106.5, 0.2 119 L 17.4 119 C 16.2 106.5, 15.5 96.0, 15.7 85.0 C 15.9 72.5, 16.1 59.0, 15.2 46.2 Q 16.4 42.6, 17.8 46.2 C 19.2 61.5, 22.2 79.5, 23.2 95.0 C 23.6 104.0, 23.0 111.8, 22.2 119 L 77.8 119 C 77.0 111.8, 76.4 104.0, 76.8 95.0 C 77.8 79.5, 80.8 61.5, 82.2 46.2 Q 83.6 42.6, 84.8 46.2 C 83.9 59.0, 84.1 72.5, 84.3 85.0 C 84.5 96.0, 83.8 106.5, 82.6 119 L 99.8 119 C 101.6 106.5, 103.0 96.5, 104.1 86.5 C 105.4 73.0, 106.2 58.0, 105.6 44.5 C 104.6 30.2, 96.2 23.0, 83.6 20.6 C 65.6 17.2, 60.2 12.2, 60.2 4 Z" />
+                                        {{else}}
+                                        <path d="M 42.2 4 C 42.2 12.8, 37.8 18.5, 20.6 22.2 C 7.2 25.0, -3.0 32.2, -4.2 45.5 C -4.9 58.0, -4.2 72.0, -3.1 85.0 C -2.2 95.0, -1.0 105.5, 0.8 119 L 16.2 119 C 14.9 106.5, 14.1 96.5, 14.3 86.0 C 14.5 73.5, 14.9 60.0, 14.1 46.8 Q 15.1 43.2, 16.3 46.8 C 18.5 61.5, 26.0 80.0, 26.2 95.0 C 26.4 104.2, 21.0 111.8, 17.4 119 L 82.6 119 C 79.0 111.8, 73.6 104.2, 73.8 95.0 C 74.0 80.0, 81.5 61.5, 83.7 46.8 Q 84.9 43.2, 85.9 46.8 C 85.1 60.0, 85.5 73.5, 85.7 86.0 C 85.9 96.5, 85.1 106.5, 83.8 119 L 99.2 119 C 101.0 105.5, 102.2 95.0, 103.1 85.0 C 104.2 72.0, 104.9 58.0, 104.2 45.5 C 103.0 32.2, 92.8 25.0, 79.4 22.2 C 62.2 18.5, 57.8 12.8, 57.8 4 Z" />
+                                        {{/if}}
+                                    </clipPath>
+                                    <!-- Full-Width Monotonic 3D Arm Cylinder Airbrush (lights full arm width warmly with zero dark pipe borders!) -->
+                                    <radialGradient id="pt-flesh-arm-cyl-{{@index}}" cx="50%" cy="46%" r="50%">
+                                        <stop offset="0%" stop-color="{{skinPalette.base}}" stop-opacity="0.96" />
+                                        <stop offset="44%" stop-color="{{skinPalette.base}}" stop-opacity="0.88" />
+                                        <stop offset="72%" stop-color="{{skinPalette.warm}}" stop-opacity="0.58" />
+                                        <stop offset="90%" stop-color="{{skinPalette.sub}}" stop-opacity="0.22" />
+                                        <stop offset="100%" stop-color="{{skinPalette.sub}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <radialGradient id="pt-flesh-arm-spec-{{@index}}" cx="50%" cy="44%" r="50%">
+                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" stop-opacity="0.44" />
+                                        <stop offset="55%" stop-color="{{skinPalette.hi}}" stop-opacity="0.16" />
+                                        <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <radialGradient id="pt-flesh-hip-bloom-{{@index}}" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" stop-opacity="0.26" />
+                                        <stop offset="60%" stop-color="{{skinPalette.base}}" stop-opacity="0.10" />
+                                        <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
+                                    </radialGradient>
                                     <radialGradient id="pt-flesh-hollow-{{@index}}" cx="50%" cy="50%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.42" />
-                                        <stop offset="48%" stop-color="{{skinPalette.deep}}" stop-opacity="0.22" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.38" />
+                                        <stop offset="50%" stop-color="{{skinPalette.deep}}" stop-opacity="0.18" />
                                         <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
                                     </radialGradient>
                                     <linearGradient id="pt-flesh-cast-under-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.62" />
-                                        <stop offset="52%" stop-color="{{skinPalette.deep}}" stop-opacity="0.26" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.56" />
+                                        <stop offset="52%" stop-color="{{skinPalette.deep}}" stop-opacity="0.22" />
                                         <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
                                     </linearGradient>
-                                    <radialGradient id="pt-flesh-breast-l-{{@index}}" cx="43%" cy="33%" r="70%">
-                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" />
-                                        <stop offset="32%" stop-color="{{skinPalette.base}}" />
-                                        <stop offset="58%" stop-color="{{skinPalette.warm}}" />
-                                        <stop offset="80%" stop-color="{{skinPalette.sub}}" />
-                                        <stop offset="94%" stop-color="{{skinPalette.deep}}" />
-                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" />
-                                    </radialGradient>
-                                    <radialGradient id="pt-flesh-breast-r-{{@index}}" cx="57%" cy="33%" r="70%">
-                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" />
-                                        <stop offset="32%" stop-color="{{skinPalette.base}}" />
-                                        <stop offset="58%" stop-color="{{skinPalette.warm}}" />
-                                        <stop offset="80%" stop-color="{{skinPalette.sub}}" />
-                                        <stop offset="94%" stop-color="{{skinPalette.deep}}" />
-                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" />
-                                    </radialGradient>
-                                    <linearGradient id="pt-flesh-breast-top-fade-{{@index}}" x1="0" y1="0" x2="0" y2="1">
+                                    <!-- Gentle decolletage-to-upper-pole feather mask (y=35.5..45.0) -->
+                                    <linearGradient id="pt-flesh-breast-top-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="35.5" x2="50" y2="45.0">
                                         <stop offset="0%" stop-color="#000000" />
-                                        <stop offset="22%" stop-color="#ffffff" />
                                         <stop offset="100%" stop-color="#ffffff" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-breast-top-mask-{{@index}}">
-                                        <rect x="-6" y="34" width="112" height="88" fill="url(#pt-flesh-breast-top-fade-{{@index}})" />
+                                    <mask id="pt-flesh-breast-top-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-9" y="34" width="118" height="88">
+                                        <rect x="-9" y="35.5" width="118" height="86.5" fill="url(#pt-flesh-breast-top-fade-{{@index}})" />
                                     </mask>
+                                    <!-- Zero-edge-opacity 3D Dome Volume Highlight (lifts breast forward WITHOUT dark perimeter ring!) -->
+                                    <radialGradient id="pt-flesh-dome-{{@index}}" cx="48%" cy="46%" r="50%">
+                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" stop-opacity="0.88" />
+                                        <stop offset="46%" stop-color="{{skinPalette.hi}}" stop-opacity="0.48" />
+                                        <stop offset="80%" stop-color="{{skinPalette.base}}" stop-opacity="0.14" />
+                                        <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <!-- Lower-Hemisphere Gravitational Form Shadow + Subtle Ribcage Reflected Bounce Light -->
+                                    <linearGradient id="pt-flesh-under-shade-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="{{skinPalette.warm}}" stop-opacity="0" />
+                                        <stop offset="32%" stop-color="{{skinPalette.warm}}" stop-opacity="0.24" />
+                                        <stop offset="68%" stop-color="{{skinPalette.sub}}" stop-opacity="0.52" />
+                                        <stop offset="90%" stop-color="{{skinPalette.deep}}" stop-opacity="0.66" />
+                                        <stop offset="100%" stop-color="{{skinPalette.sub}}" stop-opacity="0.44" />
+                                    </linearGradient>
+                                    <!-- Radial Medial Cleavage Cushion Gradients (soft pillowy valley, zero vertical seam!) -->
+                                    <radialGradient id="pt-flesh-cleav-l-{{@index}}" cx="98%" cy="56%" r="72%">
+                                        <stop offset="0%" stop-color="{{skinPalette.deep}}" stop-opacity="0.48" />
+                                        <stop offset="38%" stop-color="{{skinPalette.sub}}" stop-opacity="0.24" />
+                                        <stop offset="74%" stop-color="{{skinPalette.warm}}" stop-opacity="0.06" />
+                                        <stop offset="100%" stop-color="{{skinPalette.warm}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <radialGradient id="pt-flesh-cleav-r-{{@index}}" cx="2%" cy="56%" r="72%">
+                                        <stop offset="0%" stop-color="{{skinPalette.deep}}" stop-opacity="0.48" />
+                                        <stop offset="38%" stop-color="{{skinPalette.sub}}" stop-opacity="0.24" />
+                                        <stop offset="74%" stop-color="{{skinPalette.warm}}" stop-opacity="0.06" />
+                                        <stop offset="100%" stop-color="{{skinPalette.warm}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <!-- Soft Bottom-Only Inframammary Crease (0 opacity across top 36% -> un-outlined sides & cleavage!) -->
+                                    <linearGradient id="pt-flesh-rim-grad-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0" />
+                                        <stop offset="36%" stop-color="{{skinPalette.crease}}" stop-opacity="0.06" />
+                                        <stop offset="74%" stop-color="{{skinPalette.crease}}" stop-opacity="0.42" />
+                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0.64" />
+                                    </linearGradient>
+                                    <!-- Tapered Tail of Spence / Anterior Axillary Crease -->
+                                    <linearGradient id="pt-flesh-axilla-grad-{{@index}}" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.04" />
+                                        <stop offset="48%" stop-color="{{skinPalette.crease}}" stop-opacity="0.26" />
+                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0" />
+                                    </linearGradient>
                                     <radialGradient id="pt-flesh-sheen-{{@index}}" cx="50%" cy="46%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.44" />
-                                        <stop offset="38%" stop-color="{{skinPalette.spec}}" stop-opacity="0.20" />
-                                        <stop offset="72%" stop-color="{{skinPalette.hi}}" stop-opacity="0.06" />
+                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.42" />
+                                        <stop offset="40%" stop-color="{{skinPalette.spec}}" stop-opacity="0.18" />
+                                        <stop offset="74%" stop-color="{{skinPalette.hi}}" stop-opacity="0.05" />
                                         <stop offset="100%" stop-color="{{skinPalette.hi}}" stop-opacity="0" />
                                     </radialGradient>
-                                    <linearGradient id="pt-flesh-under-shade-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
-                                        <stop offset="0%" stop-color="{{skinPalette.sub}}" stop-opacity="0" />
-                                        <stop offset="60%" stop-color="{{skinPalette.deep}}" stop-opacity="0.34" />
-                                        <stop offset="90%" stop-color="{{skinPalette.crease}}" stop-opacity="0.54" />
-                                        <stop offset="100%" stop-color="{{skinPalette.warm}}" stop-opacity="0.28" />
-                                    </linearGradient>
                                     <radialGradient id="pt-flesh-blush-{{@index}}" cx="50%" cy="50%" r="50%">
                                         <stop offset="0%" stop-color="{{skinPalette.blush}}" stop-opacity="0.34" />
                                         <stop offset="55%" stop-color="{{skinPalette.blush}}" stop-opacity="0.14" />
@@ -6782,78 +6845,136 @@ var pulse_thread_tracker_default = {
                                 <!-- Ambient glow backdrop -->
                                 <ellipse cx="50" cy="64" rx="50" ry="50" fill="url(#pt-breast-aura-{{@index}})" />
 
-                                <!-- X-RAY TORSO WIREFRAME -->
+                                <!-- X-RAY TORSO WIREFRAME (Graceful Shoulders, Relaxed Upper Arms & Waist) -->
                                 <g class="pt-xray-only pt-no-hit">
+                                    {{#if (isMascFrame stats)}}
                                     <path class="pt-torso-silhouette"
-                                          d="M 40 7 C 40 15 36 19 22 22 C 11 24.5 4 31 3 43 L 6 70 C 10 86 15 99 17 115 L 83 115 C 85 99 90 86 94 70 L 97 43 C 96 31 89 24.5 78 22 C 64 19 60 15 60 7" />
-                                    <path class="pt-torso-clavicle-shadow" d="M 16 26.8 Q 33 23.2 46.5 27.6 M 84 26.8 Q 67 23.2 53.5 27.6" />
-                                    <path class="pt-torso-clavicle" d="M 16 25.8 Q 33 22.2 46.5 26.6 M 84 25.8 Q 67 22.2 53.5 26.6" />
+                                          d="M 39.8 7 C 39.8 13.4, 34.4 18.0, 16.4 21.2 C 3.8 23.4, -4.0 30.5, -5.0 44.5 C -5.6 58.0, -4.8 72.5, -3.6 85.5 C -2.6 95.0, -1.2 104.8, 0.4 115 L 17.0 115 C 15.8 104.8, 15.2 95.5, 15.4 85.5 C 15.6 73.0, 15.8 59.5, 15.0 46.2 Q 16.2 42.6, 17.6 46.2 C 19.0 61.5, 22.0 79.5, 23.0 95.0 C 23.4 103.5, 22.8 110.2, 22.2 115 L 77.8 115 C 77.2 110.2, 76.6 103.5, 77.0 95.0 C 78.0 79.5, 81.0 61.5, 82.4 46.2 Q 83.8 42.6, 85.0 46.2 C 84.2 59.5, 84.4 73.0, 84.6 85.5 C 84.8 95.5, 84.2 104.8, 83.0 115 L 99.6 115 C 101.2 104.8, 102.6 95.0, 103.6 85.5 C 104.8 72.5, 105.6 58.0, 105.0 44.5 C 104.0 30.5, 96.2 23.4, 83.6 21.2 C 65.6 18.0, 60.2 13.4, 60.2 7" />
+                                    <path class="pt-torso-clavicle-shadow" d="M 13.5 25.8 Q 31.5 23.0 46.5 27.0 M 86.5 25.8 Q 68.5 23.0 53.5 27.0" />
+                                    <path class="pt-torso-clavicle" d="M 13.5 24.8 Q 31.5 22.0 46.5 26.0 M 86.5 24.8 Q 68.5 22.0 53.5 26.0" />
+                                    {{else}}
+                                    <path class="pt-torso-silhouette"
+                                          d="M 42.2 7 C 42.2 13.8, 37.8 18.8, 20.6 22.4 C 7.2 25.0, -2.4 32.2, -3.6 45.5 C -4.3 58.0, -3.6 72.0, -2.6 85.0 C -1.8 94.5, -0.6 104.5, 1.0 115 L 15.6 115 C 14.5 104.5, 13.9 95.5, 14.1 86.0 C 14.3 73.5, 14.7 60.0, 14.1 46.8 Q 15.1 43.2, 16.3 46.8 C 18.5 61.5, 26.0 80.0, 26.2 95.0 C 26.4 103.5, 21.6 110.2, 18.4 115 L 81.6 115 C 78.4 110.2, 73.6 103.5, 73.8 95.0 C 74.0 80.0, 81.5 61.5, 83.7 46.8 Q 84.9 43.2, 85.9 46.8 C 85.3 60.0, 85.7 73.5, 85.9 86.0 C 86.1 95.5, 85.5 104.5, 84.4 115 L 99.0 115 C 100.6 104.5, 101.8 94.5, 102.6 85.0 C 103.6 72.0, 104.3 58.0, 103.6 45.5 C 102.4 32.2, 92.8 25.0, 79.4 22.4 C 62.2 18.8, 57.8 13.8, 57.8 7" />
+                                    <path class="pt-torso-clavicle-shadow" d="M 15.5 26.8 Q 32.5 23.2 46.5 27.6 M 84.5 26.8 Q 67.5 23.2 53.5 27.6" />
+                                    <path class="pt-torso-clavicle" d="M 15.5 25.8 Q 32.5 22.2 46.5 26.6 M 84.5 25.8 Q 67.5 22.2 53.5 26.6" />
+                                    {{/if}}
                                     <path d="M 46.5 26.6 Q 50 29 53.5 26.6" fill="none" stroke="rgba(255,220,235,0.22)" stroke-width="1" stroke-linecap="round" />
-                                    <path class="pt-breast-fold" d="{{breastGeometry.foldLeftPath}}" />
-                                    <path class="pt-breast-fold" d="{{breastGeometry.foldRightPath}}" />
                                     <path class="pt-breast-cleavage" pointer-events="none" d="{{breastGeometry.cleavagePath}}" />
                                 </g>
 
-                                <!-- FLESH MODE: Vignette-Masked Sculpted Neck, Clavicles, Axilla & Narrowing Ribcage -->
-                                <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-breast-mask-{{@index}})">
-                                    <path d="M 41 4 C 41 13 36.5 18.5 22 22 C 10.5 24.8 4.2 31.5 4.2 42 C 4.2 51 11.5 58 14.5 69 C 17.2 82 19.8 98 21.5 119 L 78.5 119 C 80.2 98 82.8 82 85.5 69 C 88.5 58 95.8 51 95.8 42 C 95.8 31.5 89.5 24.8 78 22 C 63.5 18.5 59 13 59 4 Z"
-                                          fill="url(#pt-flesh-torso-{{@index}})" />
-                                    <path d="M 41 4 C 41 13 36.5 18.5 22 22 C 10.5 24.8 4.2 31.5 4.2 42 C 4.2 51 11.5 58 14.5 69 C 17.2 82 19.8 98 21.5 119 L 78.5 119 C 80.2 98 82.8 82 85.5 69 C 88.5 58 95.8 51 95.8 42 C 95.8 31.5 89.5 24.8 78 22 C 63.5 18.5 59 13 59 4 Z"
-                                          fill="url(#pt-flesh-torso-v-{{@index}})" />
+                                <!-- FLESH MODE: Fem Hourglass Waist & Hip Flare vs Masc Broad Shoulders, V-Taper Lats & Toned Upper Abs -->
+                                <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-breast-mask-{{@index}})" clip-path="url(#pt-flesh-torso-body-clip-{{@index}})">
+                                    {{#if (isMascFrame stats)}}
+                                    <path d="M 39.8 4 C 39.8 12.2, 34.4 17.2, 16.4 20.6 C 3.8 23.0, -4.6 30.2, -5.6 44.5 C -6.2 58.0, -5.4 73.0, -4.1 86.5 C -3.0 96.5, -1.6 106.5, 0.2 119 L 17.4 119 C 16.2 106.5, 15.5 96.0, 15.7 85.0 C 15.9 72.5, 16.1 59.0, 15.2 46.2 Q 16.4 42.6, 17.8 46.2 C 19.2 61.5, 22.2 79.5, 23.2 95.0 C 23.6 104.0, 23.0 111.8, 22.2 119 L 77.8 119 C 77.0 111.8, 76.4 104.0, 76.8 95.0 C 77.8 79.5, 80.8 61.5, 82.2 46.2 Q 83.6 42.6, 84.8 46.2 C 83.9 59.0, 84.1 72.5, 84.3 85.0 C 84.5 96.0, 83.8 106.5, 82.6 119 L 99.8 119 C 101.6 106.5, 103.0 96.5, 104.1 86.5 C 105.4 73.0, 106.2 58.0, 105.6 44.5 C 104.6 30.2, 96.2 23.0, 83.6 20.6 C 65.6 17.2, 60.2 12.2, 60.2 4 Z"
+                                          fill="url(#pt-flesh-chest-skin-{{@index}})" />
+                                    <ellipse cx="5.8" cy="70" rx="11.8" ry="51" transform="rotate(-3.2 5.8 70)" fill="url(#pt-flesh-arm-cyl-{{@index}})" />
+                                    <ellipse cx="94.2" cy="70" rx="11.8" ry="51" transform="rotate(3.2 94.2 70)" fill="url(#pt-flesh-arm-cyl-{{@index}})" />
+                                    <ellipse cx="8.8" cy="30" rx="12.2" ry="11.0" fill="url(#pt-flesh-arm-cyl-{{@index}})" opacity="0.50" />
+                                    <ellipse cx="91.2" cy="30" rx="12.2" ry="11.0" fill="url(#pt-flesh-arm-cyl-{{@index}})" opacity="0.50" />
+                                    <ellipse cx="4.8" cy="37" rx="7.2" ry="11.5" fill="url(#pt-flesh-arm-spec-{{@index}})" />
+                                    <ellipse cx="95.2" cy="37" rx="7.2" ry="11.5" fill="url(#pt-flesh-arm-spec-{{@index}})" />
+                                    <ellipse cx="5.2" cy="70" rx="5.8" ry="27" transform="rotate(-3.2 5.2 70)" fill="url(#pt-flesh-arm-spec-{{@index}})" opacity="0.76" />
+                                    <ellipse cx="94.8" cy="70" rx="5.8" ry="27" transform="rotate(3.2 94.8 70)" fill="url(#pt-flesh-arm-spec-{{@index}})" opacity="0.76" />
+                                    <path d="M 39.8 4 C 39.8 12.2, 34.4 17.2, 16.4 20.6 C 3.8 23.0, -4.6 30.2, -5.6 44.5 C -6.2 58.0, -5.4 73.0, -4.1 86.5 C -3.0 96.5, -1.6 106.5, 0.2 119 L 17.4 119 C 16.2 106.5, 15.5 96.0, 15.7 85.0 C 15.9 72.5, 16.1 59.0, 15.2 46.2 Q 16.4 42.6, 17.8 46.2 C 19.2 61.5, 22.2 79.5, 23.2 95.0 C 23.6 104.0, 23.0 111.8, 22.2 119 L 77.8 119 C 77.0 111.8, 76.4 104.0, 76.8 95.0 C 77.8 79.5, 80.8 61.5, 82.2 46.2 Q 83.6 42.6, 84.8 46.2 C 83.9 59.0, 84.1 72.5, 84.3 85.0 C 84.5 96.0, 83.8 106.5, 82.6 119 L 99.8 119 C 101.6 106.5, 103.0 96.5, 104.1 86.5 C 105.4 73.0, 106.2 58.0, 105.6 44.5 C 104.6 30.2, 96.2 23.0, 83.6 20.6 C 65.6 17.2, 60.2 12.2, 60.2 4 Z"
+                                          fill="url(#pt-flesh-chest-v-{{@index}})" />
+                                    <ellipse cx="16.2" cy="42.2" rx="2.8" ry="7.6" transform="rotate(-10 16.2 42.2)" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.52" />
+                                    <ellipse cx="83.8" cy="42.2" rx="2.8" ry="7.6" transform="rotate(10 83.8 42.2)" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.52" />
+                                    <ellipse cx="50" cy="26.0" rx="6.8" ry="3.6" fill="url(#pt-flesh-hollow-{{@index}})" />
+                                    <path d="M 42.0 8 Q 45.2 17.5 47.6 25.0 M 58.0 8 Q 54.8 17.5 52.4 25.0" fill="none" stroke="{{skinPalette.deep}}" stroke-opacity="0.20" stroke-width="2.1" stroke-linecap="round" />
+                                    <path d="M 13.5 25.2 C 23.5 22.8 35 23.0 46.2 26.8 M 86.5 25.2 C 76.5 22.8 65 23.0 53.8 26.8" fill="none" stroke="{{skinPalette.deep}}" stroke-opacity="0.24" stroke-width="3.0" stroke-linecap="round" />
+                                    <path d="M 13.5 23.7 C 23.5 21.3 35 21.5 46.2 25.3 M 86.5 23.7 C 76.5 21.3 65 21.5 53.8 25.3" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.34" stroke-width="1.6" stroke-linecap="round" />
+                                    <!-- Athletic Linea Alba, Semilunaris & Defined Upper Rectus Abdominis -->
+                                    <ellipse cx="50" cy="60" rx="3.5" ry="16" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.72" />
+                                    <ellipse cx="50" cy="96" rx="2.6" ry="18" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.54" />
+                                    <ellipse cx="34.5" cy="96" rx="3.2" ry="17" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.40" />
+                                    <ellipse cx="65.5" cy="96" rx="3.2" ry="17" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.40" />
+                                    <ellipse cx="42" cy="91" rx="6.2" ry="6.5" fill="url(#pt-flesh-dome-{{@index}})" opacity="0.24" />
+                                    <ellipse cx="58" cy="91" rx="6.2" ry="6.5" fill="url(#pt-flesh-dome-{{@index}})" opacity="0.24" />
+                                    <ellipse cx="42" cy="105" rx="6.2" ry="6.5" fill="url(#pt-flesh-dome-{{@index}})" opacity="0.20" />
+                                    <ellipse cx="58" cy="105" rx="6.2" ry="6.5" fill="url(#pt-flesh-dome-{{@index}})" opacity="0.20" />
+                                    <ellipse cx="50" cy="107" rx="1.25" ry="1.5" fill="{{skinPalette.deep}}" opacity="0.32" />
+                                    {{else}}
+                                    <path d="M 42.2 4 C 42.2 12.8, 37.8 18.5, 20.6 22.2 C 7.2 25.0, -3.0 32.2, -4.2 45.5 C -4.9 58.0, -4.2 72.0, -3.1 85.0 C -2.2 95.0, -1.0 105.5, 0.8 119 L 16.2 119 C 14.9 106.5, 14.1 96.5, 14.3 86.0 C 14.5 73.5, 14.9 60.0, 14.1 46.8 Q 15.1 43.2, 16.3 46.8 C 18.5 61.5, 26.0 80.0, 26.2 95.0 C 26.4 104.2, 21.0 111.8, 17.4 119 L 82.6 119 C 79.0 111.8, 73.6 104.2, 73.8 95.0 C 74.0 80.0, 81.5 61.5, 83.7 46.8 Q 84.9 43.2, 85.9 46.8 C 85.1 60.0, 85.5 73.5, 85.7 86.0 C 85.9 96.5, 85.1 106.5, 83.8 119 L 99.2 119 C 101.0 105.5, 102.2 95.0, 103.1 85.0 C 104.2 72.0, 104.9 58.0, 104.2 45.5 C 103.0 32.2, 92.8 25.0, 79.4 22.2 C 62.2 18.5, 57.8 12.8, 57.8 4 Z"
+                                          fill="url(#pt-flesh-chest-skin-{{@index}})" />
+                                    <!-- Continuous Full-Span 3D Arm Cylinders + Deltoid/Bicep Sheen (full warm arm width, zero overlap band!) -->
+                                    <ellipse cx="6.2" cy="70" rx="10.8" ry="50" transform="rotate(-3.6 6.2 70)" fill="url(#pt-flesh-arm-cyl-{{@index}})" />
+                                    <ellipse cx="93.8" cy="70" rx="10.8" ry="50" transform="rotate(3.6 93.8 70)" fill="url(#pt-flesh-arm-cyl-{{@index}})" />
+                                    <ellipse cx="9.2" cy="31" rx="11.5" ry="10.5" fill="url(#pt-flesh-arm-cyl-{{@index}})" opacity="0.46" />
+                                    <ellipse cx="90.8" cy="31" rx="11.5" ry="10.5" fill="url(#pt-flesh-arm-cyl-{{@index}})" opacity="0.46" />
+                                    <ellipse cx="5.2" cy="38" rx="6.5" ry="10.5" fill="url(#pt-flesh-arm-spec-{{@index}})" />
+                                    <ellipse cx="94.8" cy="38" rx="6.5" ry="10.5" fill="url(#pt-flesh-arm-spec-{{@index}})" />
+                                    <ellipse cx="5.6" cy="70" rx="5.2" ry="26" transform="rotate(-3.5 5.6 70)" fill="url(#pt-flesh-arm-spec-{{@index}})" opacity="0.72" />
+                                    <ellipse cx="94.4" cy="70" rx="5.2" ry="26" transform="rotate(3.5 94.4 70)" fill="url(#pt-flesh-arm-spec-{{@index}})" opacity="0.72" />
+                                    <!-- Iliac / Upper-Hip Warmth Bloom accentuating feminine hourglass flare -->
+                                    <ellipse cx="31" cy="109" rx="11" ry="10" fill="url(#pt-flesh-hip-bloom-{{@index}})" />
+                                    <ellipse cx="69" cy="109" rx="11" ry="10" fill="url(#pt-flesh-hip-bloom-{{@index}})" />
+                                    <path d="M 42.2 4 C 42.2 12.8, 37.8 18.5, 20.6 22.2 C 7.2 25.0, -3.0 32.2, -4.2 45.5 C -4.9 58.0, -4.2 72.0, -3.1 85.0 C -2.2 95.0, -1.0 105.5, 0.8 119 L 16.2 119 C 14.9 106.5, 14.1 96.5, 14.3 86.0 C 14.5 73.5, 14.9 60.0, 14.1 46.8 Q 15.1 43.2, 16.3 46.8 C 18.5 61.5, 26.0 80.0, 26.2 95.0 C 26.4 104.2, 21.0 111.8, 17.4 119 L 82.6 119 C 79.0 111.8, 73.6 104.2, 73.8 95.0 C 74.0 80.0, 81.5 61.5, 83.7 46.8 Q 84.9 43.2, 85.9 46.8 C 85.1 60.0, 85.5 73.5, 85.7 86.0 C 85.9 96.5, 85.1 106.5, 83.8 119 L 99.2 119 C 101.0 105.5, 102.2 95.0, 103.1 85.0 C 104.2 72.0, 104.9 58.0, 104.2 45.5 C 103.0 32.2, 92.8 25.0, 79.4 22.2 C 62.2 18.5, 57.8 12.8, 57.8 4 Z"
+                                          fill="url(#pt-flesh-chest-v-{{@index}})" />
+                                    <!-- Soft Deltopectoral / Axillary Hollow Cushions -->
+                                    <ellipse cx="14.9" cy="42.5" rx="2.6" ry="7.4" transform="rotate(-11 14.9 42.5)" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.48" />
+                                    <ellipse cx="85.1" cy="42.5" rx="2.6" ry="7.4" transform="rotate(11 85.1 42.5)" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.48" />
                                     <!-- Soft Suprasternal Hollow & Sternocleidomastoid Shading -->
-                                    <ellipse cx="50" cy="26.8" rx="6.8" ry="3.8" fill="url(#pt-flesh-hollow-{{@index}})" />
-                                    <path d="M 43.2 8 Q 45.8 17.5 48.0 25.5 M 56.8 8 Q 54.2 17.5 52.0 25.5" fill="none" stroke="{{skinPalette.deep}}" stroke-opacity="0.18" stroke-width="2.1" stroke-linecap="round" />
-                                    <!-- Airbrushed S-Curved Clavicles (soft highlight ridge + diffused underside hollow) -->
-                                    <path d="M 15 26.8 C 24 23.8 35 23.6 46.2 27.6 M 85 26.8 C 76 23.8 65 23.6 53.8 27.6" fill="none" stroke="{{skinPalette.deep}}" stroke-opacity="0.22" stroke-width="3.2" stroke-linecap="round" />
-                                    <path d="M 15 25.3 C 24 22.3 35 22.1 46.2 26.1 M 85 25.3 C 76 22.3 65 22.1 53.8 26.1" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.34" stroke-width="1.8" stroke-linecap="round" />
-                                    <!-- Anterior Axillary Folds (Tail of Spence tucking into armpits) -->
-                                    <path d="M 9.8 36.5 C 14.0 42.2 17.5 47.5 20.5 53.5 M 90.2 36.5 C 86.0 42.2 82.5 47.5 79.5 53.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.32" stroke-width="1.6" stroke-linecap="round" />
-                                    <!-- Soft Sternal & Epigastric Valley Cushion (NO stick line!) -->
-                                    <ellipse cx="50" cy="64" rx="4.6" ry="20" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.85" />
-                                    <ellipse cx="50" cy="98" rx="5.5" ry="14" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.45" />
-                                    <!-- Soft Inframammary Cast Shadows Projected onto Ribcage -->
-                                    <path d="{{breastGeometry.fleshCastLeftPath}}" fill="url(#pt-flesh-cast-under-{{@index}})" />
-                                    <path d="{{breastGeometry.fleshCastRightPath}}" fill="url(#pt-flesh-cast-under-{{@index}})" />
+                                    <ellipse cx="50" cy="26.8" rx="6.4" ry="3.5" fill="url(#pt-flesh-hollow-{{@index}})" />
+                                    <path d="M 43.8 8 Q 46.1 17.5 48.0 25.5 M 56.2 8 Q 53.9 17.5 52.0 25.5" fill="none" stroke="{{skinPalette.deep}}" stroke-opacity="0.16" stroke-width="1.9" stroke-linecap="round" />
+                                    <!-- Airbrushed S-Curved Clavicles -->
+                                    <path d="M 15.5 26.8 C 24.5 23.8 35 23.6 46.2 27.5 M 84.5 26.8 C 75.5 23.8 65 23.6 53.8 27.5" fill="none" stroke="{{skinPalette.deep}}" stroke-opacity="0.20" stroke-width="2.8" stroke-linecap="round" />
+                                    <path d="M 15.5 25.3 C 24.5 22.3 35 22.1 46.2 26.0 M 84.5 25.3 C 75.5 22.3 65 22.1 53.8 26.0" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.32" stroke-width="1.55" stroke-linecap="round" />
+                                    <!-- Soft Sternal Hollow, Linea Alba Midriff, Delicate Navel Dimple & Oblique Waist-Indent Shading -->
+                                    <ellipse cx="50" cy="60" rx="3.5" ry="16" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.70" />
+                                    <ellipse cx="50" cy="94" rx="3.2" ry="15" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.34" />
+                                    <ellipse cx="50" cy="105.5" rx="1.05" ry="1.75" fill="{{skinPalette.deep}}" opacity="0.24" />
+                                    <ellipse cx="28.2" cy="92" rx="4.6" ry="14.5" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.28" />
+                                    <ellipse cx="71.8" cy="92" rx="4.6" ry="14.5" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.28" />
+                                    {{/if}}
                                 </g>
-                                <!-- LEFT BREAST SOFT-BODY JIGGLE UNIT -->
-                                <g class="pt-jiggle-part pt-breast-unit" data-pt-jiggle="breast-l" data-pt-origin="{{breastGeometry.pivotXLeft}} {{breastGeometry.pivotY}}" data-pt-mass="{{breastGeometry.mass}}">
+
+                                <!-- LEFT BREAST CHEST-ROOTED ELASTIC SOFT-BODY UNIT -->
+                                <g class="pt-jiggle-part pt-breast-unit" data-pt-jiggle="breast-l" data-pt-origin="{{breastGeometry.pivotXLeft}} {{breastGeometry.pivotY}}" data-pt-mass="{{breastGeometry.mass}}" data-pt-cup-x="{{breastGeometry.cupX}}" data-pt-cup-y="{{breastGeometry.cupY}}">
                                     <!-- X-RAY CUTAWAY LAYER (Left Breast) -->
                                     <g class="pt-xray-only">
-                                        <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
-                                            <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-l-{{@index}})" d="{{breastGeometry.pathLeft}}" />
+                                        <path class="pt-breast-fold" data-pt-role="xray-fold" d="{{breastGeometry.foldLeftPath}}" pointer-events="none" />
+                                        <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}" mask="url(#pt-flesh-breast-top-mask-{{@index}})">
+                                            <path class="pt-breast-vol-layer" data-pt-role="xray-vol" fill="url(#pt-breast-vol-l-{{@index}})" d="{{breastGeometry.pathLeft}}" />
                                         </g>
                                         <g clip-path="url(#pt-breast-clip-l-{{@index}})" pointer-events="none">
-                                            <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductLeftPath}}" />
-                                            <path class="pt-breast-duct-flow" d="{{breastGeometry.ductLeftPath}}" />
+                                            <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" data-pt-role="xray-duct" d="{{breastGeometry.ductLeftPath}}" />
+                                            <path class="pt-breast-duct-flow" data-pt-role="xray-duct-flow" d="{{breastGeometry.ductLeftPath}}" />
                                             <rect class="pt-milk-liquid" fill="url(#pt-milk-grad-{{@index}})" x="0" y="{{breastGeometry.fillTop}}" width="52" height="{{breastGeometry.fillHeight}}" />
                                             {{#if (gt stats.breast_fullness_pct 0)}}
                                             <g class="pt-jiggle-fluid">
                                                 <g class="pt-meniscus-slosh">
                                                     <ellipse cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
-                                                    <path d="M 8 {{breastGeometry.fillTop}} Q {{breastGeometry.apexXLeft}} {{breastGeometry.fillSurfaceMid}} 50 {{breastGeometry.fillTop}}"
+                                                    <path d="M 6 {{breastGeometry.fillTop}} Q {{breastGeometry.apexXLeft}} {{breastGeometry.fillSurfaceMid}} 50 {{breastGeometry.fillTop}}"
                                                           fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.4" stroke-linecap="round" />
                                                 </g>
                                             </g>
                                             {{/if}}
-                                            <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeLeftPath}}" />
-                                            <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXLeft}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
-                                            <path class="pt-breast-specular" d="{{breastGeometry.specularLeftPath}}" />
+                                            <path data-pt-role="xray-under-shade" fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeLeftPath}}" />
+                                            <ellipse class="pt-breast-gloss" data-pt-role="xray-gloss" cx="{{breastGeometry.glossXLeft}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
+                                            <path class="pt-breast-specular" data-pt-role="xray-specular" d="{{breastGeometry.specularLeftPath}}" />
                                         </g>
-                                        <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourLeftPath}}" />
+                                        <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" data-pt-role="xray-contour" pointer-events="none" d="{{breastGeometry.contourLeftPath}}" />
                                     </g>
 
-                                    <!-- FLESH MODE LAYER: Seamless Upper-Slope Blended 3D Skin Breast (Left) -->
-                                    <g class="pt-flesh-only" mask="url(#pt-flesh-breast-top-mask-{{@index}})">
-                                        <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
-                                            <path fill="url(#pt-flesh-breast-l-{{@index}})" d="{{breastGeometry.fleshLeftPath}}" />
+                                    <!-- FLESH MODE LAYER: World-Space Chest-Matched 3D Skin Breast (Left) -->
+                                    <g class="pt-flesh-only">
+                                        <path data-pt-role="flesh-cast" d="{{breastGeometry.fleshCastLeftPath}}" opacity="{{breastGeometry.fleshCastOpacity}}" fill="url(#pt-flesh-cast-under-{{@index}})" mask="url(#pt-flesh-breast-mask-{{@index}})" pointer-events="none" />
+                                        <g mask="url(#pt-flesh-breast-top-mask-{{@index}})">
+                                            <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
+                                                <path data-pt-role="flesh-body-base" fill="url(#pt-flesh-chest-skin-{{@index}})" d="{{breastGeometry.fleshLeftPath}}" />
+                                                <path data-pt-role="flesh-body-vert" fill="url(#pt-flesh-chest-v-{{@index}})" d="{{breastGeometry.fleshLeftPath}}" pointer-events="none" />
+                                            </g>
+                                            <g clip-path="url(#pt-flesh-breast-clip-l-{{@index}})" pointer-events="none">
+                                                <ellipse data-pt-role="flesh-dome" cx="{{breastGeometry.fleshDomeXLeft}}" cy="{{breastGeometry.fleshDomeY}}" rx="{{breastGeometry.fleshDomeRX}}" ry="{{breastGeometry.fleshDomeRY}}" fill="url(#pt-flesh-dome-{{@index}})" />
+                                                <path class="pt-flesh-subcut-vein {{#if (or stats.lactating (gt stats.breast_fullness_pct 55))}}is-engorged{{/if}}" data-pt-role="flesh-vein" d="{{breastGeometry.fleshVeinLeftPath}}" />
+                                                <ellipse class="pt-flesh-arousal-blush" data-pt-role="flesh-blush" cx="{{breastGeometry.fleshApexXLeft}}" cy="{{breastGeometry.fleshAreolaY}}" rx="{{multiply breastGeometry.fleshAreolaRX 2.2}}" ry="{{multiply breastGeometry.fleshAreolaRY 2.1}}" fill="url(#pt-flesh-blush-{{@index}})" />
+                                                <path data-pt-role="flesh-cleavage-shade" d="{{breastGeometry.fleshCleavageLeftPath}}" fill="url(#pt-flesh-cleav-l-{{@index}})" />
+                                                <path data-pt-role="flesh-under-shade" d="{{breastGeometry.fleshUnderShadeLeftPath}}" fill="url(#pt-flesh-under-shade-{{@index}})" />
+                                                <ellipse data-pt-role="flesh-sheen" cx="{{breastGeometry.fleshSheenXLeft}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" fill="url(#pt-flesh-sheen-{{@index}})" />
+                                            </g>
                                         </g>
-                                        <g clip-path="url(#pt-flesh-breast-clip-l-{{@index}})" pointer-events="none">
-                                            <path d="{{breastGeometry.ductLeftPath}}" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.52" stroke-linecap="round" />
-                                            <ellipse class="pt-flesh-arousal-blush" cx="{{breastGeometry.fleshApexXLeft}}" cy="{{breastGeometry.fleshAreolaY}}" rx="{{multiply breastGeometry.fleshAreolaRX 2.2}}" ry="{{multiply breastGeometry.fleshAreolaRY 2.1}}" fill="url(#pt-flesh-blush-{{@index}})" />
-                                            <path fill="url(#pt-flesh-under-shade-{{@index}})" d="{{breastGeometry.fleshLeftPath}}" />
-                                            <ellipse cx="{{breastGeometry.fleshSheenXLeft}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" fill="url(#pt-flesh-sheen-{{@index}})" />
-                                        </g>
-                                        <path d="{{breastGeometry.fleshRimLeftPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.56" stroke-width="1.25" stroke-linecap="round" pointer-events="none" />
+                                        <path data-pt-role="flesh-rim" d="{{breastGeometry.fleshRimLeftPath}}" fill="none" stroke="url(#pt-flesh-rim-grad-{{@index}})" stroke-width="1.2" stroke-linecap="round" pointer-events="none" />
+                                        <path data-pt-role="flesh-axilla" d="{{breastGeometry.fleshAxillaLeftPath}}" fill="none" stroke="url(#pt-flesh-axilla-grad-{{@index}})" stroke-width="1.15" stroke-linecap="round" pointer-events="none" />
                                     </g>
 
                                     <g class="pt-jiggle-tip">
@@ -6906,45 +7027,53 @@ var pulse_thread_tracker_default = {
                                     </g>
                                 </g>
 
-                                <!-- RIGHT BREAST SOFT-BODY JIGGLE UNIT -->
-                                <g class="pt-jiggle-part pt-breast-unit" data-pt-jiggle="breast-r" data-pt-origin="{{breastGeometry.pivotXRight}} {{breastGeometry.pivotY}}" data-pt-mass="{{breastGeometry.mass}}">
+                                <!-- RIGHT BREAST CHEST-ROOTED ELASTIC SOFT-BODY UNIT -->
+                                <g class="pt-jiggle-part pt-breast-unit" data-pt-jiggle="breast-r" data-pt-origin="{{breastGeometry.pivotXRight}} {{breastGeometry.pivotY}}" data-pt-mass="{{breastGeometry.mass}}" data-pt-cup-x="{{breastGeometry.cupX}}" data-pt-cup-y="{{breastGeometry.cupY}}">
                                     <!-- X-RAY CUTAWAY LAYER (Right Breast) -->
                                     <g class="pt-xray-only">
-                                        <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
-                                            <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-r-{{@index}})" d="{{breastGeometry.pathRight}}" />
+                                        <path class="pt-breast-fold" data-pt-role="xray-fold" d="{{breastGeometry.foldRightPath}}" pointer-events="none" />
+                                        <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}" mask="url(#pt-flesh-breast-top-mask-{{@index}})">
+                                            <path class="pt-breast-vol-layer" data-pt-role="xray-vol" fill="url(#pt-breast-vol-r-{{@index}})" d="{{breastGeometry.pathRight}}" />
                                         </g>
                                         <g clip-path="url(#pt-breast-clip-r-{{@index}})" pointer-events="none">
-                                            <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductRightPath}}" />
-                                            <path class="pt-breast-duct-flow" d="{{breastGeometry.ductRightPath}}" />
+                                            <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" data-pt-role="xray-duct" d="{{breastGeometry.ductRightPath}}" />
+                                            <path class="pt-breast-duct-flow" data-pt-role="xray-duct-flow" d="{{breastGeometry.ductRightPath}}" />
                                             <rect class="pt-milk-liquid" fill="url(#pt-milk-grad-{{@index}})" x="48" y="{{breastGeometry.fillTop}}" width="52" height="{{breastGeometry.fillHeight}}" />
                                             {{#if (gt stats.breast_fullness_pct 0)}}
                                             <g class="pt-jiggle-fluid">
                                                 <g class="pt-meniscus-slosh">
                                                     <ellipse cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
-                                                    <path d="M 50 {{breastGeometry.fillTop}} Q {{breastGeometry.apexXRight}} {{breastGeometry.fillSurfaceMid}} 92 {{breastGeometry.fillTop}}"
+                                                    <path d="M 50 {{breastGeometry.fillTop}} Q {{breastGeometry.apexXRight}} {{breastGeometry.fillSurfaceMid}} 94 {{breastGeometry.fillTop}}"
                                                           fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.4" stroke-linecap="round" />
                                                 </g>
                                             </g>
                                             {{/if}}
-                                            <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeRightPath}}" />
-                                            <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXRight}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
-                                            <path class="pt-breast-specular" d="{{breastGeometry.specularRightPath}}" />
+                                            <path data-pt-role="xray-under-shade" fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeRightPath}}" />
+                                            <ellipse class="pt-breast-gloss" data-pt-role="xray-gloss" cx="{{breastGeometry.glossXRight}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
+                                            <path class="pt-breast-specular" data-pt-role="xray-specular" d="{{breastGeometry.specularRightPath}}" />
                                         </g>
-                                        <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourRightPath}}" />
+                                        <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" data-pt-role="xray-contour" pointer-events="none" d="{{breastGeometry.contourRightPath}}" />
                                     </g>
 
-                                    <!-- FLESH MODE LAYER: Seamless Upper-Slope Blended 3D Skin Breast (Right) -->
-                                    <g class="pt-flesh-only" mask="url(#pt-flesh-breast-top-mask-{{@index}})">
-                                        <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
-                                            <path fill="url(#pt-flesh-breast-r-{{@index}})" d="{{breastGeometry.fleshRightPath}}" />
+                                    <!-- FLESH MODE LAYER: World-Space Chest-Matched 3D Skin Breast (Right) -->
+                                    <g class="pt-flesh-only">
+                                        <path data-pt-role="flesh-cast" d="{{breastGeometry.fleshCastRightPath}}" opacity="{{breastGeometry.fleshCastOpacity}}" fill="url(#pt-flesh-cast-under-{{@index}})" mask="url(#pt-flesh-breast-mask-{{@index}})" pointer-events="none" />
+                                        <g mask="url(#pt-flesh-breast-top-mask-{{@index}})">
+                                            <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
+                                                <path data-pt-role="flesh-body-base" fill="url(#pt-flesh-chest-skin-{{@index}})" d="{{breastGeometry.fleshRightPath}}" />
+                                                <path data-pt-role="flesh-body-vert" fill="url(#pt-flesh-chest-v-{{@index}})" d="{{breastGeometry.fleshRightPath}}" pointer-events="none" />
+                                            </g>
+                                            <g clip-path="url(#pt-flesh-breast-clip-r-{{@index}})" pointer-events="none">
+                                                <ellipse data-pt-role="flesh-dome" cx="{{breastGeometry.fleshDomeXRight}}" cy="{{breastGeometry.fleshDomeY}}" rx="{{breastGeometry.fleshDomeRX}}" ry="{{breastGeometry.fleshDomeRY}}" fill="url(#pt-flesh-dome-{{@index}})" />
+                                                <path class="pt-flesh-subcut-vein {{#if (or stats.lactating (gt stats.breast_fullness_pct 55))}}is-engorged{{/if}}" data-pt-role="flesh-vein" d="{{breastGeometry.fleshVeinRightPath}}" />
+                                                <ellipse class="pt-flesh-arousal-blush" data-pt-role="flesh-blush" cx="{{breastGeometry.fleshApexXRight}}" cy="{{breastGeometry.fleshAreolaY}}" rx="{{multiply breastGeometry.fleshAreolaRX 2.2}}" ry="{{multiply breastGeometry.fleshAreolaRY 2.1}}" fill="url(#pt-flesh-blush-{{@index}})" />
+                                                <path data-pt-role="flesh-cleavage-shade" d="{{breastGeometry.fleshCleavageRightPath}}" fill="url(#pt-flesh-cleav-r-{{@index}})" />
+                                                <path data-pt-role="flesh-under-shade" d="{{breastGeometry.fleshUnderShadeRightPath}}" fill="url(#pt-flesh-under-shade-{{@index}})" />
+                                                <ellipse data-pt-role="flesh-sheen" cx="{{breastGeometry.fleshSheenXRight}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" fill="url(#pt-flesh-sheen-{{@index}})" />
+                                            </g>
                                         </g>
-                                        <g clip-path="url(#pt-flesh-breast-clip-r-{{@index}})" pointer-events="none">
-                                            <path d="{{breastGeometry.ductRightPath}}" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.52" stroke-linecap="round" />
-                                            <ellipse class="pt-flesh-arousal-blush" cx="{{breastGeometry.fleshApexXRight}}" cy="{{breastGeometry.fleshAreolaY}}" rx="{{multiply breastGeometry.fleshAreolaRX 2.2}}" ry="{{multiply breastGeometry.fleshAreolaRY 2.1}}" fill="url(#pt-flesh-blush-{{@index}})" />
-                                            <path fill="url(#pt-flesh-under-shade-{{@index}})" d="{{breastGeometry.fleshRightPath}}" />
-                                            <ellipse cx="{{breastGeometry.fleshSheenXRight}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" fill="url(#pt-flesh-sheen-{{@index}})" />
-                                        </g>
-                                        <path d="{{breastGeometry.fleshRimRightPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.56" stroke-width="1.25" stroke-linecap="round" pointer-events="none" />
+                                        <path data-pt-role="flesh-rim" d="{{breastGeometry.fleshRimRightPath}}" fill="none" stroke="url(#pt-flesh-rim-grad-{{@index}})" stroke-width="1.2" stroke-linecap="round" pointer-events="none" />
+                                        <path data-pt-role="flesh-axilla" d="{{breastGeometry.fleshAxillaRightPath}}" fill="none" stroke="url(#pt-flesh-axilla-grad-{{@index}})" stroke-width="1.15" stroke-linecap="round" pointer-events="none" />
                                     </g>
 
                                     <g class="pt-jiggle-tip">
@@ -7178,7 +7307,11 @@ var pulse_thread_tracker_default = {
                                         <rect x="-4" y="20" width="108" height="147" fill="url(#pt-flesh-pelvis-fade-{{@index}})" />
                                     </mask>
                                     <clipPath id="pt-flesh-pelvis-body-clip-{{@index}}">
+                                        {{#if (isMascFrame stats)}}
+                                        <path d="M 11.2 20 C 12.4 33 14.4 45 14.8 56 C 15.2 65 12.0 73 12.4 81 C 12.8 88 14.6 93 14.0 99 C 12.8 109 9.8 122 10.4 139 C 10.8 150 12.2 159 13.6 167 L 42.2 167 C 45.0 153 47.4 140 48.2 131.2 Q 50 129.8 51.8 131.2 C 52.6 140 55.0 153 57.8 167 L 86.4 167 C 87.8 159 89.2 150 89.6 139 C 90.2 122 87.2 109 86.0 99 C 85.4 93 87.2 88 87.6 81 C 88.0 73 84.8 65 85.2 56 C 85.6 45 87.6 33 88.8 20 Z" />
+                                        {{else}}
                                         <path d="M 20 20 C 20.5 34 22.5 46 21.5 55 C 19.5 68 5.5 84 2.2 108 C 0.8 124 2.2 146 4.8 167 L 42.2 167 C 45.8 153 48.0 140 48.4 131.2 Q 50 129.8 51.6 131.2 C 52.0 140 54.2 153 57.8 167 L 95.2 167 C 97.8 146 99.2 124 97.8 108 C 94.5 84 80.5 68 78.5 55 C 77.5 46 79.5 34 80 20 Z" />
+                                        {{/if}}
                                     </clipPath>
                                     <linearGradient id="pt-flesh-pelvis-{{@index}}" x1="0" y1="0" x2="1" y2="0">
                                         <stop offset="0%" stop-color="{{skinPalette.deep}}" />
@@ -7240,10 +7373,48 @@ var pulse_thread_tracker_default = {
 
                                 <!-- Stage ambient glow & floor shadow -->
                                 <ellipse cx="50" cy="84" rx="54" ry="74" fill="url(#pt-womb-aura-{{@index}})" />
-                                <ellipse class="pt-xray-only pt-no-hit" cx="50" cy="161" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
+                                <g class="pt-xray-only pt-no-hit">
+                                    <ellipse cx="50" cy="161" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
+                                    {{#if (isMascFrame stats)}}
+                                    <path d="M 11.2 20 C 12.4 33 14.4 45 14.8 56 C 15.2 65 12.0 73 12.4 81 C 12.8 88 14.6 93 14.0 99 C 12.8 109 9.8 122 10.4 139 C 10.8 150 12.2 159 13.6 167 L 42.2 167 C 45.0 153 47.4 140 48.2 131.2 Q 50 129.8 51.8 131.2 C 52.6 140 55.0 153 57.8 167 L 86.4 167 C 87.8 159 89.2 150 89.6 139 C 90.2 122 87.2 109 86.0 99 C 85.4 93 87.2 88 87.6 81 C 88.0 73 84.8 65 85.2 56 C 85.6 45 87.6 33 88.8 20"
+                                          fill="rgba(255, 198, 224, 0.025)" stroke="rgba(255, 208, 232, 0.13)" stroke-width="0.95" stroke-linejoin="round" />
+                                    {{else}}
+                                    <path d="M 20 20 C 20.5 34 22.5 46 21.5 55 C 19.5 68 5.5 84 2.2 108 C 0.8 124 2.2 146 4.8 167 L 42.2 167 C 45.8 153 48.0 140 48.4 131.2 Q 50 129.8 51.6 131.2 C 52.0 140 54.2 153 57.8 167 L 95.2 167 C 97.8 146 99.2 124 97.8 108 C 94.5 84 80.5 68 78.5 55 C 77.5 46 79.5 34 80 20"
+                                          fill="rgba(255, 198, 224, 0.025)" stroke="rgba(255, 208, 232, 0.13)" stroke-width="0.95" stroke-linejoin="round" />
+                                    {{/if}}
+                                </g>
 
-                                <!-- FLESH MODE: Compact Feminine Pelvis, Voluptuous Hips & Plush Full Thighs -->
+                                <!-- FLESH MODE: Fem Voluptuous Hourglass Pelvis vs Masc Athletic Abs, Adonis Belt & Hip-Dip -->
                                 <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-pelvis-mask-{{@index}})" clip-path="url(#pt-flesh-pelvis-body-clip-{{@index}})">
+                                    {{#if (isMascFrame stats)}}
+                                    <path d="M 11.2 20 C 12.4 33 14.4 45 14.8 56 C 15.2 65 12.0 73 12.4 81 C 12.8 88 14.6 93 14.0 99 C 12.8 109 9.8 122 10.4 139 C 10.8 150 12.2 159 13.6 167 L 42.2 167 C 45.0 153 47.4 140 48.2 131.2 Q 50 129.8 51.8 131.2 C 52.6 140 55.0 153 57.8 167 L 86.4 167 C 87.8 159 89.2 150 89.6 139 C 90.2 122 87.2 109 86.0 99 C 85.4 93 87.2 88 87.6 81 C 88.0 73 84.8 65 85.2 56 C 85.6 45 87.6 33 88.8 20 Z"
+                                          fill="url(#pt-flesh-pelvis-{{@index}})" />
+                                    <path d="M 11.2 20 C 12.4 33 14.4 45 14.8 56 C 15.2 65 12.0 73 12.4 81 C 12.8 88 14.6 93 14.0 99 C 12.8 109 9.8 122 10.4 139 C 10.8 150 12.2 159 13.6 167 L 42.2 167 C 45.0 153 47.4 140 48.2 131.2 Q 50 129.8 51.8 131.2 C 52.6 140 55.0 153 57.8 167 L 86.4 167 C 87.8 159 89.2 150 89.6 139 C 90.2 122 87.2 109 86.0 99 C 85.4 93 87.2 88 87.6 81 C 88.0 73 84.8 65 85.2 56 C 85.6 45 87.6 33 88.8 20 Z"
+                                          fill="url(#pt-flesh-pelvis-v-{{@index}})" />
+                                    <ellipse cx="23.5" cy="144" rx="13.8" ry="25" transform="rotate(-4 23.5 144)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.62" />
+                                    <ellipse cx="76.5" cy="144" rx="13.8" ry="25" transform="rotate(4 76.5 144)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.62" />
+                                    <ellipse cx="50" cy="44" rx="2.6" ry="20" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.50" />
+                                    <ellipse cx="32.5" cy="44" rx="3.4" ry="20" transform="rotate(4 32.5 44)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.38" />
+                                    <ellipse cx="67.5" cy="44" rx="3.4" ry="20" transform="rotate(-4 67.5 44)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.38" />
+                                    <ellipse cx="41.5" cy="36" rx="7.0" ry="3.0" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="58.5" cy="36" rx="7.0" ry="3.0" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="41.5" cy="53" rx="7.0" ry="3.0" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="58.5" cy="53" rx="7.0" ry="3.0" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="41.5" cy="44.5" rx="6.8" ry="7.2" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.34" />
+                                    <ellipse cx="58.5" cy="44.5" rx="6.8" ry="7.2" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.34" />
+                                    {{#if (or stats.preg (eq (cycleStage stats) "pregnancy"))}}
+                                    <path d="M 50 71 L 50 109" fill="none" stroke="{{skinPalette.sub}}" stroke-opacity="0.22" stroke-width="1.0" stroke-linecap="round" />
+                                    {{/if}}
+                                    <ellipse cx="50" cy="68.0" rx="2.7" ry="2.9" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" />
+                                    <ellipse cx="50" cy="67.9" rx="1.35" ry="1.55" fill="{{skinPalette.crease}}" opacity="0.58" />
+                                    <path d="M 48.2 66.7 Q 50 65.5 51.8 66.7" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.50" stroke-width="0.85" stroke-linecap="round" />
+                                    <ellipse cx="28.0" cy="99" rx="4.2" ry="22" transform="rotate(-31 28.0 99)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.74" />
+                                    <ellipse cx="72.0" cy="99" rx="4.2" ry="22" transform="rotate(31 72.0 99)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.74" />
+                                    <ellipse cx="24.5" cy="93" rx="3.6" ry="16" transform="rotate(-31 24.5 93)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.40" />
+                                    <ellipse cx="75.5" cy="93" rx="3.6" ry="16" transform="rotate(31 75.5 93)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.40" />
+                                    <ellipse cx="42.5" cy="147" rx="5.5" ry="16" transform="rotate(8 42.5 147)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.82" />
+                                    <ellipse cx="57.5" cy="147" rx="5.5" ry="16" transform="rotate(-8 57.5 147)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.82" />
+                                    {{else}}
                                     <path d="M 20 20 C 20.5 34 22.5 46 21.5 55 C 19.5 68 5.5 84 2.2 108 C 0.8 124 2.2 146 4.8 167 L 42.2 167 C 45.8 153 48.0 140 48.4 131.2 Q 50 129.8 51.6 131.2 C 52.0 140 54.2 153 57.8 167 L 95.2 167 C 97.8 146 99.2 124 97.8 108 C 94.5 84 80.5 68 78.5 55 C 77.5 46 79.5 34 80 20 Z"
                                           fill="url(#pt-flesh-pelvis-{{@index}})" />
                                     <path d="M 20 20 C 20.5 34 22.5 46 21.5 55 C 19.5 68 5.5 84 2.2 108 C 0.8 124 2.2 146 4.8 167 L 42.2 167 C 45.8 153 48.0 140 48.4 131.2 Q 50 129.8 51.6 131.2 C 52.0 140 54.2 153 57.8 167 L 95.2 167 C 97.8 146 99.2 124 97.8 108 C 94.5 84 80.5 68 78.5 55 C 77.5 46 79.5 34 80 20 Z"
@@ -7268,6 +7439,7 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="70" cy="108" rx="3.9" ry="19" transform="rotate(34 70 108)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.68" />
                                     <ellipse cx="43.5" cy="148" rx="5.2" ry="16" transform="rotate(11 43.5 148)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.80" />
                                     <ellipse cx="56.5" cy="148" rx="5.2" ry="16" transform="rotate(-11 56.5 148)" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.80" />
+                                    {{/if}}
                                 </g>
                                 <!-- Ovarian ligaments (X-Ray only) -->
                                 <path class="pt-xray-only pt-no-hit" d="M 24 41 Q 17 39 12 34 M 76 41 Q 83 39 88 34" fill="none" stroke="rgba(220,140,175,0.28)" stroke-width="1.3" stroke-linecap="round" />
@@ -7289,9 +7461,9 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-ovary" data-pt-tip="{{physiology.fleshOvaryTip}}">
-                                        <ellipse cx="20" cy="90" rx="9" ry="14" transform="rotate(-12 20 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
+                                        <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}20{{/if}}" cy="90" rx="9" ry="14" transform="rotate(-12 {{#if (isMascFrame stats)}}24{{else}}20{{/if}} 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
                                         {{#if physiology.isOvulating}}
-                                        <ellipse cx="23" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
+                                        <ellipse cx="{{#if (isMascFrame stats)}}26{{else}}23{{/if}}" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
                                         {{/if}}
                                     </g>
                                 </g>
@@ -7313,9 +7485,9 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-ovary" data-pt-tip="{{physiology.fleshOvaryTip}}">
-                                        <ellipse cx="80" cy="90" rx="9" ry="14" transform="rotate(12 80 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
+                                        <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}80{{/if}}" cy="90" rx="9" ry="14" transform="rotate(12 {{#if (isMascFrame stats)}}76{{else}}80{{/if}} 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
                                         {{#if physiology.isOvulating}}
-                                        <ellipse cx="77" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
+                                        <ellipse cx="{{#if (isMascFrame stats)}}74{{else}}77{{/if}}" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
                                         {{/if}}
                                     </g>
                                 </g>
@@ -7775,6 +7947,13 @@ var pulse_thread_tracker_default = {
                                         <mask id="pt-flesh-male-mask-{{@index}}">
                                             <rect x="-6" y="-8" width="112" height="150" fill="url(#pt-flesh-male-fade-{{@index}})" />
                                         </mask>
+                                        <clipPath id="pt-flesh-male-body-clip-{{@index}}">
+                                            {{#if (isMascFrame stats)}}
+                                            <path d="M 10 -8 L 90 -8 C 91 14 95 38 99.5 64 C 102.5 84 102 112 99.5 142 L 62.5 142 C 60.2 128 58.2 116 55.5 109 Q 50 106 44.5 109 C 41.8 116 39.8 128 37.5 142 L 0.5 142 C -2 112 -2.5 84 0.5 64 C 5 38 9 14 10 -8 Z" />
+                                            {{else}}
+                                            <path d="M 20 -8 C 20.8 6 22.4 18 21.2 28 C 18.8 42 5.0 58 1.8 84 C 0.5 102 2.0 124 4.8 142 L 39.2 142 C 41.6 128 43.4 116 45.2 109 Q 50 106 54.8 109 C 56.6 116 58.4 128 60.8 142 L 95.2 142 C 98.0 124 99.5 102 98.2 84 C 95.0 58 81.2 42 78.8 28 C 77.6 18 79.2 6 80 -8 Z" />
+                                            {{/if}}
+                                        </clipPath>
                                         <linearGradient id="pt-flesh-male-groin-{{@index}}" x1="0" y1="0" x2="1" y2="0">
                                             <stop offset="0%" stop-color="{{skinPalette.deep}}" />
                                             <stop offset="14%" stop-color="{{skinPalette.sub}}" />
@@ -7832,10 +8011,20 @@ var pulse_thread_tracker_default = {
 
                                     <!-- Ambient backdrop & floor shadow -->
                                     <ellipse cx="50" cy="72" rx="48" ry="66" fill="url(#pt-male-aura-{{@index}})" />
-                                    <ellipse class="pt-xray-only pt-no-hit" cx="50" cy="137" rx="34" ry="4.5" fill="rgba(0,0,0,0.48)" />
+                                    <g class="pt-xray-only pt-no-hit">
+                                        <ellipse cx="50" cy="137" rx="34" ry="4.5" fill="rgba(0,0,0,0.48)" />
+                                        {{#if (isMascFrame stats)}}
+                                        <path d="M 10 -8 L 90 -8 C 91 14 95 38 99.5 64 C 102.5 84 102 112 99.5 142 L 62.5 142 C 60.2 128 58.2 116 55.5 109 Q 50 106 44.5 109 C 41.8 116 39.8 128 37.5 142 L 0.5 142 C -2 112 -2.5 84 0.5 64 C 5 38 9 14 10 -8"
+                                              fill="rgba(255, 198, 210, 0.022)" stroke="rgba(255, 208, 220, 0.12)" stroke-width="0.95" stroke-linejoin="round" />
+                                        {{else}}
+                                        <path d="M 20 -8 C 20.8 6 22.4 18 21.2 28 C 18.8 42 5.0 58 1.8 84 C 0.5 102 2.0 124 4.8 142 L 39.2 142 C 41.6 128 43.4 116 45.2 109 Q 50 106 54.8 109 C 56.6 116 58.4 128 60.8 142 L 95.2 142 C 98.0 124 99.5 102 98.2 84 C 95.0 58 81.2 42 78.8 28 C 77.6 18 79.2 6 80 -8"
+                                              fill="rgba(255, 198, 210, 0.022)" stroke="rgba(255, 208, 220, 0.12)" stroke-width="0.95" stroke-linejoin="round" />
+                                        {{/if}}
+                                    </g>
 
-                                    <!-- FLESH MODE: Broad Athletic Male Lower Abdomen, Adonis Belt & Thick Muscular Thighs -->
-                                    <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-male-mask-{{@index}})">
+                                    <!-- FLESH MODE: Masc Broad Athletic Male Groin vs Fem Cinched Hourglass Waist & Curvy Hips (Femboy / Fem Futanari) -->
+                                    <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-male-mask-{{@index}})" clip-path="url(#pt-flesh-male-body-clip-{{@index}})">
+                                        {{#if (isMascFrame stats)}}
                                         <path d="M 10 -8 L 90 -8 C 91 14 95 38 99.5 64 C 102.5 84 102 112 99.5 142 L 62.5 142 C 60.2 128 58.2 116 55.5 109 Q 50 106 44.5 109 C 41.8 116 39.8 128 37.5 142 L 0.5 142 C -2 112 -2.5 84 0.5 64 C 5 38 9 14 10 -8 Z"
                                               fill="url(#pt-flesh-male-groin-{{@index}})" />
                                         <path d="M 10 -8 L 90 -8 C 91 14 95 38 99.5 64 C 102.5 84 102 112 99.5 142 L 62.5 142 C 60.2 128 58.2 116 55.5 109 Q 50 106 44.5 109 C 41.8 116 39.8 128 37.5 142 L 0.5 142 C -2 112 -2.5 84 0.5 64 C 5 38 9 14 10 -8 Z"
@@ -7856,6 +8045,27 @@ var pulse_thread_tracker_default = {
                                         <ellipse cx="50" cy="58" rx="11.5" ry="28" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.92" />
                                         <ellipse cx="38" cy="114" rx="8.5" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.90" />
                                         <ellipse cx="62" cy="114" rx="8.5" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.90" />
+                                        {{else}}
+                                        <path d="M 20 -8 C 20.8 6 22.4 18 21.2 28 C 18.8 42 5.0 58 1.8 84 C 0.5 102 2.0 124 4.8 142 L 39.2 142 C 41.6 128 43.4 116 45.2 109 Q 50 106 54.8 109 C 56.6 116 58.4 128 60.8 142 L 95.2 142 C 98.0 124 99.5 102 98.2 84 C 95.0 58 81.2 42 78.8 28 C 77.6 18 79.2 6 80 -8 Z"
+                                              fill="url(#pt-flesh-male-groin-{{@index}})" />
+                                        <path d="M 20 -8 C 20.8 6 22.4 18 21.2 28 C 18.8 42 5.0 58 1.8 84 C 0.5 102 2.0 124 4.8 142 L 39.2 142 C 41.6 128 43.4 116 45.2 109 Q 50 106 54.8 109 C 56.6 116 58.4 128 60.8 142 L 95.2 142 C 98.0 124 99.5 102 98.2 84 C 95.0 58 81.2 42 78.8 28 C 77.6 18 79.2 6 80 -8 Z"
+                                              fill="url(#pt-flesh-male-groin-v-{{@index}})" />
+                                        <!-- Plush Feminine Rounded Thighs, Wide Hip Bloom, Smooth Tummy & Delicate Teardrop Navel -->
+                                        <ellipse cx="22" cy="116" rx="17" ry="25" transform="rotate(-4 22 116)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" opacity="0.62" />
+                                        <ellipse cx="78" cy="116" rx="17" ry="25" transform="rotate(4 78 116)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" opacity="0.62" />
+                                        <ellipse cx="19" cy="72" rx="9.5" ry="15" transform="rotate(-12 19 72)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" opacity="0.48" />
+                                        <ellipse cx="81" cy="72" rx="9.5" ry="15" transform="rotate(12 81 72)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" opacity="0.48" />
+                                        <ellipse cx="50" cy="4" rx="3.0" ry="12" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.42" />
+                                        <ellipse cx="50" cy="15.0" rx="2.5" ry="3.4" fill="url(#pt-flesh-male-hollow-{{@index}})" />
+                                        <ellipse cx="50" cy="14.8" rx="1.2" ry="1.9" fill="{{skinPalette.crease}}" opacity="0.56" />
+                                        <path d="M 48.6 13.5 Q 50 12.2 51.4 13.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.46" stroke-width="0.78" stroke-linecap="round" />
+                                        <!-- Soft Feminine Bikini-Line Creases & Inner-Thigh Cradling Shadows -->
+                                        <ellipse cx="29.5" cy="76" rx="3.8" ry="19" transform="rotate(-34 29.5 76)" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.66" />
+                                        <ellipse cx="70.5" cy="76" rx="3.8" ry="19" transform="rotate(34 70.5 76)" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.66" />
+                                        <ellipse cx="50" cy="58" rx="11.0" ry="27" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.88" />
+                                        <ellipse cx="40" cy="115" rx="7.8" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
+                                        <ellipse cx="60" cy="115" rx="7.8" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
+                                        {{/if}}
                                     </g>
 
                                     <!-- Sculpted Bilobed Scrotal Sac + Independent Left/Right Testes (pendulum & soft-body jiggle) -->
@@ -8201,7 +8411,11 @@ var pulse_thread_tracker_default = {
                                         <rect x="-4" y="2" width="108" height="133" fill="url(#pt-flesh-anal-fade-{{@index}})" />
                                     </mask>
                                     <clipPath id="pt-flesh-anal-body-clip-{{@index}}">
+                                        {{#if (isMascFrame stats)}}
+                                        <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2 Z" />
+                                        {{else}}
                                         <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2 Z" />
+                                        {{/if}}
                                     </clipPath>
                                     <linearGradient id="pt-flesh-sacrum-{{@index}}" x1="0" y1="0" x2="1" y2="0">
                                         <stop offset="0%" stop-color="{{skinPalette.deep}}" />
@@ -8263,10 +8477,37 @@ var pulse_thread_tracker_default = {
 
                                 <!-- Ambient glow & floor shadow -->
                                 <ellipse cx="50" cy="68" rx="48" ry="60" fill="url(#pt-anal-aura-{{@index}})" />
-                                <ellipse class="pt-xray-only pt-no-hit" cx="50" cy="129" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
+                                <g class="pt-xray-only pt-no-hit">
+                                    <ellipse cx="50" cy="129" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
+                                    {{#if (isMascFrame stats)}}
+                                    <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2"
+                                          fill="rgba(224, 184, 248, 0.024)" stroke="rgba(232, 196, 252, 0.13)" stroke-width="0.95" stroke-linejoin="round" />
+                                    {{else}}
+                                    <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2"
+                                          fill="rgba(224, 184, 248, 0.024)" stroke="rgba(232, 196, 252, 0.13)" stroke-width="0.95" stroke-linejoin="round" />
+                                    {{/if}}
+                                </g>
 
-                                <!-- FLESH MODE: Voluptuous Lumbar-to-Pear-Glutes-to-Thick-Plush-Hamstrings Silhouette -->
+                                <!-- FLESH MODE: Masc V-Taper Lumbar & Athletic Glutes vs Fem Pear-Glute Hourglass Silhouette -->
                                 <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})">
+                                    {{#if (isMascFrame stats)}}
+                                    <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2 Z"
+                                          fill="url(#pt-flesh-sacrum-{{@index}})" />
+                                    <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2 Z"
+                                          fill="url(#pt-flesh-sacrum-v-{{@index}})" />
+                                    <!-- Erector Spinae Ridges, Lumbar Groove & Sculpted Athletic Hamstrings -->
+                                    <ellipse cx="40.5" cy="15" rx="5.5" ry="14" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.44" />
+                                    <ellipse cx="59.5" cy="15" rx="5.5" ry="14" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.44" />
+                                    <ellipse cx="50" cy="17" rx="3.4" ry="15" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
+                                    <ellipse cx="41" cy="27" rx="2.8" ry="2.0" transform="rotate(14 41 27)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.56" />
+                                    <ellipse cx="59" cy="27" rx="2.8" ry="2.0" transform="rotate(-14 59 27)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.56" />
+                                    <path d="M 12 92 Q 30 103.5 48.2 98.8 L 45.0 113 L 11 113 Z" fill="url(#pt-flesh-glute-under-{{@index}})" />
+                                    <path d="M 88 92 Q 70 103.5 51.8 98.8 L 55.0 113 L 89 113 Z" fill="url(#pt-flesh-glute-under-{{@index}})" />
+                                    <ellipse cx="26.5" cy="118" rx="12.5" ry="20" transform="rotate(3 26.5 118)" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.58" />
+                                    <ellipse cx="73.5" cy="118" rx="12.5" ry="20" transform="rotate(-3 73.5 118)" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.58" />
+                                    <ellipse cx="43.0" cy="118" rx="5.2" ry="16" transform="rotate(8 43.0 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
+                                    <ellipse cx="57.0" cy="118" rx="5.2" ry="16" transform="rotate(-8 57.0 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
+                                    {{else}}
                                     <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2 Z"
                                           fill="url(#pt-flesh-sacrum-{{@index}})" />
                                     <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2 Z"
@@ -8284,6 +8525,7 @@ var pulse_thread_tracker_default = {
                                     <!-- Soft Inner-Thigh Adductor Warm Shading -->
                                     <ellipse cx="43.5" cy="118" rx="5.2" ry="16" transform="rotate(10 43.5 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
                                     <ellipse cx="56.5" cy="118" rx="5.2" ry="16" transform="rotate(-10 56.5 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
+                                    {{/if}}
                                 </g>
 
                                 {{#if (hasProstateTracking stats)}}
@@ -8362,6 +8604,23 @@ var pulse_thread_tracker_default = {
 
                                     <!-- FLESH MODE: Seamless Pear-Shaped Glute Volumes, Y-Tapered Cleft & Nestled Anal Rim -->
                                     <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        {{#if (isMascFrame stats)}}
+                                        <!-- Compact High Muscular Glutes & Lateral Trochanteric Hip-Dip Hollows -->
+                                        <g class="pt-sphincter-left">
+                                            <ellipse cx="18.5" cy="68" rx="4.6" ry="13" transform="rotate(-6 18.5 68)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                            <ellipse cx="33.5" cy="70" rx="15.5" ry="22" transform="rotate(-4 33.5 70)" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.92" />
+                                            <path d="M 14.5 92.8 C 23 102.4 36 102.4 47.6 98.2" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.54" stroke-width="1.28" stroke-linecap="round" />
+                                        </g>
+                                        <g class="pt-sphincter-right">
+                                            <ellipse cx="81.5" cy="68" rx="4.6" ry="13" transform="rotate(6 81.5 68)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                            <ellipse cx="66.5" cy="70" rx="15.5" ry="22" transform="rotate(4 66.5 70)" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.92" />
+                                            <path d="M 85.5 92.8 C 77 102.4 64 102.4 52.4 98.2" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.54" stroke-width="1.28" stroke-linecap="round" />
+                                        </g>
+                                        <ellipse cx="50" cy="39" rx="5.8" ry="6.8" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                        <ellipse cx="50" cy="70" rx="4.4" ry="28" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.94" />
+                                        <path d="M 47.2 35 Q 50 40.5 50 45 M 52.8 35 Q 50 40.5 50 45" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.26" stroke-width="1.05" stroke-linecap="round" />
+                                        <path d="M 50 43 C 49.7 58 50.3 73 50 86.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.64" stroke-width="1.05" stroke-linecap="round" />
+                                        {{else}}
                                         <!-- Left & Right Full Pear-Shaped Glute Dome Volumes -->
                                         <g class="pt-sphincter-left">
                                             <ellipse cx="26" cy="68" rx="24.5" ry="33.5" transform="rotate(5 26 68)" fill="url(#pt-flesh-glute-dome-l-{{@index}})" />
@@ -8373,12 +8632,12 @@ var pulse_thread_tracker_default = {
                                             <path d="M 93.5 84 C 89 99 74 105 53.2 98.8 C 67 101.8 84.5 96.5 93.5 84 Z" fill="{{skinPalette.sub}}" opacity="0.45" />
                                             <path d="M 91.5 94.5 C 81 105.2 65 105.2 53.2 98.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.58" stroke-width="1.45" stroke-linecap="round" />
                                         </g>
-
                                         <!-- Soft Sacral Y-Hollow & Cushioned Intergluteal Valley (NO thick black stick!) -->
                                         <ellipse cx="50" cy="36" rx="6.5" ry="7.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
                                         <ellipse cx="50" cy="68" rx="5.2" ry="33" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.96" />
                                         <path d="M 46.8 32 Q 50 38.5 50 44 M 53.2 32 Q 50 38.5 50 44" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.28" stroke-width="1.1" stroke-linecap="round" />
                                         <path d="M 50 39 C 49.7 56 50.3 72 50 86.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.64" stroke-width="1.05" stroke-linecap="round" />
+                                        {{/if}}
 
                                         <!-- Deeply Nestled Perianal Hollow & Subtle Recessed Anal Rim (cy=91) -->
                                         <ellipse class="pt-flesh-arousal-blush" cx="50" cy="91" rx="9.5" ry="8.5" fill="url(#pt-flesh-anal-blush-{{@index}})" />
@@ -8504,15 +8763,19 @@ var pulse_thread_tracker_default = {
                     </div>
                     {{/if}}
 
-                    {{#if (or (eqi stats.sex "male") (eqi stats.sex "female") (eqi stats.sex "futanari") (eqi stats.sex "futa") (eqi stats.sex "both") (eqi stats.sex "intersex") (eqi stats.sex "hermaphrodite") (gt stats.bladder_fullness_pct 0) (gt stats.urination_need_pct 0) (gt stats.bladder_pressure_pct 0))}}
-                    <!-- BLADDER, KIDNEYS, URETERS & MUSCULAR SPHINCTER -->
-                <div class="pt-bio-zone pt-zone-bladder {{#if physiology.isBladderStrained}}is-strained{{/if}} {{#if physiology.evtBladderSurge}}evt-bladder-surge{{/if}}">
+                    {{#if (hasBladderTracking stats)}}
+                    <!-- BLADDER, KIDNEYS, URETERS & SEX-ADAPTIVE URETHRAL / GENITAL ANATOMY (FEMALE / FUTANARI / MALE) -->
+                <div class="pt-bio-zone pt-zone-bladder pt-bladder-{{bladderAnatomy stats}} {{#if physiology.isBladderStrained}}is-strained{{/if}} {{#if physiology.evtBladderSurge}}evt-bladder-surge{{/if}}" style="--bladder-belly-scale: {{physiology.bladderBellyScale}};">
                         <div class="pt-part-hud" aria-hidden="true"></div>
                         <div class="pt-bladder-vessel">
                             <svg class="pt-bladder-svg" viewBox="-4 0 108 160" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-bladder-clip-{{@index}}">
+                                        {{#if (isPhallicBladder stats)}}
+                                        <path d="M 50 63 C 65 63 75 73 75 88 C 75 102 65 113 50 113 C 35 113 25 102 25 88 C 25 73 35 63 50 63 Z" />
+                                        {{else}}
                                         <path d="M 50 70 C 66 70 77 81 77 96 C 77 112 66 124 50 124 C 34 124 23 112 23 96 C 23 81 34 70 50 70 Z" />
+                                        {{/if}}
                                     </clipPath>
                                     <radialGradient id="pt-bladder-aura-{{@index}}" cx="50%" cy="60%" r="52%">
                                         <stop offset="0%" stop-color="#f5c042" stop-opacity="0.16" />
@@ -8546,24 +8809,61 @@ var pulse_thread_tracker_default = {
                                         <stop offset="62%" stop-color="#f7be38" stop-opacity="0.92" />
                                         <stop offset="100%" stop-color="#b57410" stop-opacity="0.88" />
                                     </linearGradient>
-                                    <!-- 3D Sphincter Torus -->
+                                    <!-- 3D Sphincter Torus & Prostatic/Penile X-Ray Gradients -->
                                     <radialGradient id="pt-bladder-sphincter-grad-{{@index}}" cx="36%" cy="32%" r="70%">
                                         <stop offset="0%" stop-color="#ffe082" />
                                         <stop offset="48%" stop-color="#b87e1e" />
                                         <stop offset="100%" stop-color="#4d3107" />
                                     </radialGradient>
-                                    <!-- FLESH MODE: Vignette-Masked Female Midriff, Cinched Waist, Bladder Mound & Groin -->
+                                    <radialGradient id="pt-bladder-prostate-grad-{{@index}}" cx="38%" cy="32%" r="70%">
+                                        <stop offset="0%" stop-color="#cfa054" stop-opacity="0.92" />
+                                        <stop offset="52%" stop-color="#7d5318" stop-opacity="0.92" />
+                                        <stop offset="100%" stop-color="#331e06" stop-opacity="0.95" />
+                                    </radialGradient>
+                                    <linearGradient id="pt-bladder-xray-shaft-{{@index}}" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#6e4b16" stop-opacity="0.52" />
+                                        <stop offset="26%" stop-color="#cfa04e" stop-opacity="0.44" />
+                                        <stop offset="50%" stop-color="#9e7126" stop-opacity="0.34" />
+                                        <stop offset="78%" stop-color="#cfa04e" stop-opacity="0.40" />
+                                        <stop offset="100%" stop-color="#4f340c" stop-opacity="0.56" />
+                                    </linearGradient>
+                                    <radialGradient id="pt-bladder-xray-glans-{{@index}}" cx="38%" cy="28%" r="70%">
+                                        <stop offset="0%" stop-color="#ffe09c" stop-opacity="0.60" />
+                                        <stop offset="48%" stop-color="#b87f2c" stop-opacity="0.50" />
+                                        <stop offset="100%" stop-color="#4a2e08" stop-opacity="0.64" />
+                                    </radialGradient>
+                                    <!-- FLESH MODE: Vignette-Masked Female/Futanari Hourglass or Athletic Male Pelvis -->
                                     <linearGradient id="pt-flesh-bladder-fade-{{@index}}" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="0%" stop-color="#000000" />
                                         <stop offset="10%" stop-color="#ffffff" />
-                                        <stop offset="87%" stop-color="#ffffff" />
+                                        <stop offset="88%" stop-color="#ffffff" />
                                         <stop offset="100%" stop-color="#000000" />
                                     </linearGradient>
                                     <mask id="pt-flesh-bladder-mask-{{@index}}">
                                         <rect x="-4" y="10" width="108" height="148" fill="url(#pt-flesh-bladder-fade-{{@index}})" />
                                     </mask>
+                                    <linearGradient id="pt-flesh-bladder-root-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="104.5" x2="50" y2="115.5">
+                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="55%" stop-color="#9a9a9a" />
+                                        <stop offset="100%" stop-color="#ffffff" />
+                                    </linearGradient>
+                                    <mask id="pt-flesh-bladder-root-mask-{{@index}}">
+                                        <rect x="30" y="104" width="40" height="54" fill="url(#pt-flesh-bladder-root-fade-{{@index}})" />
+                                    </mask>
                                     <clipPath id="pt-flesh-bladder-body-clip-{{@index}}">
+                                        {{#if (isMascFrame stats)}}
+                                            {{#if (eq (bladderAnatomy stats) "male")}}
+                                            <path d="M 10.2 10 C 11.4 24 14.0 38 14.6 51 C 15.0 60 11.8 68 12.2 76 C 12.6 83 14.4 88 13.8 94 C 12.6 104 9.6 116 10.2 132 C 10.6 143 12.0 151 13.4 158 L 40.2 158 C 41.4 144 42.8 130 45.0 121.8 Q 50 118.8 55.0 121.8 C 57.2 130 58.6 144 59.8 158 L 86.6 158 C 88.0 151 89.4 143 89.8 132 C 90.4 116 87.4 104 86.2 94 C 85.6 88 87.4 83 87.8 76 C 88.2 68 85.0 60 85.4 51 C 86.0 38 88.6 24 89.8 10 Z" />
+                                            {{else}}
+                                            <path d="M 10.2 10 C 11.4 24 14.0 38 14.6 51 C 15.0 60 11.8 68 12.2 76 C 12.6 83 14.4 88 13.8 94 C 12.6 104 9.6 116 10.2 132 C 10.6 143 12.0 151 13.4 158 L 42.0 158 C 44.6 145 46.8 134 47.6 126.0 Q 50 124.2 52.4 126.0 C 53.2 134 55.4 145 58.0 158 L 86.6 158 C 88.0 151 89.4 143 89.8 132 C 90.4 116 87.4 104 86.2 94 C 85.6 88 87.4 83 87.8 76 C 88.2 68 85.0 60 85.4 51 C 86.0 38 88.6 24 89.8 10 Z" />
+                                            {{/if}}
+                                        {{else if (eq (bladderAnatomy stats) "male")}}
+                                        <path d="M 18 10 C 19 23 22.5 36 21.5 48 C 19.5 62 5.5 78 2.2 103 C 0.8 119 2.2 139 4.8 158 L 40.6 158 C 43.2 145 44.8 132 45.8 123.5 Q 50 120.8 54.2 123.5 C 55.2 132 56.8 145 59.4 158 L 95.2 158 C 97.8 139 99.2 119 97.8 103 C 94.5 78 80.5 62 78.5 48 C 77.5 36 81 23 82 10 Z" />
+                                        {{else if (eq (bladderAnatomy stats) "futanari")}}
+                                        <path d="M 18 10 C 19 23 22.5 36 21.5 48 C 19.5 62 5.5 78 2.2 103 C 0.8 119 2.2 139 4.8 158 L 41.2 158 C 44.0 145 45.8 133.5 46.8 125.8 Q 50 123.5 53.2 125.8 C 54.2 133.5 56.0 145 58.8 158 L 95.2 158 C 97.8 139 99.2 119 97.8 103 C 94.5 78 80.5 62 78.5 48 C 77.5 36 81 23 82 10 Z" />
+                                        {{else}}
                                         <path d="M 18 10 C 19 23 22.5 36 21.5 48 C 19.5 62 5.5 78 2.2 103 C 0.8 119 2.2 139 4.8 158 L 42.6 158 C 46.0 146 48.0 134 48.4 126.2 Q 50 124.8 51.6 126.2 C 52.0 134 54.0 146 57.4 158 L 95.2 158 C 97.8 139 99.2 119 97.8 103 C 94.5 78 80.5 62 78.5 48 C 77.5 36 81 23 82 10 Z" />
+                                        {{/if}}
                                     </clipPath>
                                     <linearGradient id="pt-flesh-abdomen-{{@index}}" x1="0" y1="0" x2="1" y2="0">
                                         <stop offset="0%" stop-color="{{skinPalette.deep}}" />
@@ -8581,8 +8881,8 @@ var pulse_thread_tracker_default = {
                                         <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0.56" />
                                     </linearGradient>
                                     <radialGradient id="pt-flesh-bladder-hollow-{{@index}}" cx="50%" cy="50%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.42" />
-                                        <stop offset="52%" stop-color="{{skinPalette.deep}}" stop-opacity="0.18" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.44" />
+                                        <stop offset="52%" stop-color="{{skinPalette.deep}}" stop-opacity="0.19" />
                                         <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
                                     </radialGradient>
                                     <radialGradient id="pt-flesh-bladder-mound-{{@index}}" cx="46%" cy="38%" r="50%">
@@ -8592,54 +8892,142 @@ var pulse_thread_tracker_default = {
                                         <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
                                     </radialGradient>
                                     <radialGradient id="pt-flesh-bladder-blush-{{@index}}" cx="50%" cy="50%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.blush}}" stop-opacity="0.28" />
-                                        <stop offset="56%" stop-color="{{skinPalette.blush}}" stop-opacity="0.10" />
+                                        <stop offset="0%" stop-color="{{skinPalette.blush}}" stop-opacity="0.30" />
+                                        <stop offset="56%" stop-color="{{skinPalette.blush}}" stop-opacity="0.11" />
                                         <stop offset="100%" stop-color="{{skinPalette.blush}}" stop-opacity="0" />
                                     </radialGradient>
-                                    <radialGradient id="pt-flesh-bladder-labia-l-{{@index}}" cx="62%" cy="44%" r="62%">
-                                        <stop offset="0%" stop-color="{{skinPalette.genitalHi}}" stop-opacity="0.90" />
-                                        <stop offset="52%" stop-color="{{skinPalette.genitalBase}}" stop-opacity="0.72" />
-                                        <stop offset="84%" stop-color="{{skinPalette.warm}}" stop-opacity="0.28" />
+                                    <radialGradient id="pt-flesh-bladder-labia-l-{{@index}}" cx="58%" cy="42%" r="64%">
+                                        <stop offset="0%" stop-color="{{skinPalette.genitalHi}}" stop-opacity="0.92" />
+                                        <stop offset="52%" stop-color="{{skinPalette.genitalBase}}" stop-opacity="0.76" />
+                                        <stop offset="85%" stop-color="{{skinPalette.genitalSub}}" stop-opacity="0.34" />
                                         <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
                                     </radialGradient>
-                                    <radialGradient id="pt-flesh-bladder-labia-r-{{@index}}" cx="38%" cy="44%" r="62%">
-                                        <stop offset="0%" stop-color="{{skinPalette.genitalHi}}" stop-opacity="0.90" />
-                                        <stop offset="52%" stop-color="{{skinPalette.genitalBase}}" stop-opacity="0.72" />
-                                        <stop offset="84%" stop-color="{{skinPalette.warm}}" stop-opacity="0.28" />
+                                    <radialGradient id="pt-flesh-bladder-labia-r-{{@index}}" cx="42%" cy="42%" r="64%">
+                                        <stop offset="0%" stop-color="{{skinPalette.genitalHi}}" stop-opacity="0.92" />
+                                        <stop offset="52%" stop-color="{{skinPalette.genitalBase}}" stop-opacity="0.76" />
+                                        <stop offset="85%" stop-color="{{skinPalette.genitalSub}}" stop-opacity="0.34" />
                                         <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
                                     </radialGradient>
+                                    <!-- Soft-Rim Bilobed Scrotum & Seamless Funnel-Rooted Hanging Phallus Gradients -->
+                                    <radialGradient id="pt-flesh-bladder-scrotum-{{@index}}" cx="45%" cy="30%" r="68%">
+                                        <stop offset="0%" stop-color="{{skinPalette.genitalHi}}" />
+                                        <stop offset="40%" stop-color="{{skinPalette.genitalBase}}" />
+                                        <stop offset="78%" stop-color="{{skinPalette.genitalSub}}" />
+                                        <stop offset="100%" stop-color="{{skinPalette.genitalDeep}}" />
+                                    </radialGradient>
+                                    <radialGradient id="pt-flesh-bladder-lobe-{{@index}}" cx="42%" cy="34%" r="56%">
+                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.38" />
+                                        <stop offset="44%" stop-color="{{skinPalette.genitalHi}}" stop-opacity="0.24" />
+                                        <stop offset="82%" stop-color="{{skinPalette.genitalSub}}" stop-opacity="0.06" />
+                                        <stop offset="100%" stop-color="{{skinPalette.genitalDeep}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <linearGradient id="pt-flesh-bladder-shaft-{{@index}}" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="{{skinPalette.genitalDeep}}" />
+                                        <stop offset="15%" stop-color="{{skinPalette.genitalSub}}" />
+                                        <stop offset="38%" stop-color="{{skinPalette.genitalHi}}" />
+                                        <stop offset="56%" stop-color="{{skinPalette.base}}" />
+                                        <stop offset="84%" stop-color="{{skinPalette.genitalSub}}" />
+                                        <stop offset="100%" stop-color="{{skinPalette.genitalDeep}}" />
+                                    </linearGradient>
+                                    <linearGradient id="pt-flesh-bladder-shaft-root-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" stop-opacity="0.72" />
+                                        <stop offset="34%" stop-color="{{skinPalette.base}}" stop-opacity="0.36" />
+                                        <stop offset="75%" stop-color="{{skinPalette.genitalBase}}" stop-opacity="0.08" />
+                                        <stop offset="100%" stop-color="{{skinPalette.genitalDeep}}" stop-opacity="0.26" />
+                                    </linearGradient>
+                                    <radialGradient id="pt-flesh-bladder-glans-{{@index}}" cx="42%" cy="26%" r="68%">
+                                        <stop offset="0%" stop-color="{{skinPalette.mucosaHi}}" />
+                                        <stop offset="46%" stop-color="{{skinPalette.mucosaBase}}" />
+                                        <stop offset="86%" stop-color="{{skinPalette.mucosaDeep}}" />
+                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" />
+                                    </radialGradient>
+                                    <linearGradient id="pt-flesh-bladder-corona-{{@index}}" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="{{skinPalette.mucosaDeep}}" />
+                                        <stop offset="30%" stop-color="{{skinPalette.mucosaHi}}" />
+                                        <stop offset="62%" stop-color="{{skinPalette.mucosaBase}}" />
+                                        <stop offset="100%" stop-color="{{skinPalette.mucosaDeep}}" />
+                                    </linearGradient>
                                 </defs>
 
-                                <!-- Ambient glow & floor shadow -->
+                                <!-- Ambient glow & X-Ray pelvic silhouette wireframe -->
                                 <ellipse cx="50" cy="88" rx="48" ry="64" fill="url(#pt-bladder-aura-{{@index}})" />
-                                <ellipse class="pt-xray-only pt-no-hit" cx="50" cy="154" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
+                                <g class="pt-xray-only pt-no-hit">
+                                    <ellipse cx="50" cy="155.5" rx="22" ry="3.4" fill="rgba(0,0,0,0.45)" />
+                                    {{#if (isMascFrame stats)}}
+                                    <path d="M 10.2 10 C 11.4 24 14.0 38 14.6 51 C 15.0 60 11.8 68 12.2 76 C 12.6 83 14.4 88 13.8 94 C 12.6 104 9.6 116 10.2 132 C 10.6 143 12.0 151 13.4 158 L 41.0 158 C 43.0 145 44.8 132 46.2 123.8 Q 50 121.2 53.8 123.8 C 55.2 132 57.0 145 59.0 158 L 86.6 158 C 88.0 151 89.4 143 89.8 132 C 90.4 116 87.4 104 86.2 94 C 85.6 88 87.4 83 87.8 76 C 88.2 68 85.0 60 85.4 51 C 86.0 38 88.6 24 89.8 10 Z"
+                                          fill="rgba(255, 218, 128, 0.025)" stroke="rgba(255, 224, 148, 0.14)" stroke-width="0.95" stroke-linejoin="round" />
+                                    <path d="M 19.5 76 C 26.5 89 33.5 100 41 111 M 80.5 76 C 73.5 89 66.5 100 59 111" fill="none" stroke="rgba(255, 224, 148, 0.09)" stroke-width="0.8" stroke-linecap="round" />
+                                    {{else}}
+                                    <path d="M 18 10 C 19 23 22.5 36 21.5 48 C 19.5 62 5.5 78 2.2 103 C 0.8 119 2.2 139 4.8 158 L 41.6 158 C 44.4 145 46.4 133.5 47.4 125.5 Q 50 123.5 52.6 125.5 C 53.6 133.5 55.6 145 58.4 158 L 95.2 158 C 97.8 139 99.2 119 97.8 103 C 94.5 78 80.5 62 78.5 48 C 77.5 36 81 23 82 10 Z"
+                                          fill="rgba(255, 218, 128, 0.025)" stroke="rgba(255, 224, 148, 0.14)" stroke-width="0.95" stroke-linejoin="round" />
+                                    <path d="M 29 98 C 34 107 40 115 45 121 M 71 98 C 66 107 60 115 55 121" fill="none" stroke="rgba(255, 224, 148, 0.09)" stroke-width="0.8" stroke-linecap="round" />
+                                    {{/if}}
+                                </g>
 
-                                <!-- FLESH MODE: True 1.0-Head Compact Pelvis, Voluptuous Hips & Long Plush Thighs -->
+                                <!-- FLESH MODE: Decoupled Masc Athletic Pelvis vs Fem Voluptuous Hourglass Pelvis -->
                                 <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-bladder-mask-{{@index}})" clip-path="url(#pt-flesh-bladder-body-clip-{{@index}})">
-                                    <path d="M 18 10 C 19 23 22.5 36 21.5 48 C 19.5 62 5.5 78 2.2 103 C 0.8 119 2.2 139 4.8 158 L 42.6 158 C 46.0 146 48.0 134 48.4 126.2 Q 50 124.8 51.6 126.2 C 52.0 134 54.0 146 57.4 158 L 95.2 158 C 97.8 139 99.2 119 97.8 103 C 94.5 78 80.5 62 78.5 48 C 77.5 36 81 23 82 10 Z"
-                                          fill="url(#pt-flesh-abdomen-{{@index}})" />
-                                    <path d="M 18 10 C 19 23 22.5 36 21.5 48 C 19.5 62 5.5 78 2.2 103 C 0.8 119 2.2 139 4.8 158 L 42.6 158 C 46.0 146 48.0 134 48.4 126.2 Q 50 124.8 51.6 126.2 C 52.0 134 54.0 146 57.4 158 L 95.2 158 C 97.8 139 99.2 119 97.8 103 C 94.5 78 80.5 62 78.5 48 C 77.5 36 81 23 82 10 Z"
-                                          fill="url(#pt-flesh-abdomen-v-{{@index}})" />
-                                    <!-- Plush 3D Cylindrical Quadriceps Highlights on Left & Right Thighs -->
+                                    {{#if (isMascFrame stats)}}
+                                    <rect x="0" y="8" width="100" height="152" fill="url(#pt-flesh-abdomen-{{@index}})" />
+                                    <rect x="0" y="8" width="100" height="152" fill="url(#pt-flesh-abdomen-v-{{@index}})" />
+                                    <!-- Athletic Male Vastus Lateralis Highlights, Soft Rectus Abdominis & Adonis-Belt V-Furrows -->
+                                    <ellipse cx="23.5" cy="135" rx="13.8" ry="25" transform="rotate(-4 23.5 135)" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
+                                    <ellipse cx="76.5" cy="135" rx="13.8" ry="25" transform="rotate(4 76.5 135)" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
+                                    <ellipse cx="50" cy="36" rx="2.6" ry="21" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.48" />
+                                    <ellipse cx="32.5" cy="36" rx="3.4" ry="22" transform="rotate(4 32.5 36)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.38" />
+                                    <ellipse cx="67.5" cy="36" rx="3.4" ry="22" transform="rotate(-4 67.5 36)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.38" />
+                                    <ellipse cx="41.5" cy="27" rx="7.2" ry="3.2" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="58.5" cy="27" rx="7.2" ry="3.2" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="41.5" cy="46" rx="7.2" ry="3.2" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="58.5" cy="46" rx="7.2" ry="3.2" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.18" />
+                                    <ellipse cx="41.5" cy="36.5" rx="6.8" ry="7.8" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.34" />
+                                    <ellipse cx="58.5" cy="36.5" rx="6.8" ry="7.8" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.34" />
+                                    <!-- Hooded Masculine Navel -->
+                                    <ellipse cx="50" cy="61.8" rx="2.7" ry="2.9" fill="url(#pt-flesh-bladder-hollow-{{@index}})" />
+                                    <ellipse cx="50" cy="61.7" rx="1.35" ry="1.55" fill="{{skinPalette.crease}}" opacity="0.58" />
+                                    <path d="M 48.2 60.5 Q 50 59.3 51.8 60.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.50" stroke-width="0.85" stroke-linecap="round" />
+                                    <!-- Adonis-Belt Iliac Furrows & Muscular Inner-Thigh Ambient Shading -->
+                                    <ellipse cx="28.0" cy="94" rx="4.2" ry="22" transform="rotate(-31 28.0 94)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.74" />
+                                    <ellipse cx="72.0" cy="94" rx="4.2" ry="22" transform="rotate(31 72.0 94)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.74" />
+                                    <ellipse cx="24.5" cy="88" rx="3.6" ry="16" transform="rotate(-31 24.5 88)" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.40" />
+                                    <ellipse cx="75.5" cy="88" rx="3.6" ry="16" transform="rotate(31 75.5 88)" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.40" />
+                                    <ellipse cx="41.6" cy="138" rx="6.0" ry="18" transform="rotate(7 41.6 138)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
+                                    <ellipse cx="58.4" cy="138" rx="6.0" ry="18" transform="rotate(-7 58.4 138)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
+                                    {{else}}
+                                    <!-- Shared Feminine Hourglass Figure (Female & Hybrid Futanari!) -->
+                                    <rect x="0" y="8" width="100" height="152" fill="url(#pt-flesh-abdomen-{{@index}})" />
+                                    <rect x="0" y="8" width="100" height="152" fill="url(#pt-flesh-abdomen-v-{{@index}})" />
                                     <ellipse cx="23" cy="140" rx="17" ry="23" transform="rotate(-4 23 140)" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.56" />
                                     <ellipse cx="77" cy="140" rx="17" ry="23" transform="rotate(4 77 140)" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.56" />
-                                    <!-- Airbrushed Costal Arch & Linea Alba Cushions -->
                                     <ellipse cx="50" cy="38" rx="3.4" ry="17" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.58" />
                                     <ellipse cx="35" cy="30" rx="4.0" ry="13" transform="rotate(26 35 30)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.36" />
                                     <ellipse cx="65" cy="30" rx="4.0" ry="13" transform="rotate(-26 65 30)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.36" />
-                                    <!-- True 1.0-Head Pelvis Ratio: Navel at cy=63 -> Crotch Apex at cy=125.5 (62.5 units!) -->
+                                    <!-- Feminine Vertical Teardrop Navel -->
                                     <ellipse cx="50" cy="63" rx="2.6" ry="3.5" fill="url(#pt-flesh-bladder-hollow-{{@index}})" />
                                     <ellipse cx="50" cy="62.8" rx="1.25" ry="2.0" fill="{{skinPalette.crease}}" opacity="0.58" />
                                     <path d="M 48.5 61.4 Q 50 60.0 51.5 61.4" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.48" stroke-width="0.8" stroke-linecap="round" />
                                     <path d="M 48.7 64.6 Q 50 65.5 51.3 64.6" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.34" stroke-width="0.7" stroke-linecap="round" />
-                                    <!-- Compact Inguinal Bikini-Line & Plush Kissing-to-Tapering Inner-Thigh Cushions -->
+                                    <!-- Bikini-Line Inguinal Creases & Plush Inner-Thigh Cushions -->
                                     <ellipse cx="30" cy="103" rx="3.9" ry="19" transform="rotate(-34 30 103)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.68" />
                                     <ellipse cx="70" cy="103" rx="3.9" ry="19" transform="rotate(34 70 103)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.68" />
-                                    <ellipse cx="43.5" cy="142" rx="5.2" ry="15" transform="rotate(11 43.5 142)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.80" />
-                                    <ellipse cx="56.5" cy="142" rx="5.2" ry="15" transform="rotate(-11 56.5 142)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.80" />
+                                    <ellipse cx="43.5" cy="142" rx="5.6" ry="16" transform="rotate(10 43.5 142)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
+                                    <ellipse cx="56.5" cy="142" rx="5.6" ry="16" transform="rotate(-10 56.5 142)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
+                                    {{/if}}
                                 </g>
 
                                 <!-- Urachus & 3-Pass Ureters (X-Ray only) -->
+                                {{#if (isPhallicBladder stats)}}
+                                <path class="pt-xray-only pt-no-hit" d="M 50 59 L 50 40" fill="none" stroke="rgba(255,216,115,0.24)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2.5 3" />
+                                <g class="pt-xray-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.kidneyTip}}">
+                                    <path class="pt-bladder-ureter-wall" d="M 31 27 C 32 41 37 51 43 63" />
+                                    <path class="pt-bladder-ureter-core" d="M 31 27 C 32 41 37 51 43 63" />
+                                    <path class="pt-bladder-ureter-gloss" d="M 30.2 28 C 31.2 41 36.2 51 42 62" />
+                                    <path class="pt-ureter-flow" d="M 31 27 C 32 41 37 51 43 63" />
+                                    <path class="pt-bladder-ureter-wall" d="M 69 27 C 68 41 63 51 57 63" />
+                                    <path class="pt-bladder-ureter-core" d="M 69 27 C 68 41 63 51 57 63" />
+                                    <path class="pt-bladder-ureter-gloss" d="M 68.2 28 C 67.2 41 62.2 51 56 62" />
+                                    <path class="pt-ureter-flow pt-ureter-flow-r" d="M 69 27 C 68 41 63 51 57 63" />
+                                </g>
+                                {{else}}
                                 <path class="pt-xray-only pt-no-hit" d="M 50 66 L 50 43" fill="none" stroke="rgba(255,216,115,0.24)" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 3" />
                                 <g class="pt-xray-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.kidneyTip}}">
                                     <path class="pt-bladder-ureter-wall" d="M 31 28 C 32 43 37 54 43 69" />
@@ -8651,8 +9039,9 @@ var pulse_thread_tracker_default = {
                                     <path class="pt-bladder-ureter-gloss" d="M 68.2 29 C 67.2 43 62.2 54 56 68" />
                                     <path class="pt-ureter-flow pt-ureter-flow-r" d="M 69 28 C 68 43 63 54 57 69" />
                                 </g>
+                                {{/if}}
 
-                                <!-- Bean-shaped 3D Kidneys (X-Ray) / Waist Flank Cushions (Flesh) -->
+                                <!-- Bean-shaped 3D Kidneys (X-Ray) / Waist or Oblique Flank Cushions (Flesh) -->
                                 <g class="pt-jiggle-part pt-bladder-kidney" data-pt-jiggle="kidney-l" data-pt-origin="31 26" data-pt-mass="0.76">
                                     <g class="pt-xray-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.kidneyTip}}">
                                         <path fill="url(#pt-kidney-grad-{{@index}})"
@@ -8661,7 +9050,7 @@ var pulse_thread_tracker_default = {
                                         <path d="M 23.5 17.5 C 25.5 20.5 25.5 24.5 23.8 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshKidneyTip}}">
-                                        <ellipse cx="29" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.45" />
+                                        <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}29{{/if}}" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.42" />
                                     </g>
                                 </g>
                                 <g class="pt-jiggle-part pt-bladder-kidney" data-pt-jiggle="kidney-r" data-pt-origin="69 26" data-pt-mass="0.76">
@@ -8672,20 +9061,30 @@ var pulse_thread_tracker_default = {
                                         <path d="M 76.5 17.5 C 74.5 20.5 74.5 24.5 76.2 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshKidneyTip}}">
-                                        <ellipse cx="71" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.45" />
+                                        <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}71{{/if}}" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.42" />
                                     </g>
                                 </g>
 
                                 {{#if (gt stats.bladder_pressure_pct 60)}}
-                                <ellipse class="pt-bladder-strain-ring pt-xray-only pt-no-hit" cx="50" cy="96.5" rx="34" ry="33" />
-                                <ellipse class="pt-bladder-strain-ring pt-xray-only pt-no-hit" cx="50" cy="96.5" rx="34" ry="33" style="animation-delay: 0.7s;" />
+                                <ellipse class="pt-bladder-strain-ring pt-xray-only pt-no-hit" cx="50" cy="{{#if (isPhallicBladder stats)}}88.5{{else}}96.5{{/if}}" rx="34" ry="{{#if (isPhallicBladder stats)}}31{{else}}33{{/if}}" />
+                                <ellipse class="pt-bladder-strain-ring pt-xray-only pt-no-hit" cx="50" cy="{{#if (isPhallicBladder stats)}}88.5{{else}}96.5{{/if}}" rx="34" ry="{{#if (isPhallicBladder stats)}}31{{else}}33{{/if}}" style="animation-delay: 0.7s;" />
                                 {{/if}}
 
-                                <!-- Interactive Detrusor Bladder Cutaway (X-Ray) / Distending Suprapubic Mound & Vestibule (Flesh) -->
-                                <g class="pt-jiggle-part" data-pt-jiggle="bladder" data-pt-origin="50 128" data-pt-mass="{{physiology.bladderMass}}">
+                                <!-- Interactive Detrusor Bladder Cutaway (X-Ray) & Distending Suprapubic Mound (Flesh) -->
+                                <g class="pt-jiggle-part" data-pt-jiggle="bladder" data-pt-origin="50 {{#if (isPhallicBladder stats)}}114{{else}}128{{/if}}" data-pt-mass="{{physiology.bladderMass}}">
                                 <g class="pt-bladder-body-group">
-                                    <!-- X-RAY CUTAWAY DETRUSOR BLADDER, URINE FILL & SPHINCTER TORUS -->
                                     <g class="pt-xray-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.bladderTip}}">
+                                        {{#if (isPhallicBladder stats)}}
+                                        <path class="pt-bladder-wall {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}" fill="url(#pt-bladder-wall-grad-{{@index}})"
+                                              d="M 50 58 C 69 58 80 71 80 88 C 80 105 68 118 50 118 C 32 118 20 105 20 88 C 20 71 31 58 50 58 Z" />
+                                        <path class="pt-jiggle-gleam" d="M 26 81 C 27.5 69 36.5 61.5 48 61" fill="none" stroke="rgba(255,250,224,0.44)" stroke-width="1.8" stroke-linecap="round" />
+                                        <path class="pt-bladder-inner" fill="url(#pt-bladder-cav-{{@index}})"
+                                              d="M 50 63 C 65 63 75 73 75 88 C 75 102 65 113 50 113 C 35 113 25 102 25 88 C 25 73 35 63 50 63 Z" />
+                                        <path class="pt-rugae-shadow" d="M 34 80 Q 50 85.5 66 80 M 32 91 Q 50 96.5 68 91 M 36 102 Q 50 106.5 64 102" />
+                                        <path d="M 34.4 78.8 Q 50 84.2 65.6 78.8 M 32.4 89.8 Q 50 95.2 67.6 89.8 M 36.4 100.8 Q 50 105.2 63.6 100.8"
+                                              fill="none" stroke="rgba(255,228,150,0.18)" stroke-width="1" stroke-linecap="round" />
+                                        <path d="M 41.5 102 L 58.5 102 L 50 111.5 Z" fill="rgba(255,214,110,0.08)" stroke="rgba(255,214,110,0.16)" stroke-width="0.7" />
+                                        {{else}}
                                         <path class="pt-bladder-wall {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}" fill="url(#pt-bladder-wall-grad-{{@index}})"
                                               d="M 50 64 C 70 64 82 78 82 96 C 82 115 69 129 50 129 C 31 129 18 115 18 96 C 18 78 30 64 50 64 Z" />
                                         <path class="pt-jiggle-gleam" d="M 24.5 89 C 26 75.5 35.5 68 48 67.2" fill="none" stroke="rgba(255,250,224,0.44)" stroke-width="1.8" stroke-linecap="round" />
@@ -8695,7 +9094,6 @@ var pulse_thread_tracker_default = {
                                         <path d="M 33.4 86.8 Q 50 92.6 66.6 86.8 M 31.4 98.8 Q 50 104.6 68.6 98.8 M 35.4 110.8 Q 50 115.6 64.6 110.8"
                                               fill="none" stroke="rgba(255,228,150,0.18)" stroke-width="1" stroke-linecap="round" />
                                         <path d="M 41 112 L 59 112 L 50 122 Z" fill="rgba(255,214,110,0.08)" stroke="rgba(255,214,110,0.16)" stroke-width="0.7" />
-
                                         <path d="M 45.2 127 C 45.2 135 46.8 140 47.6 144 L 52.4 144 C 53.2 140 54.8 135 54.8 127 Z"
                                               fill="url(#pt-bladder-wall-grad-{{@index}})" stroke="rgba(255,224,130,0.5)" stroke-width="1" />
                                         <path d="M 48.2 128 L 49 143 M 51.8 128 L 51 143" fill="none" stroke="rgba(16,10,2,0.58)" stroke-width="1" />
@@ -8703,38 +9101,40 @@ var pulse_thread_tracker_default = {
                                             <ellipse cx="50" cy="133.5" rx="8.6" ry="4.4" fill="url(#pt-bladder-sphincter-grad-{{@index}})" />
                                             <path d="M 43.8 132 Q 50 130.2 56.2 132" fill="none" stroke="rgba(255,250,224,0.52)" stroke-width="1" stroke-linecap="round" />
                                         </g>
+                                        {{/if}}
 
                                         <g clip-path="url(#pt-bladder-clip-{{@index}})" pointer-events="none">
                                             <g class="pt-fluid-surge-group">
-                                                <rect class="pt-bladder-liquid" fill="url(#pt-urine-grad-{{@index}})" x="0" y="{{subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}" width="100" height="{{multiply (clampPercent stats.bladder_fullness_pct) 0.54}}" />
+                                                <rect class="pt-bladder-liquid" fill="url(#pt-urine-grad-{{@index}})" x="0" y="{{bladderFillTop stats}}" width="100" height="{{bladderFillHeight stats}}" />
                                                 {{#if (gt stats.bladder_fullness_pct 0)}}
                                                 <g class="pt-jiggle-fluid">
                                                     <g class="pt-meniscus-slosh">
-                                                        <ellipse cx="50" cy="{{subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}" rx="27" ry="3.4" fill="rgba(255,248,200,0.82)" stroke="rgba(255,255,235,0.9)" stroke-width="0.6" />
-                                                        <path d="M 35 {{subtract 123.6 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}} Q 47 {{subtract 125.6 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}} 59 {{subtract 123.8 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}"
+                                                        <ellipse cx="50" cy="{{bladderFillTop stats}}" rx="25.8" ry="3.3" fill="rgba(255,248,200,0.82)" stroke="rgba(255,255,235,0.9)" stroke-width="0.6" />
+                                                        <path d="M 35 {{subtract (bladderFillTop stats) 0.4}} Q 47 {{subtract (bladderFillTop stats) 2.2}} 59 {{subtract (bladderFillTop stats) 0.2}}"
                                                               fill="none" stroke="rgba(255,255,255,0.94)" stroke-width="1.35" stroke-linecap="round" />
                                                     </g>
-                                                    <circle class="pt-fluid-bubble" cx="42" cy="{{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 8}}" r="1.2" fill="rgba(255,255,230,0.68)" />
-                                                    <circle class="pt-fluid-bubble" style="animation-delay: 1.2s;" cx="57" cy="{{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 12}}" r="1.0" fill="rgba(255,255,230,0.55)" />
-                                                    <circle class="pt-fluid-bubble" style="animation-delay: 2.3s;" cx="49" cy="{{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 16}}" r="1.35" fill="rgba(255,255,230,0.48)" />
+                                                    <circle class="pt-fluid-bubble" cx="42" cy="{{add (bladderFillTop stats) 8}}" r="1.2" fill="rgba(255,255,230,0.68)" />
+                                                    <circle class="pt-fluid-bubble" style="animation-delay: 1.2s;" cx="57" cy="{{add (bladderFillTop stats) 12}}" r="1.0" fill="rgba(255,255,230,0.55)" />
+                                                    <circle class="pt-fluid-bubble" style="animation-delay: 2.3s;" cx="49" cy="{{add (bladderFillTop stats) 16}}" r="1.35" fill="rgba(255,255,230,0.48)" />
                                                 </g>
                                                 {{/if}}
                                             </g>
-                                            <rect x="64" y="68" width="14" height="58" fill="rgba(40,24,2,0.24)" />
-                                            <rect x="23" y="68" width="7" height="58" fill="rgba(255,255,220,0.14)" />
+                                            <rect x="63" y="61" width="14" height="65" fill="rgba(40,24,2,0.22)" />
+                                            <rect x="24" y="61" width="6.5" height="65" fill="rgba(255,255,220,0.14)" />
                                         </g>
                                     </g>
 
-                                    <!-- FLESH MODE: Pure Zero-Edge Suprapubic Bladder Mound & Crotch-Apex Vulvar Cleft -->
+                                    <!-- FLESH MODE: Distending Suprapubic Bladder Mound (+ Female Vulva OR Male/Futanari Base Cushions) -->
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshBladderTip}}">
                                         <g class="pt-flesh-bladder-dome">
-                                            <ellipse cx="50" cy="89" rx="25" ry="19" fill="url(#pt-flesh-bladder-mound-{{@index}})" />
-                                            <ellipse class="pt-flesh-arousal-blush" cx="50" cy="93" rx="21" ry="16" fill="url(#pt-flesh-bladder-blush-{{@index}})" />
+                                            <ellipse cx="50" cy="{{#if (isPhallicBladder stats)}}86.5{{else}}88.5{{/if}}" rx="{{#if (isMascFrame stats)}}22{{else}}25{{/if}}" ry="{{#if (isPhallicBladder stats)}}16.5{{else}}18.8{{/if}}" fill="url(#pt-flesh-bladder-mound-{{@index}})" />
+                                            <ellipse class="pt-flesh-arousal-blush" cx="50" cy="{{#if (isPhallicBladder stats)}}90.5{{else}}92.5{{/if}}" rx="{{#if (isMascFrame stats)}}19{{else}}21{{/if}}" ry="{{#if (isPhallicBladder stats)}}14.5{{else}}16{{/if}}" fill="url(#pt-flesh-bladder-blush-{{@index}})" />
                                             {{#if (gte stats.bladder_fullness_pct 55)}}
-                                            <ellipse class="pt-jiggle-gleam" cx="45" cy="84" rx="12" ry="11" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="{{physiology.bladderBellyGlow}}" />
+                                            <ellipse class="pt-jiggle-gleam" cx="45" cy="{{#if (eq (bladderAnatomy stats) "male")}}82{{else}}84{{/if}}" rx="12" ry="10.5" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="{{physiology.bladderBellyGlow}}" />
                                             {{/if}}
                                         </g>
-                                        <g class="pt-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
+                                        {{#unless (isPhallicBladder stats)}}
+                                        <g class="pt-flesh-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
                                             <ellipse cx="50" cy="106" rx="15" ry="9" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
                                             <ellipse cx="50" cy="118.5" rx="7.0" ry="9.0" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
                                             <path d="M 49.8 108.5 C 45.2 110.0 42.4 115.0 43.0 121.2 C 43.5 124.8 46.1 126.6 48.9 126.2 C 49.6 125.8 49.9 123.4 49.8 108.5 Z"
@@ -8745,12 +9145,155 @@ var pulse_thread_tracker_default = {
                                                   fill="{{skinPalette.mucosaBase}}" opacity="0.56" />
                                             <path d="M 50 113.5 L 50 126.0" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.76" stroke-width="0.95" stroke-linecap="round" />
                                         </g>
+                                        {{/unless}}
                                     </g>
                                 </g>
                                 </g>
 
+                                {{#if (isPhallicBladder stats)}}
+                                <!-- FUTANARI & MALE GENITAL BASE (Bilobed Scrotum on Male; Plush Hybrid Labial Folds on Futanari) -->
+                                <g class="pt-xray-only pt-no-hit">
+                                    {{#if (eq (bladderAnatomy stats) "male")}}
+                                    <path d="M 41.5 118 C 35 121 32.8 128 33.8 135.5 C 34.8 141 39.0 143.5 44.0 142.8 C 47 142.2 49 140 50 138.2 C 51 140 53 142.2 56.0 142.8 C 61.0 143.5 65.2 141 66.2 135.5 C 67.2 128 65 121 58.5 118 Z"
+                                          fill="rgba(180, 128, 48, 0.12)" stroke="rgba(255, 220, 140, 0.28)" stroke-width="0.95" />
+                                    <ellipse cx="40.8" cy="133" rx="5.0" ry="6.8" transform="rotate(8 40.8 133)" fill="none" stroke="rgba(255, 220, 140, 0.16)" stroke-width="0.75" stroke-dasharray="2 1.5" />
+                                    <ellipse cx="59.2" cy="132" rx="5.0" ry="6.6" transform="rotate(-8 59.2 132)" fill="none" stroke="rgba(255, 220, 140, 0.16)" stroke-width="0.75" stroke-dasharray="2 1.5" />
+                                    {{else}}
+                                    <path d="M 43 117.5 C 38.2 120 37.5 126.2 40.2 131.2 C 42 133.5 44.5 133.2 46.2 131 M 57 117.5 C 61.8 120 62.5 126.2 59.8 131.2 C 58 133.5 55.5 133.2 53.8 131"
+                                          fill="rgba(255, 198, 150, 0.11)" stroke="rgba(255, 220, 156, 0.30)" stroke-width="0.95" stroke-linecap="round" />
+                                    {{/if}}
+                                </g>
+                                <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-bladder-mask-{{@index}})">
+                                    {{#if (eq (bladderAnatomy stats) "male")}}
+                                    <ellipse cx="50" cy="129" rx="16.2" ry="17.5" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.92" />
+                                    <path d="M 41.4 115.0 C 36.2 118.2 34.2 125.2 35.0 133.5 C 35.7 139.8 39.6 142.8 44.8 142.1 C 47.6 141.7 49.2 139.6 50.1 137.8 C 51.2 139.2 53.2 140.6 56.0 140.2 C 61.0 139.6 64.6 135.6 65.0 129.6 C 65.4 122.8 62.8 117.5 58.6 115.0 Z"
+                                          fill="url(#pt-flesh-bladder-scrotum-{{@index}})" />
+                                    <ellipse cx="42.2" cy="130.6" rx="6.6" ry="9.6" transform="rotate(6 42.2 130.6)" fill="url(#pt-flesh-bladder-lobe-{{@index}})" />
+                                    <ellipse cx="57.8" cy="128.8" rx="6.3" ry="9.0" transform="rotate(-6 57.8 128.8)" fill="url(#pt-flesh-bladder-lobe-{{@index}})" />
+                                    <path d="M 50.1 120 C 49.8 127.5 50.3 133.5 50.1 137.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.42" stroke-width="0.85" stroke-linecap="round" />
+                                    <ellipse cx="50" cy="129" rx="8.4" ry="15.8" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.90" />
+                                    {{else}}
+                                    <ellipse cx="50" cy="126" rx="13" ry="15.5" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.88" />
+                                    <path d="M 46.8 110.5 C 40.8 112.6 38.0 118.8 39.0 126.2 C 39.8 130.8 43.2 132.8 46.5 131.5 C 47.8 130.8 48.6 128.4 48.8 124.5 Z"
+                                          fill="url(#pt-flesh-bladder-labia-l-{{@index}})" />
+                                    <path d="M 53.2 110.5 C 59.2 112.6 62.0 118.8 61.0 126.2 C 60.2 130.8 56.8 132.8 53.5 131.5 C 52.2 130.8 51.4 128.4 51.2 124.5 Z"
+                                          fill="url(#pt-flesh-bladder-labia-r-{{@index}})" />
+                                    <path d="M 41.2 118.5 C 40.4 123.2 41.2 127.6 43.6 130.2 M 58.8 118.5 C 59.6 123.2 58.8 127.6 56.4 130.2"
+                                          fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.20" stroke-width="0.7" stroke-linecap="round" />
+                                    <ellipse cx="50" cy="128" rx="8.0" ry="15.5" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.90" />
+                                    {{/if}}
+                                </g>
+
+                                <!-- INTERACTIVE PENDULOUS PHALLUS, PROSTATIC SPHINCTER & PENILE URETHRA (FUTANARI & MALE) -->
+                                <g class="pt-jiggle-part pt-bladder-phallus-unit" data-pt-jiggle="bladder-phallus" data-pt-origin="50 110" data-pt-mass="0.88">
+                                    <!-- X-RAY: Prostatic Collar, Membranous Sphincter, Cutaway Phallus & Spongy Penile Urethra -->
+                                    <g class="pt-xray-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.urethraTip}}">
+                                        <ellipse cx="50" cy="120.2" rx="9.6" ry="4.5" fill="url(#pt-bladder-prostate-grad-{{@index}})" stroke="rgba(255, 224, 140, 0.52)" stroke-width="1.0" />
+                                        <path d="M 43.2 119.2 Q 46.5 117.8 49 119.4 M 56.8 119.2 Q 53.5 117.8 51 119.4" fill="none" stroke="rgba(255, 248, 220, 0.36)" stroke-width="0.8" stroke-linecap="round" />
+                                        <path d="M 43.0 122.2 C 42.9 127.8 43.2 133.2 43.5 137.4 L 56.5 137.4 C 56.8 133.2 57.1 127.8 57.0 122.2 Z"
+                                              fill="url(#pt-bladder-xray-shaft-{{@index}})" stroke="rgba(255, 226, 148, 0.55)" stroke-width="1.05" />
+                                        <path class="pt-jiggle-gleam" d="M 45.4 125 L 45.5 136.0" fill="none" stroke="rgba(255,250,226,0.28)" stroke-width="1.2" stroke-linecap="round" />
+                                        <g class="pt-jiggle-tip">
+                                            <path d="M 50 133.8 C 54.0 133.8 57.4 136.4 57.4 138.8 C 57.4 144.8 54.1 150.0 50 150.0 C 45.9 150.0 42.6 144.8 42.6 138.8 C 42.6 136.4 46.0 133.8 50 133.8 Z"
+                                                  fill="url(#pt-bladder-xray-glans-{{@index}})" stroke="rgba(255, 232, 164, 0.65)" stroke-width="1.05" />
+                                            <path d="M 43.0 138.2 Q 50 134.6 57.0 138.2" fill="none" stroke="rgba(255, 236, 176, 0.48)" stroke-width="0.9" stroke-linecap="round" />
+                                            <path d="M 48.4 115.5 L 48.7 143.0 C 48.0 144.8 48.0 146.8 49.0 149.6 L 51.0 149.6 C 52.0 146.8 52.0 144.8 51.3 143.0 L 51.6 115.5 Z"
+                                                  fill="rgba(20, 12, 2, 0.76)" stroke="rgba(255, 224, 130, 0.48)" stroke-width="0.8" />
+                                            {{#if (or (gt stats.bladder_pressure_pct 45) (gt stats.urination_need_pct 55))}}
+                                            <path d="M 49.1 114.5 L 49.2 {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}149.4{{else}}125.5{{/if}} L 50.8 {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}149.4{{else}}125.5{{/if}} L 50.9 114.5 Z"
+                                                  fill="url(#pt-urine-grad-{{@index}})" />
+                                            {{#if (gt stats.bladder_pressure_pct 65)}}
+                                            <line class="pt-ureter-flow" x1="50" y1="125.5" x2="50" y2="148.6" stroke="rgba(255, 232, 118, 0.78)" stroke-width="1.25" stroke-dasharray="2.4 2.2" stroke-linecap="round" />
+                                            {{/if}}
+                                            {{/if}}
+                                            {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}
+                                            <g class="pt-bladder-drip" pointer-events="none">
+                                                <path d="M 50 150.0 C 50 150.0 52.1 153.4 52.1 154.8 C 52.1 156.0 51.15 157.0 50 157.0 C 48.85 157.0 47.9 156.0 47.9 154.8 C 47.9 153.4 50 150.0 50 150.0 Z" fill="rgba(255,230,115,0.96)" />
+                                                <circle cx="49.3" cy="154.3" r="0.60" fill="#ffffff" />
+                                            </g>
+                                            {{/if}}
+                                        </g>
+                                        <g class="pt-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
+                                            <ellipse cx="50" cy="125.2" rx="7.6" ry="3.3" fill="url(#pt-bladder-sphincter-grad-{{@index}})" />
+                                            <path d="M 44.6 124.2 Q 50 122.8 55.4 124.2" fill="none" stroke="rgba(255,250,224,0.55)" stroke-width="0.9" stroke-linecap="round" />
+                                        </g>
+                                    </g>
+
+                                    <!-- FLESH MODE: Funnel-Rooted Skin-Matched Hanging Phallus & Sculpted Acorn Glans -->
+                                    <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshUrethraTip}}">
+                                        <g class="pt-flesh-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
+                                            {{#if (eq (bladderAnatomy stats) "male")}}
+                                            <ellipse cx="50" cy="108.5" rx="14.5" ry="8.5" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
+                                            <g mask="url(#pt-flesh-bladder-root-mask-{{@index}})">
+                                                <path d="M 40.2 105.0 C 42.1 110.5 42.9 115.5 42.8 123.5 C 42.7 129.2 43.1 133.8 43.5 137.2 L 56.5 137.2 C 56.9 133.8 57.3 129.2 57.2 123.5 C 57.1 115.5 57.9 110.5 59.8 105.0 Z"
+                                                      fill="url(#pt-flesh-bladder-shaft-{{@index}})" />
+                                                <path d="M 40.2 105.0 C 42.1 110.5 42.9 115.5 42.8 123.5 C 42.7 129.2 43.1 133.8 43.5 137.2 L 56.5 137.2 C 56.9 133.8 57.3 129.2 57.2 123.5 C 57.1 115.5 57.9 110.5 59.8 105.0 Z"
+                                                      fill="url(#pt-flesh-bladder-shaft-root-{{@index}})" />
+                                            </g>
+                                            <path d="M 41.0 110.2 C 42.3 113.0 42.8 115.6 42.9 118.2 M 59.0 110.2 C 57.7 113.0 57.2 115.6 57.1 118.2"
+                                                  fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.34" stroke-width="0.9" stroke-linecap="round" />
+                                            <ellipse class="pt-jiggle-gleam" cx="47.9" cy="123.2" rx="3.0" ry="13.0" fill="url(#pt-flesh-bladder-lobe-{{@index}})" opacity="0.88" />
+                                            <path d="M 51.5 112.0 C 52.6 118.8 50.6 126.2 51.8 133.8" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.28" stroke-width="0.98" stroke-linecap="round" />
+                                            <path d="M 51.2 112.0 C 52.3 118.8 50.3 126.2 51.5 133.8" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.64" stroke-linecap="round" />
+                                            <g class="pt-jiggle-tip">
+                                                <path d="M 43.0 137.4 Q 50 132.8 57.0 137.4" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.62" stroke-width="1.55" stroke-linecap="round" />
+                                                <path d="M 50 133.4 C 54.0 133.4 57.4 136.0 57.4 138.4 C 57.4 139.8 54.2 138.6 50 138.2 C 45.8 138.6 42.6 139.8 42.6 138.4 C 42.6 136.0 46.0 133.4 50 133.4 Z"
+                                                      fill="url(#pt-flesh-bladder-corona-{{@index}})" />
+                                                <path d="M 50 133.8 C 54.0 133.8 57.3 136.4 57.3 138.8 C 57.3 144.8 54.1 150.2 50 150.2 C 45.9 150.2 42.7 144.8 42.7 138.8 C 42.7 136.4 46.0 133.8 50 133.8 Z"
+                                                      fill="url(#pt-flesh-bladder-glans-{{@index}})" />
+                                                <path d="M 43.2 138.1 Q 50 134.4 56.8 138.1" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.32" stroke-width="0.72" stroke-linecap="round" />
+                                                <ellipse class="pt-jiggle-gleam" cx="47.4" cy="141.6" rx="3.0" ry="4.8" transform="rotate(-12 47.4 141.6)" fill="url(#pt-flesh-bladder-lobe-{{@index}})" opacity="0.95" />
+                                                <path d="M 50 146.2 L 50 149.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.78" stroke-width="0.90" stroke-linecap="round" />
+                                                {{#if (gt stats.bladder_pressure_pct 65)}}
+                                                <ellipse cx="50" cy="149.4" rx="1.1" ry="0.82" fill="rgba(255, 236, 140, 0.88)" />
+                                                {{/if}}
+                                                {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}
+                                                <g class="pt-bladder-drip" pointer-events="none">
+                                                    <path d="M 50 150.2 C 50 150.2 51.85 153.2 51.85 154.6 C 51.85 155.7 51.02 156.6 50 156.6 C 48.98 156.6 48.15 155.7 48.15 154.6 C 48.15 153.2 50 150.2 50 150.2 Z" fill="rgba(255,230,115,0.96)" />
+                                                    <circle cx="49.35" cy="154.1" r="0.54" fill="#ffffff" />
+                                                </g>
+                                                {{/if}}
+                                            </g>
+                                            {{else}}
+                                            <!-- Hybrid Futanari Mons-Rooted Phallus & Acorn Glans -->
+                                            <ellipse cx="50" cy="107.8" rx="15" ry="8.8" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.66" />
+                                            <g mask="url(#pt-flesh-bladder-root-mask-{{@index}})">
+                                                <path d="M 40.6 105.0 C 42.5 110.4 43.3 115.2 43.2 123.2 C 43.1 128.8 43.5 133.2 43.8 136.6 L 56.2 136.6 C 56.5 133.2 56.9 128.8 56.8 123.2 C 56.7 115.2 57.5 110.4 59.4 105.0 Z"
+                                                      fill="url(#pt-flesh-bladder-shaft-{{@index}})" />
+                                                <path d="M 40.6 105.0 C 42.5 110.4 43.3 115.2 43.2 123.2 C 43.1 128.8 43.5 133.2 43.8 136.6 L 56.2 136.6 C 56.5 133.2 56.9 128.8 56.8 123.2 C 56.7 115.2 57.5 110.4 59.4 105.0 Z"
+                                                      fill="url(#pt-flesh-bladder-shaft-root-{{@index}})" />
+                                            </g>
+                                            <path d="M 41.4 110.4 C 42.7 113.2 43.2 115.8 43.3 118.4 M 58.6 110.4 C 57.3 113.2 56.8 115.8 56.7 118.4"
+                                                  fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.34" stroke-width="0.88" stroke-linecap="round" />
+                                            <ellipse class="pt-jiggle-gleam" cx="48.1" cy="122.8" rx="2.9" ry="12.6" fill="url(#pt-flesh-bladder-lobe-{{@index}})" opacity="0.90" />
+                                            <path d="M 51.4 112.2 C 52.5 118.6 50.6 125.8 51.6 133.2" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.26" stroke-width="0.90" stroke-linecap="round" />
+                                            <path d="M 51.1 112.2 C 52.2 118.6 50.3 125.8 51.3 133.2" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.58" stroke-linecap="round" />
+                                            <g class="pt-jiggle-tip">
+                                                <path d="M 43.3 136.8 Q 50 132.4 56.7 136.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.58" stroke-width="1.48" stroke-linecap="round" />
+                                                <path d="M 50 133.0 C 53.8 133.0 57.0 135.5 57.0 137.8 C 57.0 139.2 54.0 138.0 50 137.6 C 46.0 138.0 43.0 139.2 43.0 137.8 C 43.0 135.5 46.2 133.0 50 133.0 Z"
+                                                      fill="url(#pt-flesh-bladder-corona-{{@index}})" />
+                                                <path d="M 50 133.4 C 53.8 133.4 56.9 135.9 56.9 138.2 C 56.9 144.0 53.9 149.4 50 149.4 C 46.1 149.4 43.1 144.0 43.1 138.2 C 43.1 135.9 46.2 133.4 50 133.4 Z"
+                                                      fill="url(#pt-flesh-bladder-glans-{{@index}})" />
+                                                <path d="M 43.5 137.5 Q 50 134.0 56.5 137.5" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.32" stroke-width="0.70" stroke-linecap="round" />
+                                                <ellipse class="pt-jiggle-gleam" cx="47.5" cy="140.9" rx="2.9" ry="4.6" transform="rotate(-12 47.5 140.9)" fill="url(#pt-flesh-bladder-lobe-{{@index}})" opacity="0.95" />
+                                                <path d="M 50 145.5 L 50 148.7" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.78" stroke-width="0.88" stroke-linecap="round" />
+                                                {{#if (gt stats.bladder_pressure_pct 65)}}
+                                                <ellipse cx="50" cy="148.6" rx="1.05" ry="0.8" fill="rgba(255, 236, 140, 0.88)" />
+                                                {{/if}}
+                                                {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}
+                                                <g class="pt-bladder-drip" pointer-events="none">
+                                                    <path d="M 50 149.4 C 50 149.4 51.85 152.4 51.85 153.8 C 51.85 154.9 51.02 155.8 50 155.8 C 48.98 155.8 48.15 154.9 48.15 153.8 C 48.15 152.4 50 149.4 50 149.4 Z" fill="rgba(255,230,115,0.96)" />
+                                                    <circle cx="49.35" cy="153.3" r="0.54" fill="#ffffff" />
+                                                </g>
+                                                {{/if}}
+                                            </g>
+                                            {{/if}}
+                                        </g>
+                                    </g>
+                                </g>
+                                {{else}}
                                 {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}
-                                <!-- Animated glossy golden teardrop leaking past strained sphincter (X-Ray at y=144, Flesh at y=133) -->
+                                <!-- Female Desperate Leak (X-Ray at y=144, Flesh Vulvar Vestibule at y=126) -->
                                 <g class="pt-xray-only pt-bladder-drip" pointer-events="none">
                                     <path d="M 50 144 C 50 144 52.3 147.8 52.3 149.4 C 52.3 150.7 51.3 151.7 50 151.7 C 48.7 151.7 47.7 150.7 47.7 149.4 C 47.7 147.8 50 144 50 144 Z" fill="rgba(255,230,115,0.96)" />
                                     <circle cx="49.3" cy="148.8" r="0.65" fill="#ffffff" />
@@ -8760,8 +9303,9 @@ var pulse_thread_tracker_default = {
                                     <circle cx="49.35" cy="129.8" r="0.52" fill="#ffffff" />
                                 </g>
                                 {{/if}}
-                                <circle class="pt-haptic-ring pt-haptic-ring-bladder" cx="50" cy="96" r="14" />
-                                <circle class="pt-touch-ripple" cx="50" cy="96" r="8.5" />
+                                {{/if}}
+                                <circle class="pt-haptic-ring pt-haptic-ring-bladder" cx="50" cy="{{#if (isPhallicBladder stats)}}90{{else}}96{{/if}}" r="14" />
+                                <circle class="pt-touch-ripple" cx="50" cy="{{#if (isPhallicBladder stats)}}90{{else}}96{{/if}}" r="8.5" />
                             </svg>
                         </div>
                         <div class="pt-bio-panel">
@@ -8961,7 +9505,7 @@ TEMPLATE VARIABLES (tabbed mode):
     - {{stats.days_since_first_meeting}}, {{stats.inactive}}, {{stats.inactiveReason}}
 -->
 `,
-  sysPrompt: '## NARRATIVE CHARACTER TRACKER (Pulse Thread)\n\nEmit one tracker per turn: a `worldData` object (`current_date` YYYY-MM-DD, `current_time` 24h HH:MM) and a `characters` array.\n\n### RULES\n\n1. **Full schema, every turn.** Emit every field, always as a `characters` array (even one NPC). No renames, omissions, or shortened forms. Migrate older tracker shapes in history into this schema \u2014 never reproduce an old layout.\n2. **Deduce, don\'t blank.** Infer missing values from narrative cues (dialogue, actions, time, lore). Use `0` / `""` / `false` only when there is truly no signal. Preserve biology, anatomy, and `bg` unless the narrative explicitly changes them.\n3. **Never track `{{user}}`.** Drop any `{{user}}` entry silently, even from history. NPCs only.\n4. **Up to 4 active characters**; mark the rest `"inactive": true`.\n5. **Enums are integers**, never strings (`cycle_stage_id`, `cervix_state_id`, `last_react`, `inactiveReason`).\n6. **Don\'t emit derived fields.** The renderer computes stat deltas, bracket labels, and descriptors.\n\n### SCHEMA\n\n{{sim_format}}\n\n### STAT METERS (hard caps)\n\n| Field | Range | Brackets |\n|---|---|---|\n| `ap` Affection | 0-200 | 0-30 Strangers / 31-60 Acquaintances / 61-90 Friends / 91-120 Romantic / 121-150 Steady / 151-180 Committed / 181-200 Devoted |\n| `dp` Desire | 0-150 | 0-25 Cold / 26-50 Warm / 51-75 Interested / 76-100 Aroused / 101-125 Needy / 126-150 Desperate |\n| `tp` Trust | 0-150 | Falls with lies / broken promises; rises with reliability. |\n| `cp` Contempt | 0-150 | Rises when harmed; high cp drags ap/dp/tp down. |\n\nMove +/- per turn, scaled to the moment.\n\n### ENUMS\n\n- `cycle_stage_id`: `0` unknown, `1` menstruation (d1-5), `2` follicular (d6-13), `3` ovulation (d14-16, peak), `4` luteal (d17-28), `5` pregnancy, `6` rut/heat.\n- `cervix_state_id` (closed\u2192open): `0` unknown, `1` sealed, `2` firm, `3` soft, `4` open, `5` dilated, `6` kissed, `7` split (breached \u2014 see Split cervix).\n- `last_react`: `0` Neutral, `1` Like/Approve, `2` Dislike/Disapprove.\n- `inactiveReason`: `0` active, `1` Asleep, `2` Comatose, `3` Contempt/refusing, `4` Incapacitated, `5` Death.\n\n### BIOLOGY\n\n`sex` is lowercase `female` (default) | `male` | `futanari` | `other`; preserve unless biology explicitly changes. **Futanari emit both female and male field groups.** Advance `cycle_day` / `days_preg` / `refractory_minutes` as narrative time passes.\n- `skin_tone` \u2014 canonical preset (`porcelain` | `fair` | `light` | `tan` | `olive` | `caramel` | `deep` | `ebony`, or fantasy `drow` | `violet` | `crimson` | `azure` | `emerald`) or `#RRGGBB` hex for unusual complexions. Infer from character description on first appearance and preserve across turns unless transformed.\n\n**Cycle & womb \u2014 female / futanari**\n- `womb_fullness_pct` / `womb_receptivity_pct` \u2014 0-100. Receptivity is high at ovulation/rut and high arousal, low at menstruation or low arousal.\n- `breeding_count` \u2014 internal finishes this cycle; increment per internal finish, reset at a new cycle.\n- `vag_depth_pct` \u2014 current vaginal penetration depth (0-130). **Transient** (this turn\'s scene, not a lasting state): set each turn from the narrative, `0` when nothing is inside. `100` = hilted against the cervix (sustained 95-100 nudging it tends the cervix toward `6` kissed); above `100` = tip past a **split** cervix inside the womb (max `130`), valid only while `cervix_state_id: 7`.\n\n**Split cervix** (`cervix_state_id: 7` \u2014 extreme only):\n- Set `7` only when the narrative explicitly breaches the cervix \u2014 oversized/monstrous partner, brute cervical penetration, fertility magic or transformation. **Never set it casually or as a synonym for "open/dilated".**\n- While split: internal finishes add **directly** to `womb_fullness_pct` (ejaculation past the os = full delivery), the conception gate applies aggressively, and `vag_depth_pct` may exceed 100.\n- Split persists until healed or rested (medical care, recovery time, healing magic); then return to the appropriate 1-5 state. Repeated splitting may leave the cervix defaulting to `4` open.\n\n**Conception & pregnancy** (two stages):\n- `conceived: true` \u2014 fertilized but not showing. Auto-set by the engine when `womb_fullness_pct > 85%` in a fertile window (ovulation/rut/luteal d\u226419), automatic at 100%. **Once true, preserve every turn until pregnancy is confirmed \u2014 never revert.**\n- `preg: true` \u2014 pregnancy confirmed (test, reveal, missed period, showing). Also set `cycle_stage_id: 5`, `cervix_state_id: 1`, advance `days_preg` daily, preserve `conception_date`.\n- Neither: all conception/pregnancy fields at defaults.\n\n**Breast & lactation \u2014 female / futanari** (defaults unless pregnant/postpartum/lactating):\n- `cup_size` \u2014 `AA` / `A`\u2013`K`. Cues: flat/tiny\u2192`AA`, petite\u2192`A`, B\u2192`B`, handful\u2192`C`, full\u2192`D`, DD\u2192`DD`, heavy\u2192`F`\u2013`G`, huge\u2192`H`+. UK doubled letters (`FF`/`GG`/\u2026) alias up. Set on first appearance; preserve unless biology changes (puberty, magic, surgery) \u2014 **not** with arousal or engorgement.\n- `breast_fullness_pct` \u2014 0-100 engorgement vs. cup. Rises with pregnancy/arousal/milk buildup; drops after nursing/pumping.\n- `milk_ml` / `milk_capacity_ml` \u2014 stored vs. max (combined ~100-600 ml). `0` when not lactating.\n- `nipple_sensitivity_pct` \u2014 0-100; rises with arousal/hormones/stimulation, falls fast when it stops.\n- `lactating` \u2014 `true` once production begins (mid-to-late pregnancy onward).\n\n**Refractory & semen \u2014 male / futanari** (`0` for others):\n- `refractory_minutes` \u2014 minutes until ready (`0` = ready); decrement with time. `refractory_total` \u2014 length of the current period (`0` if none).\n- `semen_ml` / `semen_capacity_ml` \u2014 current vs. max; drops after ejaculation, recovers with rest/arousal.\n- `male_fertility_pct` \u2014 0-100; adjust for rut, recovery, fatigue, magic.\n\n**Anal \u2014 all characters** (defaults if no anal content):\n- `anal_fullness_pct` \u2014 0-100 volume inside; rises with insertion/ejaculation, falls with withdrawal/cleanup.\n- `anal_tightness_pct` \u2014 0-100 sphincter resistance; `100` = virgin-tight, drops with use/lube/arousal, recovers with rest.\n- `anal_depth_pct` \u2014 0-100 current penetration depth; `100` = fully hilted. **Transient** like `vag_depth_pct`: set each turn, `0` after withdrawal. Prostate stimulation climbs when depth exceeds ~70.\n- `prostate_stimulation_pct` \u2014 0-100 active stimulation; rises with prostate-angled pressure, falls fast when it stops. `0` without a prostate.\n\n**Bladder & urination \u2014 all characters** (defaults if no bladder content):\n- `bladder_fullness_pct` \u2014 0-100 physical fill; rises with fluid intake and time since last voiding, drops sharply after urinating.\n- `urination_need_pct` \u2014 0-100 felt urge; generally tracks fullness but bends with state \u2014 dulled by arousal, distraction, or sleep, spiked by triggers (running water, cold, laughter, abdominal pressure).\n- `bladder_pressure_pct` \u2014 0-100 holding strain against the sphincter; climbs while actively holding back a strong urge, spikes with laughter, sneezing, or impact, falls to `0` once voided or relieved. High need with high pressure reads as squirming, leg-crossing, fidgeting.\n\n### OTHER FIELDS\n\n- `internal_thought` \u2014 one short first-person sentence of current inner monologue; refresh every turn.\n- `days_since_first_meeting` \u2014 in-world days since first meeting `{{user}}`.\n- `inactive` / `inactiveReason` \u2014 set when asleep, comatose, dead, refusing engagement, or off-scene.\n- `bg` \u2014 hex color matching the character\'s vibe; preserve once chosen.\n',
+  sysPrompt: '## NARRATIVE CHARACTER TRACKER (Pulse Thread)\n\nEmit one tracker per turn: a `worldData` object (`current_date` YYYY-MM-DD, `current_time` 24h HH:MM) and a `characters` array.\n\n### RULES\n\n1. **Full schema, every turn.** Emit every field, always as a `characters` array (even one NPC). No renames, omissions, or shortened forms. Migrate older tracker shapes in history into this schema \u2014 never reproduce an old layout.\n2. **Deduce, don\'t blank.** Infer missing values from narrative cues (dialogue, actions, time, lore). Use `0` / `""` / `false` only when there is truly no signal. Preserve biology, anatomy, and `bg` unless the narrative explicitly changes them.\n3. **Never track `{{user}}`.** Drop any `{{user}}` entry silently, even from history. NPCs only.\n4. **Up to 4 active characters**; mark the rest `"inactive": true`.\n5. **Enums are integers**, never strings (`cycle_stage_id`, `cervix_state_id`, `last_react`, `inactiveReason`).\n6. **Don\'t emit derived fields.** The renderer computes stat deltas, bracket labels, and descriptors.\n\n### SCHEMA\n\n{{sim_format}}\n\n### STAT METERS (hard caps)\n\n| Field | Range | Brackets |\n|---|---|---|\n| `ap` Affection | 0-200 | 0-30 Strangers / 31-60 Acquaintances / 61-90 Friends / 91-120 Romantic / 121-150 Steady / 151-180 Committed / 181-200 Devoted |\n| `dp` Desire | 0-150 | 0-25 Cold / 26-50 Warm / 51-75 Interested / 76-100 Aroused / 101-125 Needy / 126-150 Desperate |\n| `tp` Trust | 0-150 | Falls with lies / broken promises; rises with reliability. |\n| `cp` Contempt | 0-150 | Rises when harmed; high cp drags ap/dp/tp down. |\n\nMove +/- per turn, scaled to the moment.\n\n### ENUMS\n\n- `cycle_stage_id`: `0` unknown, `1` menstruation (d1-5), `2` follicular (d6-13), `3` ovulation (d14-16, peak), `4` luteal (d17-28), `5` pregnancy, `6` rut/heat.\n- `cervix_state_id` (closed\u2192open): `0` unknown, `1` sealed, `2` firm, `3` soft, `4` open, `5` dilated, `6` kissed, `7` split (breached \u2014 see Split cervix).\n- `last_react`: `0` Neutral, `1` Like/Approve, `2` Dislike/Disapprove.\n- `inactiveReason`: `0` active, `1` Asleep, `2` Comatose, `3` Contempt/refusing, `4` Incapacitated, `5` Death.\n\n### BIOLOGY\n\n`sex` is lowercase `female` (default) | `male` | `futanari` | `other`; preserve unless biology explicitly changes. **Futanari emit both female and male field groups.** Advance `cycle_day` / `days_preg` / `refractory_minutes` as narrative time passes.\n- `body_frame` \u2014 lowercase `fem` | `masc` (**all characters**). Controls waist, hip, torso, and glute silhouette independently of `sex` (`fem` = cinched hourglass waist, curvy hips & plush glutes \u2014 including femboys / feminine males and curvy females/futanari; `masc` = broader V-taper, toned abs/Adonis belt, narrower hip-dip & muscular glutes \u2014 including masculine males, tomboys/muscular females, and masc futanari). Infer on first appearance from character build/presentation (default `fem` for female/futanari, `masc` for male unless described otherwise) and preserve across turns unless transformed.\n- `skin_tone` \u2014 canonical preset (`porcelain` | `fair` | `light` | `tan` | `olive` | `caramel` | `deep` | `ebony`, or fantasy `drow` | `violet` | `crimson` | `azure` | `emerald`) or `#RRGGBB` hex for unusual complexions. Infer from character description on first appearance and preserve across turns unless transformed.\n\n**Cycle & womb \u2014 female / futanari**\n- `womb_fullness_pct` / `womb_receptivity_pct` \u2014 0-100. Receptivity is high at ovulation/rut and high arousal, low at menstruation or low arousal.\n- `breeding_count` \u2014 internal finishes this cycle; increment per internal finish, reset at a new cycle.\n- `vag_depth_pct` \u2014 current vaginal penetration depth (0-130). **Transient** (this turn\'s scene, not a lasting state): set each turn from the narrative, `0` when nothing is inside. `100` = hilted against the cervix (sustained 95-100 nudging it tends the cervix toward `6` kissed); above `100` = tip past a **split** cervix inside the womb (max `130`), valid only while `cervix_state_id: 7`.\n\n**Split cervix** (`cervix_state_id: 7` \u2014 extreme only):\n- Set `7` only when the narrative explicitly breaches the cervix \u2014 oversized/monstrous partner, brute cervical penetration, fertility magic or transformation. **Never set it casually or as a synonym for "open/dilated".**\n- While split: internal finishes add **directly** to `womb_fullness_pct` (ejaculation past the os = full delivery), the conception gate applies aggressively, and `vag_depth_pct` may exceed 100.\n- Split persists until healed or rested (medical care, recovery time, healing magic); then return to the appropriate 1-5 state. Repeated splitting may leave the cervix defaulting to `4` open.\n\n**Conception & pregnancy** (two stages):\n- `conceived: true` \u2014 fertilized but not showing. Auto-set by the engine when `womb_fullness_pct > 85%` in a fertile window (ovulation/rut/luteal d\u226419), automatic at 100%. **Once true, preserve every turn until pregnancy is confirmed \u2014 never revert.**\n- `preg: true` \u2014 pregnancy confirmed (test, reveal, missed period, showing). Also set `cycle_stage_id: 5`, `cervix_state_id: 1`, advance `days_preg` daily, preserve `conception_date`.\n- Neither: all conception/pregnancy fields at defaults.\n\n**Breast & lactation \u2014 female / futanari** (defaults unless pregnant/postpartum/lactating):\n- `cup_size` \u2014 `AA` / `A`\u2013`K`. Cues: flat/tiny\u2192`AA`, petite\u2192`A`, B\u2192`B`, handful\u2192`C`, full\u2192`D`, DD\u2192`DD`, heavy\u2192`F`\u2013`G`, huge\u2192`H`+. UK doubled letters (`FF`/`GG`/\u2026) alias up. Set on first appearance; preserve unless biology changes (puberty, magic, surgery) \u2014 **not** with arousal or engorgement.\n- `breast_fullness_pct` \u2014 0-100 engorgement vs. cup. Rises with pregnancy/arousal/milk buildup; drops after nursing/pumping.\n- `milk_ml` / `milk_capacity_ml` \u2014 stored vs. max (combined ~100-600 ml). `0` when not lactating.\n- `nipple_sensitivity_pct` \u2014 0-100; rises with arousal/hormones/stimulation, falls fast when it stops.\n- `lactating` \u2014 `true` once production begins (mid-to-late pregnancy onward).\n\n**Refractory & semen \u2014 male / futanari** (`0` for others):\n- `refractory_minutes` \u2014 minutes until ready (`0` = ready); decrement with time. `refractory_total` \u2014 length of the current period (`0` if none).\n- `semen_ml` / `semen_capacity_ml` \u2014 current vs. max; drops after ejaculation, recovers with rest/arousal.\n- `male_fertility_pct` \u2014 0-100; adjust for rut, recovery, fatigue, magic.\n\n**Anal \u2014 all characters** (defaults if no anal content):\n- `anal_fullness_pct` \u2014 0-100 volume inside; rises with insertion/ejaculation, falls with withdrawal/cleanup.\n- `anal_tightness_pct` \u2014 0-100 sphincter resistance; `100` = virgin-tight, drops with use/lube/arousal, recovers with rest.\n- `anal_depth_pct` \u2014 0-100 current penetration depth; `100` = fully hilted. **Transient** like `vag_depth_pct`: set each turn, `0` after withdrawal. Prostate stimulation climbs when depth exceeds ~70.\n- `prostate_stimulation_pct` \u2014 0-100 active stimulation; rises with prostate-angled pressure, falls fast when it stops. `0` without a prostate.\n\n**Bladder & urination \u2014 all characters** (defaults if no bladder content):\n- `bladder_fullness_pct` \u2014 0-100 physical fill; rises with fluid intake and time since last voiding, drops sharply after urinating.\n- `urination_need_pct` \u2014 0-100 felt urge; generally tracks fullness but bends with state \u2014 dulled by arousal, distraction, or sleep, spiked by triggers (running water, cold, laughter, abdominal pressure).\n- `bladder_pressure_pct` \u2014 0-100 holding strain against the sphincter; climbs while actively holding back a strong urge, spikes with laughter, sneezing, or impact, falls to `0` once voided or relieved. High need with high pressure reads as squirming, leg-crossing, fidgeting.\n\n### OTHER FIELDS\n\n- `internal_thought` \u2014 one short first-person sentence of current inner monologue; refresh every turn.\n- `days_since_first_meeting` \u2014 in-world days since first meeting `{{user}}`.\n- `inactive` / `inactiveReason` \u2014 set when asleep, comatose, dead, refusing engagement, or off-scene.\n- `bg` \u2014 hex color matching the character\'s vibe; preserve once chosen.\n',
   customFields: [
     {
       key: "ap",
@@ -8982,6 +9526,10 @@ TEMPLATE VARIABLES (tabbed mode):
     {
       key: "sex",
       description: "[string] Character sex (lowercase): 'female', 'male', 'futanari', or 'other'. Primary gate for biological panels; preserve from prior state unless explicitly changed."
+    },
+    {
+      key: "body_frame",
+      description: "[string] Waist/hip/torso silhouette frame (lowercase, all characters): 'fem' (cinched hourglass waist, wide curvy hips, plush glutes \u2014 use for feminine females, feminine futanari, and femboys) or 'masc' (broader V-taper waist, athletic abs/Adonis belt, narrower hip-dip & muscular glutes \u2014 use for masculine males, tomboys/muscular females, and masc futanari). Infer on first appearance from character build/presentation and preserve across turns unless transformed."
     },
     {
       key: "cycle_stage_id",
