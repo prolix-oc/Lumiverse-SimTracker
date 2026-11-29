@@ -2,10 +2,10 @@
  * Real-Foley Organic Audio & Continuous Drag-Intensity Engine (`organAudio.ts`)
  *
  * Uses curated Public-Domain / CC0 real-world foley recordings (embedded offline
- * in `organAudioSamples.ts` as 22.05 kHz closed-loop 8-bit Smooth Mu-Law — ~44 dB
- * SNR, zero synth oscillators, zero ADPCM slew-overload crunch, zero external
- * network fetches) paired with a 60fps continuous drag-intensity modulator.
- *
+ * in `organAudioSamples.ts` at native 48,000 Hz studio sample rate in closed-loop
+ * 8-bit Smooth Mu-Law — ~48 dB SNR, 24 kHz Nyquist, zero synth oscillators, zero
+ * ADPCM slew-overload crunch, zero external network fetches) paired with a 60fps
+ * continuous drag-intensity modulator.
  * Non-Secure Context / LAN Compatibility (`http://192.168.x.x`, `isSecureContext === false`):
  * - Uses ZERO `[SecureContext]` APIs (no `AudioWorklet`, no `mediaDevices`, no `btoa`/`atob`).
  * - Dual-driver architecture for BOTH one-shot impacts AND continuous drag loops:
@@ -392,7 +392,7 @@ export function unlockOrganAudio(): void {
   if (ctx && ctx.state !== "running") {
     try {
       void ctx.resume()?.catch(() => {});
-      const silent = ctx.createBuffer(1, 1, 22050);
+      const silent = ctx.createBuffer(1, 1, SAMPLE_RATE);
       const src = ctx.createBufferSource();
       src.buffer = silent;
       src.connect(ctx.destination);
@@ -472,7 +472,7 @@ function playViaWebAudio(
         }
         const smoothLp = ctx.createBiquadFilter();
         smoothLp.type = "lowpass";
-        smoothLp.frequency.value = Math.max(1500, Math.min(5800, 4400 * brightness));
+        smoothLp.frequency.value = Math.max(2200, Math.min(11800, 8200 * brightness));
         smoothLp.Q.value = 0.52;
         tail.connect(smoothLp);
         tail = smoothLp;
@@ -730,8 +730,8 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         baseRate: 0.66,
         rateRange: 0.56,
         tensionPitchGain: 0.24,
-        minCutoffHz: 520,
-        maxCutoffHz: 6800,
+        minCutoffHz: 680,
+        maxCutoffHz: 9200,
         gainScale: 0.96,
         pan,
       };
@@ -743,8 +743,8 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         baseRate: 0.74,
         rateRange: 0.52,
         tensionPitchGain: 0.20,
-        minCutoffHz: 1450,
-        maxCutoffHz: 4800,
+        minCutoffHz: 1750,
+        maxCutoffHz: 9600,
         gainScale: 1.02,
         pan,
       };
@@ -758,8 +758,8 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         baseRate: 0.64,
         rateRange: 0.50,
         tensionPitchGain: 0.24,
-        minCutoffHz: 420,
-        maxCutoffHz: 4200,
+        minCutoffHz: 520,
+        maxCutoffHz: 6400,
         gainScale: 0.94,
         pan,
       };
@@ -774,8 +774,8 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         baseRate: kind === "womb" || kind === "bladder" ? 0.68 : 0.82,
         rateRange: 0.48,
         tensionPitchGain: 0.22,
-        minCutoffHz: 380,
-        maxCutoffHz: 3800,
+        minCutoffHz: 480,
+        maxCutoffHz: 6800,
         gainScale: cl?.contains("is-full") || cl?.contains("is-urgent") || cl?.contains("evt-fill-surge") ? 0.98 : 0.82,
         pan,
       };
@@ -787,8 +787,8 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         baseRate: 0.68,
         rateRange: 0.44,
         tensionPitchGain: 0.22,
-        minCutoffHz: 380,
-        maxCutoffHz: 3400,
+        minCutoffHz: 460,
+        maxCutoffHz: 5800,
         gainScale: 0.86,
         pan,
       };
@@ -802,8 +802,8 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         baseRate: 0.68 * massPitch,
         rateRange: 0.46 * massPitch,
         tensionPitchGain: 0.24,
-        minCutoffHz: 380,
-        maxCutoffHz: 4400,
+        minCutoffHz: 480,
+        maxCutoffHz: 7200,
         gainScale: 0.88,
         pan,
       };
@@ -816,8 +816,8 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         baseRate: 0.78,
         rateRange: 0.44,
         tensionPitchGain: 0.20,
-        minCutoffHz: 420,
-        maxCutoffHz: 3600,
+        minCutoffHz: 520,
+        maxCutoffHz: 6200,
         gainScale: 0.76,
         pan,
       };
@@ -851,11 +851,11 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
     ),
   );
 
-  // Dynamic timbre openness: stays silky & smooth (never exceeding 5.2 kHz harshness)
+  // Dynamic timbre openness across full 48 kHz studio spectrum (smooth Butterworth Q=0.54)
   const brightnessNorm = Math.max(0, Math.min(1, speedNorm * 0.65 + tension * 0.35 + s.arousalWetness * 0.22));
   const cutoffHz = Math.min(
-    5200,
-    (profile.minCutoffHz + Math.pow(brightnessNorm, 1.1) * (Math.min(5000, profile.maxCutoffHz) - profile.minCutoffHz)) * Math.min(1.08, s.xrayBoost),
+    10800,
+    (profile.minCutoffHz + Math.pow(brightnessNorm, 1.1) * (profile.maxCutoffHz - profile.minCutoffHz)) * Math.min(1.12, s.xrayBoost),
   );
   // Crossfade between primary & secondary texture beds based on intensity + physiological wetness
   // (e.g. penis/vagina warm skin glide -> intense wet schlick; breast soft stretch -> lactating slosh)
