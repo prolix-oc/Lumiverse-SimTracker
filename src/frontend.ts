@@ -3541,6 +3541,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
       const rDrag = activeRingDrag;
       activeRingDrag = null;
       const { ring, strongEl, spanEl, origStrong, origSpan, origAccent, lastDay } = rDrag;
+      if (isOrganSfxEnabled(ring)) unlockOrganAudio();
       ring.classList.remove("is-grabbed", "is-scrubbing");
       ring.style.removeProperty("--ring-rx");
       ring.style.removeProperty("--ring-ry");
@@ -3564,6 +3565,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
     const drag = activeDrag;
     activeDrag = null;
     const { state } = drag;
+    if (isOrganSfxEnabled(state.el)) unlockOrganAudio();
     stopOrganDragAudio();
     state.grabbed = false;
     state.el.classList.remove("is-grabbed");
@@ -5410,6 +5412,7 @@ export function setup(ctx: SpindleFrontendContext) {
     rootOpen?: boolean;
     motionOn?: boolean;
     xrayOn?: boolean;
+    sfxOn?: boolean;
     activeCharIndex?: number;
   };
 
@@ -5419,12 +5422,14 @@ export function setup(ctx: SpindleFrontendContext) {
     const rootCb = root.querySelector<HTMLInputElement>(".pt-root-toggle");
     const motionCb = root.querySelector<HTMLInputElement>(".pt-motion-toggle");
     const xrayCb = root.querySelector<HTMLInputElement>(".pt-xray-toggle");
+    const sfxCb = root.querySelector<HTMLInputElement>(".pt-sfx-toggle");
     const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
     const activeIdx = radios.findIndex((r) => r.checked);
     return {
       rootOpen: rootCb ? rootCb.checked : undefined,
       motionOn: motionCb ? motionCb.checked : undefined,
       xrayOn: xrayCb ? xrayCb.checked : undefined,
+      sfxOn: sfxCb ? sfxCb.checked : undefined,
       activeCharIndex: activeIdx >= 0 ? activeIdx : undefined,
     };
   };
@@ -5444,6 +5449,7 @@ export function setup(ctx: SpindleFrontendContext) {
     applyCb(".pt-root-toggle", snap.rootOpen);
     applyCb(".pt-motion-toggle", snap.motionOn);
     applyCb(".pt-xray-toggle", snap.xrayOn);
+    applyCb(".pt-sfx-toggle", snap.sfxOn);
     if (snap.activeCharIndex !== undefined) {
       const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
       if (radios[snap.activeCharIndex]) {
@@ -6152,6 +6158,19 @@ export function setup(ctx: SpindleFrontendContext) {
     }
     inlineProcessor.processAll();
     setStatus(`Previewing template: ${preset.templateName}. Click Save Settings to keep it.`);
+  });
+
+  const panelSfxToggle = byId<HTMLInputElement>("sst-lumi-sfx");
+  panelSfxToggle?.addEventListener("change", () => {
+    const next = Boolean(panelSfxToggle.checked);
+    config = { ...config, enableOrganSfx: next };
+    setGlobalOrganSfxEnabled(next);
+    writeStoredSfxPreference(next);
+    syncOrganSfxCheckboxes(document, next);
+    if (next) {
+      unlockOrganAudio();
+      playOrganSound("dial-tick", panelSfxToggle, { gain: 0.34, rate: 0.92 });
+    }
   });
 
   saveButton?.addEventListener("click", () => {

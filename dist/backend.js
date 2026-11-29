@@ -5170,8 +5170,11 @@ var pulse_thread_tracker_default = {
 
     .pt-xray-only {
         opacity: 0;
-        pointer-events: none !important;
         transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-xray-only {
+        pointer-events: none !important;
     }
 
     .pt-no-hit {
@@ -5198,11 +5201,6 @@ var pulse_thread_tracker_default = {
 
     .pt-xray-toggle:checked ~ .pt-root-body .pt-xray-only {
         opacity: 1;
-        pointer-events: auto;
-    }
-
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-xray-only.pt-no-hit {
-        pointer-events: none !important;
     }
 
     .pt-xray-layer {
@@ -7461,6 +7459,7 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-ovary" data-pt-tip="{{physiology.fleshOvaryTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}20{{/if}}" cy="88" rx="14" ry="20" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}20{{/if}}" cy="90" rx="9" ry="14" transform="rotate(-12 {{#if (isMascFrame stats)}}24{{else}}20{{/if}} 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
                                         {{#if physiology.isOvulating}}
                                         <ellipse cx="{{#if (isMascFrame stats)}}26{{else}}23{{/if}}" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
@@ -7485,6 +7484,7 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-ovary" data-pt-tip="{{physiology.fleshOvaryTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}80{{/if}}" cy="88" rx="14" ry="20" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}80{{/if}}" cy="90" rx="9" ry="14" transform="rotate(12 {{#if (isMascFrame stats)}}76{{else}}80{{/if}} 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
                                         {{#if physiology.isOvulating}}
                                         <ellipse cx="{{#if (isMascFrame stats)}}74{{else}}77{{/if}}" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
@@ -7543,6 +7543,7 @@ var pulse_thread_tracker_default = {
                                     <!-- FLESH MODE: Seamless Airbrushed Lower-Belly Swell (ZERO hard lines or circles!) -->
                                     <g class="pt-flesh-only" data-pt-action="pulse-cervix" data-pt-tip="{{physiology.fleshWombTip}}">
                                         <g class="pt-flesh-belly-dome">
+                                            <ellipse cx="50" cy="80" rx="28" ry="30" fill="transparent" />
                                             <!-- Pure zero-edge-opacity radial lower-belly dome (ZERO solid-fill ellipses!) -->
                                             <ellipse cx="50" cy="91" rx="26" ry="20" fill="url(#pt-flesh-belly-dome-{{@index}})" />
                                             <ellipse class="pt-flesh-arousal-blush" cx="50" cy="95" rx="21" ry="16" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
@@ -7669,6 +7670,7 @@ var pulse_thread_tracker_default = {
 
                                     <!-- FLESH MODE: Crotch-Apex Mons Pubis, Clitoral Hood & Sculpted Labia (y=111..131.2, 36 units of plush thighs below!) -->
                                     <g class="pt-flesh-only" data-pt-action="clench-vag" data-pt-tip="{{physiology.fleshVagTip}}">
+                                        <ellipse cx="50" cy="122" rx="19" ry="18" fill="transparent" />
                                         <ellipse cx="50" cy="110" rx="15" ry="9.5" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.64" />
                                         <ellipse class="pt-flesh-arousal-blush" cx="50" cy="122" rx="12" ry="10.5" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
                                         <ellipse cx="50" cy="122.5" rx="7.2" ry="9.5" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.86" />
@@ -8082,6 +8084,7 @@ var pulse_thread_tracker_default = {
 
                                         <!-- FLESH MODE: Naturally Proportioned Pendulous Asymmetrical Scrotal Sac (x=31..69, y=83..118.5) -->
                                         <g class="pt-flesh-only" mask="url(#pt-flesh-male-mask-{{@index}})" data-pt-action="pulse-male" data-pt-tip="{{physiology.fleshTestesTip}}">
+                                            <ellipse cx="50" cy="103" rx="24" ry="22" fill="transparent" />
                                             <path d="M 41.5 82.5 C 34.5 85.8 30.8 94.2 31.4 105.2 C 32.0 114.2 37.5 119.2 44.2 118.6 C 47.6 118.2 49.4 115.8 50.2 113.8 C 51.4 115.4 53.6 117.2 57.2 116.9 C 63.8 116.4 68.4 111.2 68.6 102.8 C 68.8 93.2 64.2 85.4 58.5 82.5 Z"
                                                   fill="url(#pt-flesh-scrotum-sac-{{@index}})" />
                                             <ellipse cx="50.2" cy="103" rx="3.8" ry="13.5" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
@@ -8171,6 +8174,7 @@ var pulse_thread_tracker_default = {
 
                                             <!-- FLESH MODE: Naturally Proportioned Skin-Matched Erect Shaft (x=41.8..58.2, root y=86.5 -> neck y=42.5) -->
                                             <g class="pt-flesh-only">
+                                                <rect x="36" y="24" width="28" height="65" rx="12" fill="transparent" />
                                                 <ellipse cx="50" cy="86.5" rx="10.5" ry="4.4" fill="{{skinPalette.genitalSub}}" opacity="0.58" />
                                                 <path d="M 41.4 86.5 C 41.7 73 42.2 57 42.8 42.2 L 57.2 42.2 C 57.8 57 58.3 73 58.6 86.5 C 55.6 89.2 44.4 89.2 41.4 86.5 Z"
                                                       fill="url(#pt-flesh-shaft-cyl-{{@index}})" />
@@ -8544,7 +8548,7 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-prostate" data-pt-tip="{{physiology.fleshProstateTip}}">
-                                        <ellipse cx="50" cy="121" rx="9" ry="5.5" fill="rgba(255,220,210,0.01)" />
+                                        <ellipse cx="50" cy="119" rx="13" ry="8" fill="transparent" />
                                         {{#if (gt stats.prostate_stimulation_pct 45)}}
                                         <ellipse class="pt-flesh-arousal-blush" cx="50" cy="118" rx="9.5" ry="5" fill="rgba(244, 114, 156, 0.30)" />
                                         {{/if}}
@@ -8604,6 +8608,7 @@ var pulse_thread_tracker_default = {
 
                                     <!-- FLESH MODE: Seamless Pear-Shaped Glute Volumes, Y-Tapered Cleft & Nestled Anal Rim -->
                                     <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <ellipse cx="50" cy="74" rx="40" ry="34" fill="transparent" />
                                         {{#if (isMascFrame stats)}}
                                         <!-- Compact High Muscular Glutes & Lateral Trochanteric Hip-Dip Hollows -->
                                         <g class="pt-sphincter-left">
@@ -9050,6 +9055,7 @@ var pulse_thread_tracker_default = {
                                         <path d="M 23.5 17.5 C 25.5 20.5 25.5 24.5 23.8 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshKidneyTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}29{{/if}}" cy="40" rx="13" ry="18" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}29{{/if}}" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.42" />
                                     </g>
                                 </g>
@@ -9061,6 +9067,7 @@ var pulse_thread_tracker_default = {
                                         <path d="M 76.5 17.5 C 74.5 20.5 74.5 24.5 76.2 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshKidneyTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}71{{/if}}" cy="40" rx="13" ry="18" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}71{{/if}}" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.42" />
                                     </g>
                                 </g>
@@ -9127,6 +9134,7 @@ var pulse_thread_tracker_default = {
                                     <!-- FLESH MODE: Distending Suprapubic Bladder Mound (+ Female Vulva OR Male/Futanari Base Cushions) -->
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshBladderTip}}">
                                         <g class="pt-flesh-bladder-dome">
+                                            <ellipse cx="50" cy="83" rx="28" ry="25" fill="transparent" />
                                             <ellipse cx="50" cy="{{#if (isPhallicBladder stats)}}86.5{{else}}88.5{{/if}}" rx="{{#if (isMascFrame stats)}}22{{else}}25{{/if}}" ry="{{#if (isPhallicBladder stats)}}16.5{{else}}18.8{{/if}}" fill="url(#pt-flesh-bladder-mound-{{@index}})" />
                                             <ellipse class="pt-flesh-arousal-blush" cx="50" cy="{{#if (isPhallicBladder stats)}}90.5{{else}}92.5{{/if}}" rx="{{#if (isMascFrame stats)}}19{{else}}21{{/if}}" ry="{{#if (isPhallicBladder stats)}}14.5{{else}}16{{/if}}" fill="url(#pt-flesh-bladder-blush-{{@index}})" />
                                             {{#if (gte stats.bladder_fullness_pct 55)}}
@@ -9222,6 +9230,7 @@ var pulse_thread_tracker_default = {
                                     <!-- FLESH MODE: Funnel-Rooted Skin-Matched Hanging Phallus & Sculpted Acorn Glans -->
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshUrethraTip}}">
                                         <g class="pt-flesh-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
+                                            <rect x="34" y="104" width="32" height="49" rx="13" fill="transparent" />
                                             {{#if (eq (bladderAnatomy stats) "male")}}
                                             <ellipse cx="50" cy="108.5" rx="14.5" ry="8.5" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
                                             <g mask="url(#pt-flesh-bladder-root-mask-{{@index}})">

@@ -218,6 +218,7 @@ let silentDataUriCache: string | null = null;
 
 let globalSfxEnabled = true;
 let activeWebVoices = 0;
+let unlockListenersArmed = false;
 
 function readStoredSfxPreference(): boolean | null {
   try {
@@ -247,11 +248,17 @@ export function setGlobalOrganSfxEnabled(enabled: boolean): void {
 
 export function isOrganSfxEnabled(contextNode?: Element | null): boolean {
   if (!globalSfxEnabled) return false;
+  const stored = readStoredSfxPreference();
   const root = contextNode?.closest?.(".pulse-tabbed-root")
     || (typeof document !== "undefined" ? document.querySelector(".pulse-tabbed-root") : null);
   const toggle = root?.querySelector<HTMLInputElement>(".pt-sfx-toggle");
-  if (toggle) return toggle.checked;
-  const stored = readStoredSfxPreference();
+  if (toggle) {
+    // Self-heal if virtualized chat remount dropped live `.checked` while `checked` attr remains
+    if (!toggle.checked && toggle.hasAttribute("checked") && stored !== false) {
+      toggle.checked = true;
+    }
+    return toggle.checked;
+  }
   return stored !== null ? stored : true;
 }
 
@@ -350,8 +357,39 @@ function ensureHtmlAudioPool(): HTMLAudioElement[] {
   return htmlAudioPool;
 }
 
+function maxSafeFilterHz(ctx: BaseAudioContext): number {
+  return Math.max(2400, Math.min(18000, (ctx.sampleRate || SAMPLE_RATE) * 0.46));
+}
+
+function armGlobalAudioUnlockListeners(): void {
+  if (typeof window === "undefined" || unlockListenersArmed) return;
+  unlockListenersArmed = true;
+  const gestureEvents = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+  const onUserGesture = () => {
+    if (!globalSfxEnabled) return;
+    unlockOrganAudio();
+    if (webAudioCtx && webAudioCtx.state === "running") {
+      unlockListenersArmed = false;
+      for (const ev of gestureEvents) {
+        window.removeEventListener(ev, onUserGesture, true);
+      }
+    }
+  };
+  for (const ev of gestureEvents) {
+    window.addEventListener(ev, onUserGesture, { capture: true, passive: true });
+  }
+}
+
+if (typeof window !== "undefined") {
+  armGlobalAudioUnlockListeners();
+}
+
 function ensureWebAudioGraph(): AudioContext | null {
   if (webAudioFailed || typeof window === "undefined") return null;
+  if (webAudioCtx && webAudioCtx.state === "closed") {
+    webAudioCtx = null;
+    webAudioMaster = null;
+  }
   if (!webAudioCtx) {
     const w = window as WebkitAudioWindow;
     const Ctor = w.AudioContext || w.webkitAudioContext;
@@ -360,21 +398,27 @@ function ensureWebAudioGraph(): AudioContext | null {
       return null;
     }
     try {
-      webAudioCtx = new Ctor();
-      const master = webAudioCtx.createGain();
+      const ctx = new Ctor();
+      const master = ctx.createGain();
       master.gain.value = 0.84;
-      if (typeof webAudioCtx.createDynamicsCompressor === "function") {
-        const comp = webAudioCtx.createDynamicsCompressor();
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        const comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -6;
         comp.knee.value = 18;
         comp.ratio.value = 3;
         comp.attack.value = 0.008;
         comp.release.value = 0.18;
         master.connect(comp);
-        comp.connect(webAudioCtx.destination);
+        comp.connect(ctx.destination);
       } else {
-        master.connect(webAudioCtx.destination);
+        master.connect(ctx.destination);
       }
+      ctx.onstatechange = () => {
+        if (ctx.state !== "running" && ctx.state !== "closed") {
+          armGlobalAudioUnlockListeners();
+        }
+      };
+      webAudioCtx = ctx;
       webAudioMaster = master;
     } catch {
       webAudioFailed = true;
@@ -389,10 +433,10 @@ export function unlockOrganAudio(): void {
   if (typeof window === "undefined") return;
 
   const ctx = ensureWebAudioGraph();
-  if (ctx && ctx.state !== "running") {
+  if (ctx && ctx.state !== "running" && ctx.state !== "closed") {
     try {
       void ctx.resume()?.catch(() => {});
-      const silent = ctx.createBuffer(1, 1, SAMPLE_RATE);
+      const silent = ctx.createBuffer(1, 32, ctx.sampleRate || SAMPLE_RATE);
       const src = ctx.createBufferSource();
       src.buffer = silent;
       src.connect(ctx.destination);
@@ -444,18 +488,19 @@ function playViaWebAudio(
     let tail: AudioNode = src;
 
     if (typeof ctx.createBiquadFilter === "function") {
+      const maxHz = maxSafeFilterHz(ctx);
       if (kind === "dial-tick") {
         // Velvet damped mechanical detent: warm low-mid cushion + smooth high roll-off (zero shrillness)
         const bodyShelf = ctx.createBiquadFilter();
         bodyShelf.type = "lowshelf";
-        bodyShelf.frequency.value = 320;
+        bodyShelf.frequency.value = Math.min(320, maxHz);
         bodyShelf.gain.value = 2.4;
         tail.connect(bodyShelf);
         tail = bodyShelf;
 
         const softLp = ctx.createBiquadFilter();
         softLp.type = "lowpass";
-        softLp.frequency.value = Math.max(920, Math.min(1500, 1280 * brightness));
+        softLp.frequency.value = Math.min(maxHz, Math.max(920, Math.min(1500, 1280 * brightness)));
         softLp.Q.value = 0.5;
         tail.connect(softLp);
         tail = softLp;
@@ -464,7 +509,7 @@ function playViaWebAudio(
         if (brightness > 1.03) {
           const liquidBody = ctx.createBiquadFilter();
           liquidBody.type = "peaking";
-          liquidBody.frequency.value = 1350;
+          liquidBody.frequency.value = Math.min(1350, maxHz);
           liquidBody.Q.value = 0.72;
           liquidBody.gain.value = Math.min(2.2, (brightness - 1.0) * 5.5);
           tail.connect(liquidBody);
@@ -472,7 +517,7 @@ function playViaWebAudio(
         }
         const smoothLp = ctx.createBiquadFilter();
         smoothLp.type = "lowpass";
-        smoothLp.frequency.value = Math.max(2200, Math.min(11800, 8200 * brightness));
+        smoothLp.frequency.value = Math.min(maxHz, Math.max(2200, Math.min(11800, 8200 * brightness)));
         smoothLp.Q.value = 0.52;
         tail.connect(smoothLp);
         tail = smoothLp;
@@ -612,8 +657,42 @@ export function playOrganSound(
       if (playViaWebAudio(ctx, kind, variation, gain, rate, pan, brightness)) {
         return true;
       }
-    } else if (ctx && ctx.state === "suspended") {
-      try { void ctx.resume()?.catch(() => {}); } catch { /* ignore */ }
+    } else if (ctx && ctx.state !== "closed") {
+      const queuedAt = now;
+      let settled = false;
+      const fallbackHtml = () => {
+        if (settled) return;
+        settled = true;
+        playViaHtmlAudioPool(variation, Math.min(1, gain), rate);
+      };
+      try {
+        const resumePromise = ctx.resume();
+        if (resumePromise && typeof resumePromise.then === "function") {
+          if (typeof window !== "undefined") {
+            window.setTimeout(() => {
+              if (!settled && ctx.state !== "running") fallbackHtml();
+            }, 36);
+          }
+          resumePromise.then(
+            () => {
+              if (settled) return;
+              const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - queuedAt;
+              if (elapsed <= 110 && ctx.state === "running" && isOrganSfxEnabled(contextNode)) {
+                settled = true;
+                if (!playViaWebAudio(ctx, kind, variation, gain, rate, pan, brightness)) {
+                  playViaHtmlAudioPool(variation, Math.min(1, gain), rate);
+                }
+              } else {
+                fallbackHtml();
+              }
+            },
+            fallbackHtml,
+          );
+          return true;
+        }
+      } catch {
+        // Fall through to HTMLAudio pool
+      }
     }
   }
 
@@ -657,6 +736,9 @@ interface ActiveDragAudioSession {
   arousalWetness: number; // 0..1 extra wetness/charge (e.g. stroking arousal or milking charge)
   lastMoveTs: number;
   lastStepTs: number;
+
+  primaryAsset: DecodedSampleAsset;
+  secondaryAsset: DecodedSampleAsset | null;
 
   // Web Audio continuous nodes (when AudioContext is running)
   ctx: AudioContext | null;
@@ -888,10 +970,10 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
 
   if (s.ctx && s.masterDragGain) {
     const tNow = s.ctx.currentTime;
+    const maxHz = maxSafeFilterHz(s.ctx);
     const tau = Math.max(0.012, Math.min(0.035, dtSec * 1.4));
     s.masterDragGain.gain.setTargetAtTime(totalGain, tNow, tau);
     if (s.primarySrc) {
-      // Randomize offset slightly less than smooth glide
       s.primarySrc.playbackRate.setTargetAtTime(targetRate, tNow, 0.022);
     }
     if (s.secondarySrc) {
@@ -899,10 +981,11 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
     }
     if (s.primaryGain) s.primaryGain.gain.setTargetAtTime(primaryMix, tNow, 0.025);
     if (s.secondaryGain) s.secondaryGain.gain.setTargetAtTime(secondaryMix, tNow, 0.025);
-    if (s.lowpass) s.lowpass.frequency.setTargetAtTime(cutoffHz, tNow, 0.022);
+    if (s.lowpass) s.lowpass.frequency.setTargetAtTime(Math.min(maxHz, cutoffHz), tNow, 0.022);
     if (s.wetFormant) {
       const isWetPenis = s.kind === "penis";
-      s.wetFormant.frequency.setTargetAtTime((isWetPenis ? 1240 : 960) + brightnessNorm * 980, tNow, 0.028);
+      const formantHz = Math.min(maxHz, (isWetPenis ? 1240 : 960) + brightnessNorm * 980);
+      s.wetFormant.frequency.setTargetAtTime(formantHz, tNow, 0.028);
       s.wetFormant.gain.setTargetAtTime((isWetPenis ? 1.6 : -0.4) + brightnessNorm * (isWetPenis ? 2.2 : 2.8), tNow, 0.028);
     }
   } else if (s.htmlLoopEl) {
@@ -921,7 +1004,12 @@ function stepDragAudioLoop(now: number): void {
     stopOrganDragAudio();
     return;
   }
-
+  if (!s.ctx) {
+    const ctx = ensureWebAudioGraph();
+    if (ctx && ctx.state === "running") {
+      attachWebAudioToDragSession(s, ctx);
+    }
+  }
   const dtSec = Math.min(0.05, Math.max(0.004, (now - s.lastStepTs) / 1000));
   s.lastStepTs = now;
 
@@ -942,6 +1030,102 @@ function stepDragAudioLoop(now: number): void {
 
   applyDragSessionModulation(s, dtSec);
   dragAudioRafId = window.requestAnimationFrame(stepDragAudioLoop);
+}
+
+function attachWebAudioToDragSession(session: ActiveDragAudioSession, ctx: AudioContext): boolean {
+  if (session.ctx || ctx.state !== "running" || !webAudioMaster) return false;
+  const { profile, primaryAsset, secondaryAsset } = session;
+  try {
+    const maxHz = maxSafeFilterHz(ctx);
+    const pBuf = ensureAssetAudioBuffer(ctx, primaryAsset);
+    const pSrc = ctx.createBufferSource();
+    pSrc.buffer = pBuf;
+    pSrc.loop = true;
+    pSrc.playbackRate.value = profile.baseRate;
+
+    const pGain = ctx.createGain();
+    pGain.gain.value = 0.8;
+    pSrc.connect(pGain);
+
+    const mixBus = ctx.createGain();
+    mixBus.gain.value = 1.0;
+    pGain.connect(mixBus);
+
+    let sSrc: AudioBufferSourceNode | null = null;
+    let sGain: GainNode | null = null;
+    if (secondaryAsset) {
+      const sBuf = ensureAssetAudioBuffer(ctx, secondaryAsset);
+      sSrc = ctx.createBufferSource();
+      sSrc.buffer = sBuf;
+      sSrc.loop = true;
+      sSrc.playbackRate.value = profile.baseRate * 0.94;
+      sGain = ctx.createGain();
+      sGain.gain.value = 0.2;
+      sSrc.connect(sGain);
+      sGain.connect(mixBus);
+    }
+
+    let tail: AudioNode = mixBus;
+    let wetFormant: BiquadFilterNode | null = null;
+    let lowpass: BiquadFilterNode | null = null;
+
+    if (typeof ctx.createBiquadFilter === "function") {
+      wetFormant = ctx.createBiquadFilter();
+      wetFormant.type = "peaking";
+      wetFormant.frequency.value = Math.min(maxHz, 1100);
+      wetFormant.Q.value = 0.72;
+      wetFormant.gain.value = 0;
+      tail.connect(wetFormant);
+      tail = wetFormant;
+
+      lowpass = ctx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = Math.min(maxHz, profile.minCutoffHz);
+      lowpass.Q.value = 0.54;
+      tail.connect(lowpass);
+      tail = lowpass;
+    }
+
+    if (Math.abs(profile.pan) > 0.02 && typeof ctx.createStereoPanner === "function") {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = profile.pan;
+      tail.connect(panner);
+      tail = panner;
+    }
+
+    const masterDragGain = ctx.createGain();
+    masterDragGain.gain.value = 0.0001;
+    tail.connect(masterDragGain);
+    masterDragGain.connect(webAudioMaster);
+
+    // Start at a random offset inside the seamless loop so consecutive grabs never start on the same grain!
+    const randOffset = Math.random() * Math.max(0.05, pBuf.duration - 0.05);
+    pSrc.start(0, randOffset);
+    if (sSrc && secondaryAsset?.audioBuffer) {
+      const randSec = Math.random() * Math.max(0.05, secondaryAsset.audioBuffer.duration - 0.05);
+      sSrc.start(0, randSec);
+    }
+
+    if (session.htmlLoopEl) {
+      try {
+        session.htmlLoopEl.volume = 0;
+        session.htmlLoopEl.pause();
+      } catch { /* ignore */ }
+      session.htmlLoopEl = null;
+    }
+
+    session.ctx = ctx;
+    session.primarySrc = pSrc;
+    session.secondarySrc = sSrc;
+    session.primaryGain = pGain;
+    session.secondaryGain = sGain;
+    session.lowpass = lowpass;
+    session.wetFormant = wetFormant;
+    session.masterDragGain = masterDragGain;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function startOrganDragAudio(el: Element, kind: string, zone: Element | null): void {
@@ -971,6 +1155,8 @@ export function startOrganDragAudio(el: Element, kind: string, zone: Element | n
     arousalWetness: 0,
     lastMoveTs: now,
     lastStepTs: now,
+    primaryAsset,
+    secondaryAsset,
     ctx: null,
     primarySrc: null,
     secondarySrc: null,
@@ -983,87 +1169,22 @@ export function startOrganDragAudio(el: Element, kind: string, zone: Element | n
   };
 
   const ctx = ensureWebAudioGraph();
-  if (ctx && ctx.state === "running" && webAudioMaster) {
-    try {
-      const pBuf = ensureAssetAudioBuffer(ctx, primaryAsset);
-      const pSrc = ctx.createBufferSource();
-      pSrc.buffer = pBuf;
-      pSrc.loop = true;
-      pSrc.playbackRate.value = profile.baseRate;
-
-      const pGain = ctx.createGain();
-      pGain.gain.value = 0.8;
-      pSrc.connect(pGain);
-
-      const mixBus = ctx.createGain();
-      mixBus.gain.value = 1.0;
-      pGain.connect(mixBus);
-
-      let sSrc: AudioBufferSourceNode | null = null;
-      let sGain: GainNode | null = null;
-      if (secondaryAsset) {
-        const sBuf = ensureAssetAudioBuffer(ctx, secondaryAsset);
-        sSrc = ctx.createBufferSource();
-        sSrc.buffer = sBuf;
-        sSrc.loop = true;
-        sSrc.playbackRate.value = profile.baseRate * 0.94;
-        sGain = ctx.createGain();
-        sGain.gain.value = 0.2;
-        sSrc.connect(sGain);
-        sGain.connect(mixBus);
+  if (ctx) {
+    if (ctx.state === "running") {
+      attachWebAudioToDragSession(session, ctx);
+    } else if (ctx.state !== "closed") {
+      try {
+        const resumePromise = ctx.resume();
+        if (resumePromise && typeof resumePromise.then === "function") {
+          resumePromise.then(() => {
+            if (activeDragSession === session && ctx.state === "running") {
+              attachWebAudioToDragSession(session, ctx);
+            }
+          }, () => {});
+        }
+      } catch {
+        // Fall through to HTMLAudio loop fallback below
       }
-
-      let tail: AudioNode = mixBus;
-      let wetFormant: BiquadFilterNode | null = null;
-      let lowpass: BiquadFilterNode | null = null;
-
-      if (typeof ctx.createBiquadFilter === "function") {
-        wetFormant = ctx.createBiquadFilter();
-        wetFormant.type = "peaking";
-        wetFormant.frequency.value = 1100;
-        wetFormant.Q.value = 0.72;
-        wetFormant.gain.value = 0;
-        tail.connect(wetFormant);
-        tail = wetFormant;
-
-        lowpass = ctx.createBiquadFilter();
-        lowpass.type = "lowpass";
-        lowpass.frequency.value = profile.minCutoffHz;
-        lowpass.Q.value = 0.54;
-        tail.connect(lowpass);
-        tail = lowpass;
-      }
-
-      if (Math.abs(profile.pan) > 0.02 && typeof ctx.createStereoPanner === "function") {
-        const panner = ctx.createStereoPanner();
-        panner.pan.value = profile.pan;
-        tail.connect(panner);
-        tail = panner;
-      }
-
-      const masterDragGain = ctx.createGain();
-      masterDragGain.gain.value = 0.0001;
-      tail.connect(masterDragGain);
-      masterDragGain.connect(webAudioMaster);
-
-      // Start at a random offset inside the seamless loop so consecutive grabs never start on the same grain!
-      const randOffset = Math.random() * Math.max(0.05, pBuf.duration - 0.05);
-      pSrc.start(0, randOffset);
-      if (sSrc && secondaryAsset?.audioBuffer) {
-        const randSec = Math.random() * Math.max(0.05, secondaryAsset.audioBuffer.duration - 0.05);
-        sSrc.start(0, randSec);
-      }
-
-      session.ctx = ctx;
-      session.primarySrc = pSrc;
-      session.secondarySrc = sSrc;
-      session.primaryGain = pGain;
-      session.secondaryGain = sGain;
-      session.lowpass = lowpass;
-      session.wetFormant = wetFormant;
-      session.masterDragGain = masterDragGain;
-    } catch {
-      // Fall through to HTMLAudio loop fallback below
     }
   }
 

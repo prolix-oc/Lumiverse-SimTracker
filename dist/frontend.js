@@ -10556,8 +10556,11 @@ var pulse_thread_tracker_default = {
 
     .pt-xray-only {
         opacity: 0;
-        pointer-events: none !important;
         transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-xray-only {
+        pointer-events: none !important;
     }
 
     .pt-no-hit {
@@ -10584,11 +10587,6 @@ var pulse_thread_tracker_default = {
 
     .pt-xray-toggle:checked ~ .pt-root-body .pt-xray-only {
         opacity: 1;
-        pointer-events: auto;
-    }
-
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-xray-only.pt-no-hit {
-        pointer-events: none !important;
     }
 
     .pt-xray-layer {
@@ -12847,6 +12845,7 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-ovary" data-pt-tip="{{physiology.fleshOvaryTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}20{{/if}}" cy="88" rx="14" ry="20" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}20{{/if}}" cy="90" rx="9" ry="14" transform="rotate(-12 {{#if (isMascFrame stats)}}24{{else}}20{{/if}} 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
                                         {{#if physiology.isOvulating}}
                                         <ellipse cx="{{#if (isMascFrame stats)}}26{{else}}23{{/if}}" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
@@ -12871,6 +12870,7 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-ovary" data-pt-tip="{{physiology.fleshOvaryTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}80{{/if}}" cy="88" rx="14" ry="20" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}80{{/if}}" cy="90" rx="9" ry="14" transform="rotate(12 {{#if (isMascFrame stats)}}76{{else}}80{{/if}} 90)" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.46" />
                                         {{#if physiology.isOvulating}}
                                         <ellipse cx="{{#if (isMascFrame stats)}}74{{else}}77{{/if}}" cy="93" rx="9" ry="8" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
@@ -12929,6 +12929,7 @@ var pulse_thread_tracker_default = {
                                     <!-- FLESH MODE: Seamless Airbrushed Lower-Belly Swell (ZERO hard lines or circles!) -->
                                     <g class="pt-flesh-only" data-pt-action="pulse-cervix" data-pt-tip="{{physiology.fleshWombTip}}">
                                         <g class="pt-flesh-belly-dome">
+                                            <ellipse cx="50" cy="80" rx="28" ry="30" fill="transparent" />
                                             <!-- Pure zero-edge-opacity radial lower-belly dome (ZERO solid-fill ellipses!) -->
                                             <ellipse cx="50" cy="91" rx="26" ry="20" fill="url(#pt-flesh-belly-dome-{{@index}})" />
                                             <ellipse class="pt-flesh-arousal-blush" cx="50" cy="95" rx="21" ry="16" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
@@ -13055,6 +13056,7 @@ var pulse_thread_tracker_default = {
 
                                     <!-- FLESH MODE: Crotch-Apex Mons Pubis, Clitoral Hood & Sculpted Labia (y=111..131.2, 36 units of plush thighs below!) -->
                                     <g class="pt-flesh-only" data-pt-action="clench-vag" data-pt-tip="{{physiology.fleshVagTip}}">
+                                        <ellipse cx="50" cy="122" rx="19" ry="18" fill="transparent" />
                                         <ellipse cx="50" cy="110" rx="15" ry="9.5" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.64" />
                                         <ellipse class="pt-flesh-arousal-blush" cx="50" cy="122" rx="12" ry="10.5" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
                                         <ellipse cx="50" cy="122.5" rx="7.2" ry="9.5" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.86" />
@@ -13468,6 +13470,7 @@ var pulse_thread_tracker_default = {
 
                                         <!-- FLESH MODE: Naturally Proportioned Pendulous Asymmetrical Scrotal Sac (x=31..69, y=83..118.5) -->
                                         <g class="pt-flesh-only" mask="url(#pt-flesh-male-mask-{{@index}})" data-pt-action="pulse-male" data-pt-tip="{{physiology.fleshTestesTip}}">
+                                            <ellipse cx="50" cy="103" rx="24" ry="22" fill="transparent" />
                                             <path d="M 41.5 82.5 C 34.5 85.8 30.8 94.2 31.4 105.2 C 32.0 114.2 37.5 119.2 44.2 118.6 C 47.6 118.2 49.4 115.8 50.2 113.8 C 51.4 115.4 53.6 117.2 57.2 116.9 C 63.8 116.4 68.4 111.2 68.6 102.8 C 68.8 93.2 64.2 85.4 58.5 82.5 Z"
                                                   fill="url(#pt-flesh-scrotum-sac-{{@index}})" />
                                             <ellipse cx="50.2" cy="103" rx="3.8" ry="13.5" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
@@ -13557,6 +13560,7 @@ var pulse_thread_tracker_default = {
 
                                             <!-- FLESH MODE: Naturally Proportioned Skin-Matched Erect Shaft (x=41.8..58.2, root y=86.5 -> neck y=42.5) -->
                                             <g class="pt-flesh-only">
+                                                <rect x="36" y="24" width="28" height="65" rx="12" fill="transparent" />
                                                 <ellipse cx="50" cy="86.5" rx="10.5" ry="4.4" fill="{{skinPalette.genitalSub}}" opacity="0.58" />
                                                 <path d="M 41.4 86.5 C 41.7 73 42.2 57 42.8 42.2 L 57.2 42.2 C 57.8 57 58.3 73 58.6 86.5 C 55.6 89.2 44.4 89.2 41.4 86.5 Z"
                                                       fill="url(#pt-flesh-shaft-cyl-{{@index}})" />
@@ -13930,7 +13934,7 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-prostate" data-pt-tip="{{physiology.fleshProstateTip}}">
-                                        <ellipse cx="50" cy="121" rx="9" ry="5.5" fill="rgba(255,220,210,0.01)" />
+                                        <ellipse cx="50" cy="119" rx="13" ry="8" fill="transparent" />
                                         {{#if (gt stats.prostate_stimulation_pct 45)}}
                                         <ellipse class="pt-flesh-arousal-blush" cx="50" cy="118" rx="9.5" ry="5" fill="rgba(244, 114, 156, 0.30)" />
                                         {{/if}}
@@ -13990,6 +13994,7 @@ var pulse_thread_tracker_default = {
 
                                     <!-- FLESH MODE: Seamless Pear-Shaped Glute Volumes, Y-Tapered Cleft & Nestled Anal Rim -->
                                     <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <ellipse cx="50" cy="74" rx="40" ry="34" fill="transparent" />
                                         {{#if (isMascFrame stats)}}
                                         <!-- Compact High Muscular Glutes & Lateral Trochanteric Hip-Dip Hollows -->
                                         <g class="pt-sphincter-left">
@@ -14436,6 +14441,7 @@ var pulse_thread_tracker_default = {
                                         <path d="M 23.5 17.5 C 25.5 20.5 25.5 24.5 23.8 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshKidneyTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}29{{/if}}" cy="40" rx="13" ry="18" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}24{{else}}29{{/if}}" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.42" />
                                     </g>
                                 </g>
@@ -14447,6 +14453,7 @@ var pulse_thread_tracker_default = {
                                         <path d="M 76.5 17.5 C 74.5 20.5 74.5 24.5 76.2 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
                                     </g>
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshKidneyTip}}">
+                                        <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}71{{/if}}" cy="40" rx="13" ry="18" fill="transparent" />
                                         <ellipse cx="{{#if (isMascFrame stats)}}76{{else}}71{{/if}}" cy="40" rx="8" ry="14" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.42" />
                                     </g>
                                 </g>
@@ -14513,6 +14520,7 @@ var pulse_thread_tracker_default = {
                                     <!-- FLESH MODE: Distending Suprapubic Bladder Mound (+ Female Vulva OR Male/Futanari Base Cushions) -->
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshBladderTip}}">
                                         <g class="pt-flesh-bladder-dome">
+                                            <ellipse cx="50" cy="83" rx="28" ry="25" fill="transparent" />
                                             <ellipse cx="50" cy="{{#if (isPhallicBladder stats)}}86.5{{else}}88.5{{/if}}" rx="{{#if (isMascFrame stats)}}22{{else}}25{{/if}}" ry="{{#if (isPhallicBladder stats)}}16.5{{else}}18.8{{/if}}" fill="url(#pt-flesh-bladder-mound-{{@index}})" />
                                             <ellipse class="pt-flesh-arousal-blush" cx="50" cy="{{#if (isPhallicBladder stats)}}90.5{{else}}92.5{{/if}}" rx="{{#if (isMascFrame stats)}}19{{else}}21{{/if}}" ry="{{#if (isPhallicBladder stats)}}14.5{{else}}16{{/if}}" fill="url(#pt-flesh-bladder-blush-{{@index}})" />
                                             {{#if (gte stats.bladder_fullness_pct 55)}}
@@ -14608,6 +14616,7 @@ var pulse_thread_tracker_default = {
                                     <!-- FLESH MODE: Funnel-Rooted Skin-Matched Hanging Phallus & Sculpted Acorn Glans -->
                                     <g class="pt-flesh-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshUrethraTip}}">
                                         <g class="pt-flesh-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
+                                            <rect x="34" y="104" width="32" height="49" rx="13" fill="transparent" />
                                             {{#if (eq (bladderAnatomy stats) "male")}}
                                             <ellipse cx="50" cy="108.5" rx="14.5" ry="8.5" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
                                             <g mask="url(#pt-flesh-bladder-root-mask-{{@index}})">
@@ -23019,6 +23028,7 @@ var htmlSilentUnlocked = false;
 var silentDataUriCache = null;
 var globalSfxEnabled = true;
 var activeWebVoices = 0;
+var unlockListenersArmed = false;
 function readStoredSfxPreference() {
   try {
     const v = window.localStorage?.getItem(SFX_STORAGE_KEY);
@@ -23043,11 +23053,15 @@ function setGlobalOrganSfxEnabled(enabled) {
 function isOrganSfxEnabled(contextNode) {
   if (!globalSfxEnabled)
     return false;
+  const stored = readStoredSfxPreference();
   const root = contextNode?.closest?.(".pulse-tabbed-root") || (typeof document !== "undefined" ? document.querySelector(".pulse-tabbed-root") : null);
   const toggle = root?.querySelector(".pt-sfx-toggle");
-  if (toggle)
+  if (toggle) {
+    if (!toggle.checked && toggle.hasAttribute("checked") && stored !== false) {
+      toggle.checked = true;
+    }
     return toggle.checked;
-  const stored = readStoredSfxPreference();
+  }
   return stored !== null ? stored : true;
 }
 function syncOrganSfxCheckboxes(scope, fallbackEnabled = globalSfxEnabled) {
@@ -23142,9 +23156,39 @@ function ensureHtmlAudioPool() {
   }
   return htmlAudioPool;
 }
+function maxSafeFilterHz(ctx) {
+  return Math.max(2400, Math.min(18000, (ctx.sampleRate || SAMPLE_RATE) * 0.46));
+}
+function armGlobalAudioUnlockListeners() {
+  if (typeof window === "undefined" || unlockListenersArmed)
+    return;
+  unlockListenersArmed = true;
+  const gestureEvents = ["pointerdown", "pointerup", "touchend", "click", "keydown"];
+  const onUserGesture = () => {
+    if (!globalSfxEnabled)
+      return;
+    unlockOrganAudio();
+    if (webAudioCtx && webAudioCtx.state === "running") {
+      unlockListenersArmed = false;
+      for (const ev of gestureEvents) {
+        window.removeEventListener(ev, onUserGesture, true);
+      }
+    }
+  };
+  for (const ev of gestureEvents) {
+    window.addEventListener(ev, onUserGesture, { capture: true, passive: true });
+  }
+}
+if (typeof window !== "undefined") {
+  armGlobalAudioUnlockListeners();
+}
 function ensureWebAudioGraph() {
   if (webAudioFailed || typeof window === "undefined")
     return null;
+  if (webAudioCtx && webAudioCtx.state === "closed") {
+    webAudioCtx = null;
+    webAudioMaster = null;
+  }
   if (!webAudioCtx) {
     const w = window;
     const Ctor = w.AudioContext || w.webkitAudioContext;
@@ -23153,21 +23197,27 @@ function ensureWebAudioGraph() {
       return null;
     }
     try {
-      webAudioCtx = new Ctor;
-      const master = webAudioCtx.createGain();
+      const ctx = new Ctor;
+      const master = ctx.createGain();
       master.gain.value = 0.84;
-      if (typeof webAudioCtx.createDynamicsCompressor === "function") {
-        const comp = webAudioCtx.createDynamicsCompressor();
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        const comp = ctx.createDynamicsCompressor();
         comp.threshold.value = -6;
         comp.knee.value = 18;
         comp.ratio.value = 3;
         comp.attack.value = 0.008;
         comp.release.value = 0.18;
         master.connect(comp);
-        comp.connect(webAudioCtx.destination);
+        comp.connect(ctx.destination);
       } else {
-        master.connect(webAudioCtx.destination);
+        master.connect(ctx.destination);
       }
+      ctx.onstatechange = () => {
+        if (ctx.state !== "running" && ctx.state !== "closed") {
+          armGlobalAudioUnlockListeners();
+        }
+      };
+      webAudioCtx = ctx;
       webAudioMaster = master;
     } catch {
       webAudioFailed = true;
@@ -23181,10 +23231,10 @@ function unlockOrganAudio() {
   if (typeof window === "undefined")
     return;
   const ctx = ensureWebAudioGraph();
-  if (ctx && ctx.state !== "running") {
+  if (ctx && ctx.state !== "running" && ctx.state !== "closed") {
     try {
       ctx.resume()?.catch(() => {});
-      const silent = ctx.createBuffer(1, 1, SAMPLE_RATE);
+      const silent = ctx.createBuffer(1, 32, ctx.sampleRate || SAMPLE_RATE);
       const src = ctx.createBufferSource();
       src.buffer = silent;
       src.connect(ctx.destination);
@@ -23220,16 +23270,17 @@ function playViaWebAudio(ctx, kind, asset, gain, rate, pan, brightness) {
     voiceGain.gain.value = gain * 0.92;
     let tail = src;
     if (typeof ctx.createBiquadFilter === "function") {
+      const maxHz = maxSafeFilterHz(ctx);
       if (kind === "dial-tick") {
         const bodyShelf = ctx.createBiquadFilter();
         bodyShelf.type = "lowshelf";
-        bodyShelf.frequency.value = 320;
+        bodyShelf.frequency.value = Math.min(320, maxHz);
         bodyShelf.gain.value = 2.4;
         tail.connect(bodyShelf);
         tail = bodyShelf;
         const softLp = ctx.createBiquadFilter();
         softLp.type = "lowpass";
-        softLp.frequency.value = Math.max(920, Math.min(1500, 1280 * brightness));
+        softLp.frequency.value = Math.min(maxHz, Math.max(920, Math.min(1500, 1280 * brightness)));
         softLp.Q.value = 0.5;
         tail.connect(softLp);
         tail = softLp;
@@ -23237,7 +23288,7 @@ function playViaWebAudio(ctx, kind, asset, gain, rate, pan, brightness) {
         if (brightness > 1.03) {
           const liquidBody = ctx.createBiquadFilter();
           liquidBody.type = "peaking";
-          liquidBody.frequency.value = 1350;
+          liquidBody.frequency.value = Math.min(1350, maxHz);
           liquidBody.Q.value = 0.72;
           liquidBody.gain.value = Math.min(2.2, (brightness - 1) * 5.5);
           tail.connect(liquidBody);
@@ -23245,7 +23296,7 @@ function playViaWebAudio(ctx, kind, asset, gain, rate, pan, brightness) {
         }
         const smoothLp = ctx.createBiquadFilter();
         smoothLp.type = "lowpass";
-        smoothLp.frequency.value = Math.max(2200, Math.min(11800, 8200 * brightness));
+        smoothLp.frequency.value = Math.min(maxHz, Math.max(2200, Math.min(11800, 8200 * brightness)));
         smoothLp.Q.value = 0.52;
         tail.connect(smoothLp);
         tail = smoothLp;
@@ -23368,9 +23419,39 @@ function playOrganSound(kind, contextNode, options = {}) {
       if (playViaWebAudio(ctx, kind, variation, gain, rate, pan, brightness)) {
         return true;
       }
-    } else if (ctx && ctx.state === "suspended") {
+    } else if (ctx && ctx.state !== "closed") {
+      const queuedAt = now;
+      let settled = false;
+      const fallbackHtml = () => {
+        if (settled)
+          return;
+        settled = true;
+        playViaHtmlAudioPool(variation, Math.min(1, gain), rate);
+      };
       try {
-        ctx.resume()?.catch(() => {});
+        const resumePromise = ctx.resume();
+        if (resumePromise && typeof resumePromise.then === "function") {
+          if (typeof window !== "undefined") {
+            window.setTimeout(() => {
+              if (!settled && ctx.state !== "running")
+                fallbackHtml();
+            }, 36);
+          }
+          resumePromise.then(() => {
+            if (settled)
+              return;
+            const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - queuedAt;
+            if (elapsed <= 110 && ctx.state === "running" && isOrganSfxEnabled(contextNode)) {
+              settled = true;
+              if (!playViaWebAudio(ctx, kind, variation, gain, rate, pan, brightness)) {
+                playViaHtmlAudioPool(variation, Math.min(1, gain), rate);
+              }
+            } else {
+              fallbackHtml();
+            }
+          }, fallbackHtml);
+          return true;
+        }
       } catch {}
     }
   }
@@ -23549,6 +23630,7 @@ function applyDragSessionModulation(s, dtSec) {
   }
   if (s.ctx && s.masterDragGain) {
     const tNow = s.ctx.currentTime;
+    const maxHz = maxSafeFilterHz(s.ctx);
     const tau = Math.max(0.012, Math.min(0.035, dtSec * 1.4));
     s.masterDragGain.gain.setTargetAtTime(totalGain, tNow, tau);
     if (s.primarySrc) {
@@ -23562,10 +23644,11 @@ function applyDragSessionModulation(s, dtSec) {
     if (s.secondaryGain)
       s.secondaryGain.gain.setTargetAtTime(secondaryMix, tNow, 0.025);
     if (s.lowpass)
-      s.lowpass.frequency.setTargetAtTime(cutoffHz, tNow, 0.022);
+      s.lowpass.frequency.setTargetAtTime(Math.min(maxHz, cutoffHz), tNow, 0.022);
     if (s.wetFormant) {
       const isWetPenis = s.kind === "penis";
-      s.wetFormant.frequency.setTargetAtTime((isWetPenis ? 1240 : 960) + brightnessNorm * 980, tNow, 0.028);
+      const formantHz = Math.min(maxHz, (isWetPenis ? 1240 : 960) + brightnessNorm * 980);
+      s.wetFormant.frequency.setTargetAtTime(formantHz, tNow, 0.028);
       s.wetFormant.gain.setTargetAtTime((isWetPenis ? 1.6 : -0.4) + brightnessNorm * (isWetPenis ? 2.2 : 2.8), tNow, 0.028);
     }
   } else if (s.htmlLoopEl) {
@@ -23583,6 +23666,12 @@ function stepDragAudioLoop(now) {
     stopOrganDragAudio();
     return;
   }
+  if (!s.ctx) {
+    const ctx = ensureWebAudioGraph();
+    if (ctx && ctx.state === "running") {
+      attachWebAudioToDragSession(s, ctx);
+    }
+  }
   const dtSec = Math.min(0.05, Math.max(0.004, (now - s.lastStepTs) / 1000));
   s.lastStepTs = now;
   const sinceMoveMs = now - s.lastMoveTs;
@@ -23597,6 +23686,90 @@ function stepDragAudioLoop(now) {
   s.smoothTension += (s.targetTension - s.smoothTension) * alphaTension;
   applyDragSessionModulation(s, dtSec);
   dragAudioRafId = window.requestAnimationFrame(stepDragAudioLoop);
+}
+function attachWebAudioToDragSession(session, ctx) {
+  if (session.ctx || ctx.state !== "running" || !webAudioMaster)
+    return false;
+  const { profile, primaryAsset, secondaryAsset } = session;
+  try {
+    const maxHz = maxSafeFilterHz(ctx);
+    const pBuf = ensureAssetAudioBuffer(ctx, primaryAsset);
+    const pSrc = ctx.createBufferSource();
+    pSrc.buffer = pBuf;
+    pSrc.loop = true;
+    pSrc.playbackRate.value = profile.baseRate;
+    const pGain = ctx.createGain();
+    pGain.gain.value = 0.8;
+    pSrc.connect(pGain);
+    const mixBus = ctx.createGain();
+    mixBus.gain.value = 1;
+    pGain.connect(mixBus);
+    let sSrc = null;
+    let sGain = null;
+    if (secondaryAsset) {
+      const sBuf = ensureAssetAudioBuffer(ctx, secondaryAsset);
+      sSrc = ctx.createBufferSource();
+      sSrc.buffer = sBuf;
+      sSrc.loop = true;
+      sSrc.playbackRate.value = profile.baseRate * 0.94;
+      sGain = ctx.createGain();
+      sGain.gain.value = 0.2;
+      sSrc.connect(sGain);
+      sGain.connect(mixBus);
+    }
+    let tail = mixBus;
+    let wetFormant = null;
+    let lowpass = null;
+    if (typeof ctx.createBiquadFilter === "function") {
+      wetFormant = ctx.createBiquadFilter();
+      wetFormant.type = "peaking";
+      wetFormant.frequency.value = Math.min(maxHz, 1100);
+      wetFormant.Q.value = 0.72;
+      wetFormant.gain.value = 0;
+      tail.connect(wetFormant);
+      tail = wetFormant;
+      lowpass = ctx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = Math.min(maxHz, profile.minCutoffHz);
+      lowpass.Q.value = 0.54;
+      tail.connect(lowpass);
+      tail = lowpass;
+    }
+    if (Math.abs(profile.pan) > 0.02 && typeof ctx.createStereoPanner === "function") {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = profile.pan;
+      tail.connect(panner);
+      tail = panner;
+    }
+    const masterDragGain = ctx.createGain();
+    masterDragGain.gain.value = 0.0001;
+    tail.connect(masterDragGain);
+    masterDragGain.connect(webAudioMaster);
+    const randOffset = Math.random() * Math.max(0.05, pBuf.duration - 0.05);
+    pSrc.start(0, randOffset);
+    if (sSrc && secondaryAsset?.audioBuffer) {
+      const randSec = Math.random() * Math.max(0.05, secondaryAsset.audioBuffer.duration - 0.05);
+      sSrc.start(0, randSec);
+    }
+    if (session.htmlLoopEl) {
+      try {
+        session.htmlLoopEl.volume = 0;
+        session.htmlLoopEl.pause();
+      } catch {}
+      session.htmlLoopEl = null;
+    }
+    session.ctx = ctx;
+    session.primarySrc = pSrc;
+    session.secondarySrc = sSrc;
+    session.primaryGain = pGain;
+    session.secondaryGain = sGain;
+    session.lowpass = lowpass;
+    session.wetFormant = wetFormant;
+    session.masterDragGain = masterDragGain;
+    return true;
+  } catch {
+    return false;
+  }
 }
 function startOrganDragAudio(el, kind, zone) {
   stopOrganDragAudio();
@@ -23624,6 +23797,8 @@ function startOrganDragAudio(el, kind, zone) {
     arousalWetness: 0,
     lastMoveTs: now,
     lastStepTs: now,
+    primaryAsset,
+    secondaryAsset,
     ctx: null,
     primarySrc: null,
     secondarySrc: null,
@@ -23635,75 +23810,21 @@ function startOrganDragAudio(el, kind, zone) {
     htmlLoopEl: null
   };
   const ctx = ensureWebAudioGraph();
-  if (ctx && ctx.state === "running" && webAudioMaster) {
-    try {
-      const pBuf = ensureAssetAudioBuffer(ctx, primaryAsset);
-      const pSrc = ctx.createBufferSource();
-      pSrc.buffer = pBuf;
-      pSrc.loop = true;
-      pSrc.playbackRate.value = profile.baseRate;
-      const pGain = ctx.createGain();
-      pGain.gain.value = 0.8;
-      pSrc.connect(pGain);
-      const mixBus = ctx.createGain();
-      mixBus.gain.value = 1;
-      pGain.connect(mixBus);
-      let sSrc = null;
-      let sGain = null;
-      if (secondaryAsset) {
-        const sBuf = ensureAssetAudioBuffer(ctx, secondaryAsset);
-        sSrc = ctx.createBufferSource();
-        sSrc.buffer = sBuf;
-        sSrc.loop = true;
-        sSrc.playbackRate.value = profile.baseRate * 0.94;
-        sGain = ctx.createGain();
-        sGain.gain.value = 0.2;
-        sSrc.connect(sGain);
-        sGain.connect(mixBus);
-      }
-      let tail = mixBus;
-      let wetFormant = null;
-      let lowpass = null;
-      if (typeof ctx.createBiquadFilter === "function") {
-        wetFormant = ctx.createBiquadFilter();
-        wetFormant.type = "peaking";
-        wetFormant.frequency.value = 1100;
-        wetFormant.Q.value = 0.72;
-        wetFormant.gain.value = 0;
-        tail.connect(wetFormant);
-        tail = wetFormant;
-        lowpass = ctx.createBiquadFilter();
-        lowpass.type = "lowpass";
-        lowpass.frequency.value = profile.minCutoffHz;
-        lowpass.Q.value = 0.54;
-        tail.connect(lowpass);
-        tail = lowpass;
-      }
-      if (Math.abs(profile.pan) > 0.02 && typeof ctx.createStereoPanner === "function") {
-        const panner = ctx.createStereoPanner();
-        panner.pan.value = profile.pan;
-        tail.connect(panner);
-        tail = panner;
-      }
-      const masterDragGain = ctx.createGain();
-      masterDragGain.gain.value = 0.0001;
-      tail.connect(masterDragGain);
-      masterDragGain.connect(webAudioMaster);
-      const randOffset = Math.random() * Math.max(0.05, pBuf.duration - 0.05);
-      pSrc.start(0, randOffset);
-      if (sSrc && secondaryAsset?.audioBuffer) {
-        const randSec = Math.random() * Math.max(0.05, secondaryAsset.audioBuffer.duration - 0.05);
-        sSrc.start(0, randSec);
-      }
-      session.ctx = ctx;
-      session.primarySrc = pSrc;
-      session.secondarySrc = sSrc;
-      session.primaryGain = pGain;
-      session.secondaryGain = sGain;
-      session.lowpass = lowpass;
-      session.wetFormant = wetFormant;
-      session.masterDragGain = masterDragGain;
-    } catch {}
+  if (ctx) {
+    if (ctx.state === "running") {
+      attachWebAudioToDragSession(session, ctx);
+    } else if (ctx.state !== "closed") {
+      try {
+        const resumePromise = ctx.resume();
+        if (resumePromise && typeof resumePromise.then === "function") {
+          resumePromise.then(() => {
+            if (activeDragSession === session && ctx.state === "running") {
+              attachWebAudioToDragSession(session, ctx);
+            }
+          }, () => {});
+        }
+      } catch {}
+    }
   }
   if (!session.ctx && typeof Audio !== "undefined") {
     try {
@@ -27125,6 +27246,8 @@ function bindPulseThreadInteractions(host) {
       const rDrag = activeRingDrag;
       activeRingDrag = null;
       const { ring, strongEl, spanEl, origStrong, origSpan, origAccent, lastDay } = rDrag;
+      if (isOrganSfxEnabled(ring))
+        unlockOrganAudio();
       ring.classList.remove("is-grabbed", "is-scrubbing");
       ring.style.removeProperty("--ring-rx");
       ring.style.removeProperty("--ring-ry");
@@ -27152,6 +27275,8 @@ function bindPulseThreadInteractions(host) {
     const drag = activeDrag;
     activeDrag = null;
     const { state } = drag;
+    if (isOrganSfxEnabled(state.el))
+      unlockOrganAudio();
     stopOrganDragAudio();
     state.grabbed = false;
     state.el.classList.remove("is-grabbed");
@@ -28781,12 +28906,14 @@ function setup(ctx) {
     const rootCb = root.querySelector(".pt-root-toggle");
     const motionCb = root.querySelector(".pt-motion-toggle");
     const xrayCb = root.querySelector(".pt-xray-toggle");
+    const sfxCb = root.querySelector(".pt-sfx-toggle");
     const radios = Array.from(root.querySelectorAll(".pt-char-radio"));
     const activeIdx = radios.findIndex((r) => r.checked);
     return {
       rootOpen: rootCb ? rootCb.checked : undefined,
       motionOn: motionCb ? motionCb.checked : undefined,
       xrayOn: xrayCb ? xrayCb.checked : undefined,
+      sfxOn: sfxCb ? sfxCb.checked : undefined,
       activeCharIndex: activeIdx >= 0 ? activeIdx : undefined
     };
   };
@@ -28811,6 +28938,7 @@ function setup(ctx) {
     applyCb(".pt-root-toggle", snap.rootOpen);
     applyCb(".pt-motion-toggle", snap.motionOn);
     applyCb(".pt-xray-toggle", snap.xrayOn);
+    applyCb(".pt-sfx-toggle", snap.sfxOn);
     if (snap.activeCharIndex !== undefined) {
       const radios = Array.from(root.querySelectorAll(".pt-char-radio"));
       if (radios[snap.activeCharIndex]) {
@@ -29429,6 +29557,18 @@ function setup(ctx) {
     }
     inlineProcessor.processAll();
     setStatus(`Previewing template: ${preset.templateName}. Click Save Settings to keep it.`);
+  });
+  const panelSfxToggle = byId("sst-lumi-sfx");
+  panelSfxToggle?.addEventListener("change", () => {
+    const next = Boolean(panelSfxToggle.checked);
+    config = { ...config, enableOrganSfx: next };
+    setGlobalOrganSfxEnabled(next);
+    writeStoredSfxPreference(next);
+    syncOrganSfxCheckboxes(document, next);
+    if (next) {
+      unlockOrganAudio();
+      playOrganSound("dial-tick", panelSfxToggle, { gain: 0.34, rate: 0.92 });
+    }
   });
   saveButton?.addEventListener("click", () => {
     const templateSelectLocal = byId("sst-lumi-template");
