@@ -2,24 +2,26 @@
  * Real-Foley Organic Audio & Continuous Drag-Intensity Engine (`organAudio.ts`)
  *
  * Uses curated Public-Domain / CC0 real-world foley recordings (embedded offline
- * in `organAudioSamples.ts` as 22.05 kHz 4-bit IMA-ADPCM — zero synth oscillators,
- * zero external network fetches) paired with a 60fps continuous drag-intensity
- * modulator (`startOrganDragAudio` / `updateOrganDragAudio` / `stopOrganDragAudio`).
+ * in `organAudioSamples.ts` as 22.05 kHz closed-loop 8-bit Smooth Mu-Law — ~44 dB
+ * SNR, zero synth oscillators, zero ADPCM slew-overload crunch, zero external
+ * network fetches) paired with a 60fps continuous drag-intensity modulator.
  *
  * Non-Secure Context / LAN Compatibility (`http://192.168.x.x`, `isSecureContext === false`):
  * - Uses ZERO `[SecureContext]` APIs (no `AudioWorklet`, no `mediaDevices`, no `btoa`/`atob`).
  * - Dual-driver architecture for BOTH one-shot impacts AND continuous drag loops:
- *   1. Web Audio API (`AudioContext` / `webkitAudioContext`) with real-time dynamic
- *      lowpass + wet-formant filtering, pitch/viscosity warping, stereo panning, and limiting.
+ *   1. Web Audio API (`AudioContext` / `webkitAudioContext`) with smooth Butterworth-Q
+ *      filtering, pitch/viscosity warping, stereo panning, and soft-knee limiting.
  *   2. Automatic pooled HTML5 `<audio>` 16-bit PCM WAV fallback (`data:audio/wav;base64,...`
  *      with automatic `Blob` URL backup) whenever `AudioContext` is unavailable, blocked on
  *      plain HTTP LAN, or still `"suspended"` on the initial gesture.
  */
 
 import {
-  EMBEDDED_DRAG_LOOP_ADPCM,
-  EMBEDDED_ONESHOT_ADPCM,
+  EMBEDDED_DRAG_LOOP_MULAW,
+  EMBEDDED_ONESHOT_MULAW,
   FOLEY_SAMPLE_RATE,
+  SMOOTH_MULAW_ALPHA,
+  SMOOTH_MULAW_SCALE,
 } from "./organAudioSamples";
 
 export type OrganSoundKind =
@@ -47,7 +49,7 @@ export interface PlayOrganSoundOptions {
 }
 
 const SAMPLE_RATE = FOLEY_SAMPLE_RATE;
-const HTML_AUDIO_POOL_SIZE = 10;
+const HTML_AUDIO_POOL_SIZE = 20;
 const SFX_STORAGE_KEY = "sst_pt_sfx_enabled";
 
 const MIN_INTERVAL_MS: Record<OrganSoundKind, number> = {
@@ -133,44 +135,31 @@ function decodeBase64Bytes(b64: string): Uint8Array {
   return outIdx === outLen ? out : out.subarray(0, outIdx);
 }
 
-const IMA_INDEX_TABLE = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
-const IMA_STEP_TABLE = [
-  7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45,
-  50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230,
-  253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
-  1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327,
-  3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442,
-  11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767,
-];
+const MU_LAW_CONST = 255;
+const MU_LAW_DEC_TABLE = (() => {
+  const tbl = new Float32Array(256);
+  for (let b = 0; b < 256; b++) {
+    const sgn = b & 0x80 ? -1 : 1;
+    const q = (b & 0x7f) / 127;
+    tbl[b] = sgn * ((Math.pow(1 + MU_LAW_CONST, q) - 1) / MU_LAW_CONST);
+  }
+  return tbl;
+})();
 
-function decodeImaAdpcmFromBase64(b64: string, seamlessLoop = false): Float32Array {
+function decodeSmoothMuLawFromBase64(b64: string, seamlessLoop = false): Float32Array {
   const bytes = decodeBase64Bytes(b64);
-  const out = new Float32Array(bytes.length * 2);
-  let predictor = 0;
-  let stepIndex = 0;
-  let k = 0;
+  const out = new Float32Array(bytes.length);
+  const invScale = 1 / SMOOTH_MULAW_SCALE;
+  let prevHat = 0;
   for (let i = 0; i < bytes.length; i++) {
-    const byte = bytes[i];
-    for (let shift = 0; shift <= 4; shift += 4) {
-      const nibble = (byte >> shift) & 0x0f;
-      const step = IMA_STEP_TABLE[stepIndex];
-      let vpdiff = step >> 3;
-      if (nibble & 4) vpdiff += step;
-      if (nibble & 2) vpdiff += step >> 1;
-      if (nibble & 1) vpdiff += step >> 2;
-      if (nibble & 8) predictor -= vpdiff;
-      else predictor += vpdiff;
-      predictor = Math.max(-32768, Math.min(32767, predictor));
-      stepIndex = Math.max(0, Math.min(88, stepIndex + IMA_INDEX_TABLE[nibble]));
-      out[k++] = predictor / 32768;
-    }
+    prevHat = Math.max(-1, Math.min(1, SMOOTH_MULAW_ALPHA * prevHat + MU_LAW_DEC_TABLE[bytes[i]] * invScale));
+    out[i] = prevHat;
   }
   if (seamlessLoop && out.length > 64) {
-    // Smooth any tiny initial ADPCM predictor step across wrap boundary [N-1] -> [0..31]
     const last = out[out.length - 1];
     const diff = last - out[0];
-    for (let i = 0; i < 32; i++) {
-      const w = 0.5 * (1 + Math.cos((Math.PI * i) / 32));
+    for (let i = 0; i < 48; i++) {
+      const w = 0.5 * (1 + Math.cos((Math.PI * i) / 48));
       out[i] += diff * w;
     }
   }
@@ -285,9 +274,9 @@ export function syncOrganSfxCheckboxes(scope?: ParentNode | null, fallbackEnable
 function getOneShotVariations(kind: OrganSoundKind): DecodedSampleAsset[] {
   let list = oneShotBank.get(kind);
   if (!list) {
-    const encodedList = EMBEDDED_ONESHOT_ADPCM[kind] || [];
+    const encodedList = EMBEDDED_ONESHOT_MULAW[kind] || [];
     list = encodedList.map((b64) => ({
-      samples: decodeImaAdpcmFromBase64(b64, false),
+      samples: decodeSmoothMuLawFromBase64(b64, false),
       wavBytes: null,
       dataUri: null,
       blobUrl: null,
@@ -301,10 +290,10 @@ function getOneShotVariations(kind: OrganSoundKind): DecodedSampleAsset[] {
 function getDragLoopAsset(loopKind: DragLoopKind): DecodedSampleAsset | null {
   let asset = dragLoopBank.get(loopKind);
   if (!asset) {
-    const b64 = EMBEDDED_DRAG_LOOP_ADPCM[loopKind];
+    const b64 = EMBEDDED_DRAG_LOOP_MULAW[loopKind];
     if (!b64) return null;
     asset = {
-      samples: decodeImaAdpcmFromBase64(b64, true),
+      samples: decodeSmoothMuLawFromBase64(b64, true),
       wavBytes: null,
       dataUri: null,
       blobUrl: null,
@@ -373,14 +362,14 @@ function ensureWebAudioGraph(): AudioContext | null {
     try {
       webAudioCtx = new Ctor();
       const master = webAudioCtx.createGain();
-      master.gain.value = 0.94;
+      master.gain.value = 0.84;
       if (typeof webAudioCtx.createDynamicsCompressor === "function") {
         const comp = webAudioCtx.createDynamicsCompressor();
-        comp.threshold.value = -9;
-        comp.knee.value = 12;
-        comp.ratio.value = 4;
-        comp.attack.value = 0.003;
-        comp.release.value = 0.09;
+        comp.threshold.value = -6;
+        comp.knee.value = 18;
+        comp.ratio.value = 3;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.18;
         master.connect(comp);
         comp.connect(webAudioCtx.destination);
       } else {
@@ -442,7 +431,7 @@ function playViaWebAudio(
   pan: number,
   brightness: number,
 ): boolean {
-  if (!webAudioMaster || activeWebVoices >= 16) return false;
+  if (!webAudioMaster || activeWebVoices >= 28) return false;
   try {
     const buffer = ensureAssetAudioBuffer(ctx, asset);
     const src = ctx.createBufferSource();
@@ -450,7 +439,7 @@ function playViaWebAudio(
     src.playbackRate.value = rate;
 
     const voiceGain = ctx.createGain();
-    voiceGain.gain.value = gain;
+    voiceGain.gain.value = gain * 0.92;
 
     let tail: AudioNode = src;
 
@@ -460,31 +449,33 @@ function playViaWebAudio(
         const bodyShelf = ctx.createBiquadFilter();
         bodyShelf.type = "lowshelf";
         bodyShelf.frequency.value = 320;
-        bodyShelf.gain.value = 2.6;
+        bodyShelf.gain.value = 2.4;
         tail.connect(bodyShelf);
         tail = bodyShelf;
 
         const softLp = ctx.createBiquadFilter();
         softLp.type = "lowpass";
-        softLp.frequency.value = Math.max(950, Math.min(1650, 1380 * brightness));
-        softLp.Q.value = 0.52;
+        softLp.frequency.value = Math.max(920, Math.min(1500, 1280 * brightness));
+        softLp.Q.value = 0.5;
         tail.connect(softLp);
         tail = softLp;
-      } else if (brightness < 0.96) {
-        const filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.value = Math.max(1200, Math.min(10500, 7800 * brightness));
-        filter.Q.value = 0.62;
-        tail.connect(filter);
-        tail = filter;
-      } else if (brightness > 1.04) {
-        // Splashy wet sheen boost for high-wetness strokes, letdowns, and liquid releases
-        const wetShelf = ctx.createBiquadFilter();
-        wetShelf.type = "highshelf";
-        wetShelf.frequency.value = 2200;
-        wetShelf.gain.value = Math.min(4.8, (brightness - 1.0) * 11.0);
-        tail.connect(wetShelf);
-        tail = wetShelf;
+      } else {
+        // Warm liquid-body presence (never boosts harsh high-frequency crunch) + silky Butterworth lowpass
+        if (brightness > 1.03) {
+          const liquidBody = ctx.createBiquadFilter();
+          liquidBody.type = "peaking";
+          liquidBody.frequency.value = 1350;
+          liquidBody.Q.value = 0.72;
+          liquidBody.gain.value = Math.min(2.2, (brightness - 1.0) * 5.5);
+          tail.connect(liquidBody);
+          tail = liquidBody;
+        }
+        const smoothLp = ctx.createBiquadFilter();
+        smoothLp.type = "lowpass";
+        smoothLp.frequency.value = Math.max(1500, Math.min(5800, 4400 * brightness));
+        smoothLp.Q.value = 0.52;
+        tail.connect(smoothLp);
+        tail = smoothLp;
       }
     }
 
@@ -535,8 +526,15 @@ function playViaHtmlAudioPool(asset: DecodedSampleAsset, gain: number, rate: num
     }
   }
   if (!chosen) {
-    chosen = pool[htmlAudioPoolIdx % pool.length];
-    htmlAudioPoolIdx = (htmlAudioPoolIdx + 1) % pool.length;
+    if (pool.length < 28 && typeof Audio !== "undefined") {
+      const extra = new Audio();
+      extra.preload = "auto";
+      pool.push(extra);
+      chosen = extra;
+    } else {
+      chosen = pool[htmlAudioPoolIdx % pool.length];
+      htmlAudioPoolIdx = (htmlAudioPoolIdx + 1) % pool.length;
+    }
   }
 
   const { primarySrc, backupBlobSrc } = ensureAssetMediaSources(asset);
@@ -743,11 +741,11 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         primaryLoop: "loop-schlick",
         secondaryLoop: "loop-slosh",
         baseRate: 0.74,
-        rateRange: 0.56,
-        tensionPitchGain: 0.22,
-        minCutoffHz: 1550,
-        maxCutoffHz: 8800,
-        gainScale: 1.06,
+        rateRange: 0.52,
+        tensionPitchGain: 0.20,
+        minCutoffHz: 1450,
+        maxCutoffHz: 4800,
+        gainScale: 1.02,
         pan,
       };
 
@@ -835,17 +833,17 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
   const speedNorm = Math.max(0, Math.min(1.35, s.smoothSpeedSvg / 120));
   const tension = Math.max(0, Math.min(1, s.smoothTension));
 
-  // Combined continuous physical intensity: zero when held still, perceptually audible on slow sensual drags, full on brisk drags
-  const motionGate = speedNorm < 0.015 ? 0 : Math.min(1, (speedNorm - 0.015) / 0.065);
-  const rawIntensity = motionGate * Math.pow(Math.min(1.25, speedNorm), 0.54) * (0.64 + 0.36 * tension);
-  const totalGain = Math.max(0, Math.min(1.05, rawIntensity * profile.gainScale * wetTotal));
+  // Smooth continuous physical intensity: zero when held still, silky glide on slow drags, lush on brisk drags
+  const motionGate = speedNorm < 0.016 ? 0 : Math.min(1, (speedNorm - 0.016) / 0.065);
+  const rawIntensity = motionGate * Math.pow(Math.min(1.25, speedNorm), 0.52) * (0.66 + 0.34 * tension);
+  const totalGain = Math.max(0, Math.min(0.96, rawIntensity * profile.gainScale * wetTotal));
 
-  // Direction bias: upward/outward pull opens suction pitch (+0.09), downward/inward compresses deeper (-0.08)
-  const dirBias = Math.max(-0.09, Math.min(0.1, (-s.vySvg / 150) * 0.1));
+  // Direction bias: upward/outward pull opens suction pitch (+0.08), downward/inward compresses deeper (-0.07)
+  const dirBias = Math.max(-0.08, Math.min(0.09, (-s.vySvg / 150) * 0.09));
   const targetRate = Math.max(
-    0.55,
+    0.58,
     Math.min(
-      1.52,
+      1.42,
       profile.baseRate
         + Math.min(1.15, speedNorm) * profile.rateRange
         + tension * profile.tensionPitchGain
@@ -853,13 +851,12 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
     ),
   );
 
-  // Dynamic timbre openness: gentle slow drag stays muffled & plush; fast/taut drag opens crisp wet detail
+  // Dynamic timbre openness: stays silky & smooth (never exceeding 5.2 kHz harshness)
   const brightnessNorm = Math.max(0, Math.min(1, speedNorm * 0.65 + tension * 0.35 + s.arousalWetness * 0.22));
   const cutoffHz = Math.min(
-    9500,
-    (profile.minCutoffHz + Math.pow(brightnessNorm, 1.25) * (profile.maxCutoffHz - profile.minCutoffHz)) * s.xrayBoost,
+    5200,
+    (profile.minCutoffHz + Math.pow(brightnessNorm, 1.1) * (Math.min(5000, profile.maxCutoffHz) - profile.minCutoffHz)) * Math.min(1.08, s.xrayBoost),
   );
-
   // Crossfade between primary & secondary texture beds based on intensity + physiological wetness
   // (e.g. penis/vagina warm skin glide -> intense wet schlick; breast soft stretch -> lactating slosh)
   let primaryMix = 1.0;
@@ -904,8 +901,8 @@ function applyDragSessionModulation(s: ActiveDragAudioSession, dtSec: number): v
     if (s.lowpass) s.lowpass.frequency.setTargetAtTime(cutoffHz, tNow, 0.022);
     if (s.wetFormant) {
       const isWetPenis = s.kind === "penis";
-      s.wetFormant.frequency.setTargetAtTime((isWetPenis ? 1320 : 980) + brightnessNorm * 1380, tNow, 0.025);
-      s.wetFormant.gain.setTargetAtTime((isWetPenis ? 2.4 : -0.6) + brightnessNorm * (isWetPenis ? 4.2 : 5.0), tNow, 0.025);
+      s.wetFormant.frequency.setTargetAtTime((isWetPenis ? 1240 : 960) + brightnessNorm * 980, tNow, 0.028);
+      s.wetFormant.gain.setTargetAtTime((isWetPenis ? 1.6 : -0.4) + brightnessNorm * (isWetPenis ? 2.2 : 2.8), tNow, 0.028);
     }
   } else if (s.htmlLoopEl) {
     s.htmlLoopEl.volume = Math.max(0, Math.min(1, totalGain * 0.9));
@@ -927,19 +924,19 @@ function stepDragAudioLoop(now: number): void {
   const dtSec = Math.min(0.05, Math.max(0.004, (now - s.lastStepTs) / 1000));
   s.lastStepTs = now;
 
-  // Decay target velocity smoothly to 0 whenever the pointer pauses mid-hold!
+  // Hold glide smoothly across brief frame gaps / stroke turnarounds (>52ms), then coast down silkily (~220ms)
   const sinceMoveMs = now - s.lastMoveTs;
-  if (sinceMoveMs > 18) {
-    s.targetSpeedSvg *= Math.exp(-dtSec * 26);
-    s.vySvg *= Math.exp(-dtSec * 22);
+  if (sinceMoveMs > 38) {
+    s.targetSpeedSvg *= Math.exp(-dtSec * 15);
+    s.vySvg *= Math.exp(-dtSec * 14);
   }
 
-  // Asymmetric envelope follower: fast attack (responsive to flicks), smooth organic fluid release
-  const attackRate = s.targetSpeedSvg > s.smoothSpeedSvg ? 28 : 16;
+  // Asymmetric envelope follower: responsive attack (26/s), smooth ~240ms liquid viscous settle (13.5/s)
+  const attackRate = s.targetSpeedSvg > s.smoothSpeedSvg ? 26 : 13.5;
   const alphaSpeed = 1 - Math.exp(-dtSec * attackRate);
   s.smoothSpeedSvg += (s.targetSpeedSvg - s.smoothSpeedSvg) * alphaSpeed;
 
-  const alphaTension = 1 - Math.exp(-dtSec * 18);
+  const alphaTension = 1 - Math.exp(-dtSec * 14);
   s.smoothTension += (s.targetTension - s.smoothTension) * alphaTension;
 
   applyDragSessionModulation(s, dtSec);
@@ -1023,7 +1020,7 @@ export function startOrganDragAudio(el: Element, kind: string, zone: Element | n
         wetFormant = ctx.createBiquadFilter();
         wetFormant.type = "peaking";
         wetFormant.frequency.value = 1100;
-        wetFormant.Q.value = 1.1;
+        wetFormant.Q.value = 0.72;
         wetFormant.gain.value = 0;
         tail.connect(wetFormant);
         tail = wetFormant;
@@ -1031,7 +1028,7 @@ export function startOrganDragAudio(el: Element, kind: string, zone: Element | n
         lowpass = ctx.createBiquadFilter();
         lowpass.type = "lowpass";
         lowpass.frequency.value = profile.minCutoffHz;
-        lowpass.Q.value = 0.72;
+        lowpass.Q.value = 0.54;
         tail.connect(lowpass);
         tail = lowpass;
       }
@@ -1136,6 +1133,8 @@ export function updateOrganDragAudio(
   activeDragSession.lastMoveTs = typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
+let htmlDragFadeTimer: number | null = null;
+
 export function stopOrganDragAudio(): void {
   if (dragAudioRafId !== null && typeof window !== "undefined") {
     window.cancelAnimationFrame(dragAudioRafId);
@@ -1153,12 +1152,13 @@ export function stopOrganDragAudio(): void {
     try {
       const t = ctx.currentTime;
       gainNode.gain.cancelScheduledValues(t);
-      gainNode.gain.setTargetAtTime(0, t, 0.014);
+      // Smooth ~180ms viscous feather-out so continuous glide melts into the release sound instead of cutting off
+      gainNode.gain.setTargetAtTime(0, t, 0.058);
       window.setTimeout(() => {
         try { pSrc?.stop(); } catch { /* ignore */ }
         try { sSrc?.stop(); } catch { /* ignore */ }
         try { gainNode.disconnect(); } catch { /* ignore */ }
-      }, 65);
+      }, 280);
     } catch {
       try { pSrc?.stop(); } catch { /* ignore */ }
       try { sSrc?.stop(); } catch { /* ignore */ }
@@ -1166,10 +1166,36 @@ export function stopOrganDragAudio(): void {
   }
 
   if (s.htmlLoopEl) {
-    try {
-      s.htmlLoopEl.volume = 0;
-      s.htmlLoopEl.pause();
-    } catch { /* ignore */ }
+    const loopEl = s.htmlLoopEl;
+    if (htmlDragFadeTimer !== null && typeof window !== "undefined") {
+      window.clearInterval(htmlDragFadeTimer);
+      htmlDragFadeTimer = null;
+    }
+    if (typeof window !== "undefined" && loopEl.volume > 0.02) {
+      htmlDragFadeTimer = window.setInterval(() => {
+        if (activeDragSession?.htmlLoopEl === loopEl) {
+          if (htmlDragFadeTimer !== null) window.clearInterval(htmlDragFadeTimer);
+          htmlDragFadeTimer = null;
+          return;
+        }
+        const nextVol = loopEl.volume * 0.72;
+        if (nextVol <= 0.015) {
+          try {
+            loopEl.volume = 0;
+            loopEl.pause();
+          } catch { /* ignore */ }
+          if (htmlDragFadeTimer !== null) window.clearInterval(htmlDragFadeTimer);
+          htmlDragFadeTimer = null;
+        } else {
+          try { loopEl.volume = nextVol; } catch { /* ignore */ }
+        }
+      }, 22);
+    } else {
+      try {
+        loopEl.volume = 0;
+        loopEl.pause();
+      } catch { /* ignore */ }
+    }
   }
 }
 
