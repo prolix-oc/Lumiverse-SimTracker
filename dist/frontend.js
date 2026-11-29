@@ -8578,9 +8578,10 @@ var pulse_thread_tracker_default = {
 
     .pulse-tabbed-root * { box-sizing: border-box; }
 
-    [data-glass] .pulse-tabbed-root {
+    [data-glass] .pt-root-bar {
         backdrop-filter: blur(var(--pt-blur));
         -webkit-backdrop-filter: blur(var(--pt-blur));
+        background: color-mix(in srgb, var(--pt-bg-glass) 58%, transparent);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -8848,10 +8849,10 @@ var pulse_thread_tracker_default = {
         position: relative;
         border-radius: calc(var(--pt-radius-sm) - 2px);
         background:
+            radial-gradient(ellipse 64% 60% at 50% 54%, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.20) 56%, transparent 82%),
             radial-gradient(ellipse 75% 45% at 50% 10%, color-mix(in srgb, var(--stage-glow, var(--zone-tint, var(--pt-accent))) 16%, transparent), transparent 68%),
             radial-gradient(ellipse 68% 28% at 50% 96%, color-mix(in srgb, var(--stage-glow, var(--zone-tint, var(--pt-accent))) 10%, transparent), transparent 72%),
             linear-gradient(180deg, rgba(6, 5, 13, 0.72) 0%, rgba(13, 10, 22, 0.56) 55%, rgba(5, 4, 11, 0.80) 100%);
-        border: 1px solid rgba(255, 255, 255, 0.07);
         box-shadow:
             inset 0 12px 26px rgba(0, 0, 0, 0.52),
             inset 0 -1px 0 rgba(255, 255, 255, 0.08),
@@ -9076,7 +9077,6 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
     }
 
     .pt-womb-tube-wall {
@@ -9140,12 +9140,11 @@ var pulse_thread_tracker_default = {
         stroke-width: 1.1;
         transform-box: fill-box;
         transform-origin: center;
-        transition: filter 600ms ease-out, stroke 600ms ease-out;
+        transition: stroke 600ms ease-out;
     }
 
     .pt-womb-ovary.pulse {
         stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 86%, white 14%);
-        filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 80%, transparent));
         animation: ovaryPulse 2.4s ease-in-out infinite;
     }
 
@@ -9159,6 +9158,7 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-womb-ovary-halo.pulse {
+        fill: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 26%, transparent);
         stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 88%, white 12%);
         transform: scale(1.45);
         opacity: 0.36;
@@ -9166,14 +9166,8 @@ var pulse_thread_tracker_default = {
     }
 
     @keyframes ovaryPulse {
-        0%, 100% {
-            transform: scale(1);
-            filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 65%, transparent));
-        }
-        50% {
-            transform: scale(1.1);
-            filter: drop-shadow(0 0 9px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 98%, transparent));
-        }
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
     }
 
     @keyframes ovaryHalo {
@@ -9182,16 +9176,15 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-womb-seed-halo {
-        fill: rgba(255, 224, 130, 0.22);
+        fill: rgba(255, 224, 130, 0.30);
         transform-box: fill-box;
         transform-origin: center;
         animation: seedBreath 2.6s ease-in-out infinite;
     }
 
     .pt-womb-seed {
-        stroke: rgba(255, 245, 210, 0.78);
-        stroke-width: 0.8;
-        filter: drop-shadow(0 0 5px rgba(255, 215, 110, 0.75));
+        stroke: rgba(255, 245, 210, 0.86);
+        stroke-width: 0.9;
     }
 
     @keyframes seedBreath {
@@ -9281,55 +9274,65 @@ var pulse_thread_tracker_default = {
     .pt-cervix-collar {
         stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 62%, #ffd4e5 38%);
         stroke-width: 1.4;
-        transition: stroke 600ms ease-out, filter 600ms ease-out;
+        transition: stroke 600ms ease-out;
+    }
+
+    .pt-cervix-os-glow {
+        fill: transparent;
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        pointer-events: none;
     }
 
     .pt-cervix-os {
         fill: #0f040b;
         stroke: rgba(255, 255, 255, 0.28);
         stroke-width: 1.3;
-        transition: r 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 600ms ease-out, filter 600ms ease-out;
+        transition: r 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 600ms ease-out;
     }
 
     .pt-cervix.os-sealed .pt-cervix-os { stroke: #9db8e8; }
     .pt-cervix.os-firm .pt-cervix-os { stroke: #b9c8e0; }
     .pt-cervix.os-soft .pt-cervix-os { stroke: #f0a7c8; }
     .pt-cervix.os-open .pt-cervix-os { stroke: #ff8fb8; }
-    .pt-cervix.os-dilated .pt-cervix-os {
-        stroke: #ff6fa5;
-        filter: drop-shadow(0 0 4px rgba(255, 111, 165, 0.78));
+    .pt-cervix.os-dilated .pt-cervix-os { stroke: #ff6fa5; }
+    .pt-cervix.os-dilated .pt-cervix-os-glow {
+        fill: rgba(255, 111, 165, 0.34);
+        opacity: 0.85;
     }
-    .pt-cervix.os-kissed .pt-cervix-os {
-        stroke: #ffd700;
+    .pt-cervix.os-kissed .pt-cervix-os { stroke: #ffd700; }
+    .pt-cervix.os-kissed .pt-cervix-os-glow {
+        fill: rgba(255, 215, 0, 0.38);
         animation: osKissed 2s ease-in-out infinite;
     }
     .pt-cervix.os-split .pt-cervix-collar {
         stroke: #ff5263;
-        filter: drop-shadow(0 0 4px rgba(255, 71, 87, 0.55));
+        stroke-width: 1.65;
     }
-    .pt-cervix.os-split .pt-cervix-os {
-        stroke: #ff4757;
+    .pt-cervix.os-split .pt-cervix-os { stroke: #ff4757; }
+    .pt-cervix.os-split .pt-cervix-os-glow {
+        fill: rgba(255, 71, 87, 0.42);
         animation: osSplitThrob 1.6s ease-in-out infinite;
     }
 
     @keyframes osKissed {
-        0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.65)); }
-        50% { filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.98)); }
+        0%, 100% { transform: scale(0.95); opacity: 0.48; }
+        50% { transform: scale(1.26); opacity: 0.95; }
     }
 
     @keyframes osSplitThrob {
-        0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 71, 87, 0.72)); }
-        50% { filter: drop-shadow(0 0 9px rgba(255, 71, 87, 1)); }
+        0%, 100% { transform: scale(0.96); opacity: 0.56; }
+        50% { transform: scale(1.32); opacity: 1; }
     }
 
     .pt-cervix-tear {
         fill: none;
         stroke: #ff5263;
-        stroke-width: 1.5;
+        stroke-width: 1.6;
         stroke-linecap: round;
         stroke-linejoin: round;
-        opacity: 0.95;
-        filter: drop-shadow(0 0 3px rgba(255, 71, 87, 0.7));
+        opacity: 0.96;
     }
 
     /* Sculpted 3D Penetrating Phallus */
@@ -9390,7 +9393,20 @@ var pulse_thread_tracker_default = {
     .pt-os-chip.os-open { color: #ffa3c6; border-color: rgba(255,143,184,0.48); background: rgba(255,143,184,0.15); }
     .pt-os-chip.os-dilated { color: #ff8fb4; border-color: rgba(255,111,165,0.58); background: rgba(255,111,165,0.18); }
     .pt-os-chip.os-kissed { color: #ffe27a; border-color: rgba(255,215,0,0.58); background: rgba(255,215,0,0.16); }
-    .pt-os-chip.os-split { color: #ff8a94; border-color: rgba(255,71,87,0.68); background: rgba(255,71,87,0.20); animation: osSplitThrob 1.6s ease-in-out infinite; }
+    .pt-os-chip.os-split { position: relative; color: #ff8a94; border-color: rgba(255,71,87,0.68); background: rgba(255,71,87,0.20); }
+    .pt-os-chip.os-split::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        box-shadow: 0 0 9px rgba(255, 71, 87, 0.72);
+        pointer-events: none;
+        animation: osChipThrob 1.6s ease-in-out infinite;
+    }
+    @keyframes osChipThrob {
+        0%, 100% { opacity: 0.35; }
+        50% { opacity: 1; }
+    }
     .pt-os-chip.os-unknown { color: var(--pt-txt-dim); border-color: rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); }
 
     /* Depth meter: 0-130 scale, dashed marker = the cervix (100 point) */
@@ -9451,7 +9467,6 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.52));
     }
 
     .pt-torso-silhouette {
@@ -9483,12 +9498,12 @@ var pulse_thread_tracker_default = {
         stroke-linecap: round;
         stroke-linejoin: round;
         opacity: 0.94;
-        transition: stroke 600ms ease-out, filter 600ms ease-out;
+        transition: stroke 600ms ease-out;
     }
 
     .pt-breast-outline.lactating {
-        stroke: color-mix(in srgb, #ffd86b 45%, #ff9ab8 55%);
-        filter: drop-shadow(0 0 5px rgba(255, 216, 107, 0.62));
+        stroke: color-mix(in srgb, #ffd86b 54%, #ff9ab8 46%);
+        stroke-width: 2.3;
     }
 
     .pt-breast-duct {
@@ -9558,11 +9573,11 @@ var pulse_thread_tracker_default = {
         stroke-width: 0.55;
         transform-box: fill-box;
         transform-origin: center;
-        transition: filter 400ms ease-out;
     }
 
     .pt-nipple.engorged {
-        filter: drop-shadow(0 0 4px rgba(255, 56, 112, 0.85));
+        stroke: rgba(255, 120, 162, 0.78);
+        stroke-width: 0.85;
         animation: nippleEngorged 2.4s ease-in-out infinite;
     }
 
@@ -9602,7 +9617,6 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
     }
 
     .pt-anal-wall {
@@ -9629,7 +9643,8 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-prostate.glow {
-        filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.85));
+        stroke: #ff9fd0;
+        stroke-width: 1.55;
         animation: prostatePulse 1.5s ease-in-out infinite;
     }
 
@@ -9670,7 +9685,6 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
     }
 
     .pt-bladder-kidney .pt-xray-only {
@@ -9709,7 +9723,8 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-bladder-wall.straining {
-        filter: drop-shadow(0 0 6px rgba(255, 198, 66, 0.55));
+        stroke: #ffe58f;
+        stroke-width: 1.75;
         animation: bladderStrain 1.15s ease-in-out infinite;
     }
 
@@ -9749,7 +9764,8 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-bladder-sphincter.straining {
-        filter: drop-shadow(0 0 4px rgba(255, 184, 52, 0.8));
+        stroke: #ffdf75;
+        stroke-width: 1.5;
         animation: sphincterHold 0.85s ease-in-out infinite;
     }
 
@@ -9802,7 +9818,6 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.56));
     }
 
     .pt-scrotum-sac {
@@ -9851,8 +9866,9 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-penis-precum {
-        fill: rgba(255, 255, 255, 0.88);
-        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
+        fill: rgba(255, 255, 255, 0.92);
+        stroke: rgba(255, 255, 255, 0.42);
+        stroke-width: 0.8;
         transform-box: fill-box;
         transform-origin: center;
         animation: precumShimmer 2.8s ease-in-out infinite;
@@ -10448,12 +10464,19 @@ var pulse_thread_tracker_default = {
        LIVING PHYSIOLOGY, X-RAY & TACTILE ENGINE
        ========================================= */
 
-    /* Zero wasted GPU when collapsed, paused, or reduced-motion */
+    /* Zero wasted GPU when offscreen, older-card idle, collapsed, paused, or reduced-motion */
+    .pulse-tabbed-root.is-offscreen *,
+    .pulse-tabbed-root.is-older-card:not(:hover):not(:focus-within) .pt-root-body *,
     .pt-root-toggle:not(:checked) ~ .pt-root-body *,
     .pt-motion-toggle:not(:checked) ~ .pt-root-body * {
         animation-play-state: paused !important;
     }
 
+    .pulse-tabbed-root.is-offscreen .pt-mode-dot,
+    .pulse-tabbed-root.is-older-card:not(:hover):not(:focus-within) .pt-mode-dot {
+        animation-play-state: paused !important;
+        opacity: 0.45;
+    }
     @media (prefers-reduced-motion: reduce) {
         .pulse-tabbed-root * {
             animation-play-state: paused !important;
@@ -10518,7 +10541,7 @@ var pulse_thread_tracker_default = {
 
     /* Localized Bio-Lens Hover Lift & Active Tension Stage Glow */
     .pt-bio-zone svg {
-        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease;
+        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .pt-bio-zone:hover svg,
@@ -10526,12 +10549,16 @@ var pulse_thread_tracker_default = {
         transform: scale(1.028);
     }
 
-    .pt-bio-zone.has-grabbed-part {
-        border-color: color-mix(in srgb, var(--zone-tint, var(--pt-accent)) calc(30% + var(--zone-tension, 0) * 46%), var(--pt-border-hover));
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.16),
-            0 0 calc(10px + var(--zone-tension, 0) * 18px) color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 28%, transparent),
-            0 14px 30px rgba(0, 0, 0, 0.32);
+    .pt-zone-tension-ring {
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0;
+        border: 1px solid color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 68%, var(--pt-border-hover));
+        box-shadow: 0 0 22px color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 32%, transparent);
+        transition: opacity 90ms linear;
+        z-index: 6;
     }
 
     .pt-bio-zone:hover .pt-breast-duct,
@@ -10551,16 +10578,25 @@ var pulse_thread_tracker_default = {
        ========================================= */
     .pt-flesh-only {
         opacity: 1;
-        transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        visibility: visible;
+        transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
     }
 
     .pt-xray-only {
         opacity: 0;
-        transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        visibility: hidden;
+        transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
     }
 
     .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-xray-only {
         pointer-events: none !important;
+    }
+
+    .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-xray-only,
+    .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-xray-only *,
+    .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-xray-layer,
+    .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-xray-layer * {
+        animation-play-state: paused !important;
     }
 
     .pt-no-hit {
@@ -10582,21 +10618,33 @@ var pulse_thread_tracker_default = {
 
     .pt-xray-toggle:checked ~ .pt-root-body .pt-flesh-only {
         opacity: 0;
+        visibility: hidden;
         pointer-events: none !important;
+        transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 260ms;
+    }
+
+    .pt-xray-toggle:checked ~ .pt-root-body .pt-flesh-only,
+    .pt-xray-toggle:checked ~ .pt-root-body .pt-flesh-only * {
+        animation-play-state: paused !important;
     }
 
     .pt-xray-toggle:checked ~ .pt-root-body .pt-xray-only {
         opacity: 1;
+        visibility: visible;
+        transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
     }
 
     .pt-xray-layer {
         opacity: 0;
-        transition: opacity 260ms ease;
+        visibility: hidden;
+        transition: opacity 260ms ease, visibility 0s linear 260ms;
         pointer-events: none;
     }
 
     .pt-xray-toggle:checked ~ .pt-root-body .pt-xray-layer {
         opacity: 0.85;
+        visibility: visible;
+        transition: opacity 260ms ease, visibility 0s linear 0s;
     }
 
     /* Flesh-Mode Physiological Surface Distension, Veins & Subsurface Capillary Blush */
@@ -10917,7 +10965,6 @@ var pulse_thread_tracker_default = {
     .pt-mucus-viscous-drop {
         transform-box: fill-box;
         transform-origin: center top;
-        filter: drop-shadow(0 1px 2px rgba(255, 210, 235, 0.35));
     }
 
     .pt-zone-womb.is-fertile .pt-mucus-viscous-thread {
@@ -11299,8 +11346,8 @@ var pulse_thread_tracker_default = {
 
     .pt-breast-unit.is-leaking-milk .pt-breast-outline,
     .pt-breast-unit.is-expressing-milk .pt-breast-outline {
-        stroke: color-mix(in srgb, #ffd86b 52%, #ff9ab8 48%);
-        filter: drop-shadow(0 0 6px rgba(255, 218, 120, 0.65));
+        stroke: color-mix(in srgb, #ffd86b 58%, #ff9ab8 42%);
+        stroke-width: 2.35;
     }
 
     .pt-breast-unit.is-leaking-milk .pt-nipple,
@@ -11331,7 +11378,6 @@ var pulse_thread_tracker_default = {
     .pt-easter-milk-drop-b {
         transform-box: fill-box;
         transform-origin: center top;
-        filter: drop-shadow(0 1px 2px rgba(255, 238, 195, 0.45));
     }
 
     .pt-breast-unit.is-leaking-milk .pt-easter-milk-drop-a,
@@ -11375,7 +11421,6 @@ var pulse_thread_tracker_default = {
         stroke-linecap: round;
         stroke-dasharray: 38 120;
         stroke-dashoffset: 38;
-        filter: drop-shadow(0 0 3px rgba(255, 240, 195, 0.62));
     }
 
     .pt-breast-unit.is-expressing-milk .pt-milk-stream-1 {
@@ -11447,8 +11492,8 @@ var pulse_thread_tracker_default = {
 
     .pt-zone-male.is-shooting-semen .pt-vas-pulse {
         opacity: 1;
-        stroke-width: 2.3;
-        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
+        stroke: #ffffff;
+        stroke-width: 2.45;
         animation: ptVasFlow 380ms linear 6;
     }
 
@@ -11511,7 +11556,6 @@ var pulse_thread_tracker_default = {
     .pt-semen-meatus-bead {
         transform-box: fill-box;
         transform-origin: center bottom;
-        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.72));
     }
 
     .pt-zone-male.is-leaking-semen .pt-semen-meatus-bead {
@@ -11558,7 +11602,6 @@ var pulse_thread_tracker_default = {
     .pt-semen-tip-ooze {
         transform-box: fill-box;
         transform-origin: center top;
-        filter: drop-shadow(0 1px 2.5px rgba(245, 240, 255, 0.5));
     }
 
     .pt-zone-male.is-leaking-semen .pt-semen-leak-drop-a {
@@ -11595,7 +11638,6 @@ var pulse_thread_tracker_default = {
         stroke-dasharray: 40 130;
         stroke-dashoffset: 42;
         opacity: 0;
-        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.72));
     }
 
     .pt-semen-rope-core {
@@ -11645,7 +11687,6 @@ var pulse_thread_tracker_default = {
 
     .pt-semen-glob {
         opacity: 0;
-        filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.75));
     }
 
     .pt-zone-male.is-shooting-semen .pt-glob-1a {
@@ -11823,6 +11864,11 @@ var pulse_thread_tracker_default = {
         touch-action: none;
         -webkit-user-select: none;
         user-select: none;
+    }
+
+    .pt-jiggle-part:hover,
+    .pt-jiggle-part.is-grabbed,
+    .pt-jiggle-part.is-jiggling {
         will-change: transform;
     }
 
@@ -11838,22 +11884,15 @@ var pulse_thread_tracker_default = {
         opacity: 0.95;
     }
 
-    /* Live 60fps fluid pendulum horizon slosh (composes over inner CSS meniscus waves) */
+    /* Live 60fps fluid pendulum horizon slosh (updated via direct leaf transform in JS) */
     .pt-jiggle-fluid {
         transform-box: fill-box;
         transform-origin: center;
-        transform: rotate(var(--jg-slosh, 0deg)) translateY(var(--jg-slosh-y, 0px));
-    }
-
-    /* Secondary lagging apex/nipple/glans/seed follow-through whip */
-    .pt-jiggle-tip {
-        transform: translate3d(var(--jg-tip-x, 0px), var(--jg-tip-y, 0px), 0);
     }
 
     /* 3D overhead studio light specular counter-shift as curved tissue tilts */
     .pt-jiggle-gleam {
         transition: opacity 180ms ease;
-        transform: translate3d(calc(var(--jg-x, 0) * -2.1px), calc(var(--jg-y, 0) * -2.1px), 0);
     }
 
     /* Exact touch / flick-release point concentric ripple */
@@ -12687,8 +12726,8 @@ var pulse_thread_tracker_default = {
                                         <stop offset="88%" stop-color="#ffffff" />
                                         <stop offset="100%" stop-color="#000000" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-pelvis-mask-{{@index}}">
-                                        <rect x="-4" y="20" width="108" height="147" fill="url(#pt-flesh-pelvis-fade-{{@index}})" />
+                                    <mask id="pt-flesh-pelvis-mask-{{@index}}" maskUnits="userSpaceOnUse" x="0" y="20" width="100" height="147">
+                                        <rect x="0" y="20" width="100" height="147" fill="url(#pt-flesh-pelvis-fade-{{@index}})" />
                                     </mask>
                                     <clipPath id="pt-flesh-pelvis-body-clip-{{@index}}">
                                         {{#if (isMascFrame stats)}}
@@ -13040,6 +13079,7 @@ var pulse_thread_tracker_default = {
                                             <ellipse cx="50" cy="94" rx="12" ry="5.5" fill="rgba(10,2,8,0.55)" />
                                             <ellipse class="pt-cervix-collar" cx="50" cy="90" rx="12.2" ry="8.2" fill="url(#pt-cervix-grad-{{@index}})" />
                                             <path class="pt-jiggle-gleam" d="M 41 86.2 Q 50 82.6 59 86.2" fill="none" stroke="rgba(255,238,246,0.48)" stroke-width="1.35" stroke-linecap="round" />
+                                            <circle class="pt-cervix-os-glow" cx="50" cy="90.2" r="{{add (cervixOsR stats) 3.4}}" />
                                             <circle class="pt-cervix-os" cx="50" cy="90.2" r="{{cervixOsR stats}}" />
                                             <g class="pt-cervix-mucus-plug">
                                                 <path d="M 46.8 90.6 Q 50 95.8 53.2 90.6 C 52.1 95.2 51.05 99.6 50 103.5 C 48.95 99.6 47.9 95.2 46.8 90.6 Z"
@@ -13332,8 +13372,8 @@ var pulse_thread_tracker_default = {
                                             <stop offset="87%" stop-color="#ffffff" />
                                             <stop offset="100%" stop-color="#000000" />
                                         </linearGradient>
-                                        <mask id="pt-flesh-male-mask-{{@index}}">
-                                            <rect x="-6" y="-8" width="112" height="150" fill="url(#pt-flesh-male-fade-{{@index}})" />
+                                        <mask id="pt-flesh-male-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-3" y="-8" width="106" height="150">
+                                            <rect x="-3" y="-8" width="106" height="150" fill="url(#pt-flesh-male-fade-{{@index}})" />
                                         </mask>
                                         <clipPath id="pt-flesh-male-body-clip-{{@index}}">
                                             {{#if (isMascFrame stats)}}
@@ -13469,7 +13509,7 @@ var pulse_thread_tracker_default = {
                                         </g>
 
                                         <!-- FLESH MODE: Naturally Proportioned Pendulous Asymmetrical Scrotal Sac (x=31..69, y=83..118.5) -->
-                                        <g class="pt-flesh-only" mask="url(#pt-flesh-male-mask-{{@index}})" data-pt-action="pulse-male" data-pt-tip="{{physiology.fleshTestesTip}}">
+                                        <g class="pt-flesh-only" data-pt-action="pulse-male" data-pt-tip="{{physiology.fleshTestesTip}}">
                                             <ellipse cx="50" cy="103" rx="24" ry="22" fill="transparent" />
                                             <path d="M 41.5 82.5 C 34.5 85.8 30.8 94.2 31.4 105.2 C 32.0 114.2 37.5 119.2 44.2 118.6 C 47.6 118.2 49.4 115.8 50.2 113.8 C 51.4 115.4 53.6 117.2 57.2 116.9 C 63.8 116.4 68.4 111.2 68.6 102.8 C 68.8 93.2 64.2 85.4 58.5 82.5 Z"
                                                   fill="url(#pt-flesh-scrotum-sac-{{@index}})" />
@@ -13797,8 +13837,8 @@ var pulse_thread_tracker_default = {
                                         <stop offset="87%" stop-color="#ffffff" />
                                         <stop offset="100%" stop-color="#000000" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-anal-mask-{{@index}}">
-                                        <rect x="-4" y="2" width="108" height="133" fill="url(#pt-flesh-anal-fade-{{@index}})" />
+                                    <mask id="pt-flesh-anal-mask-{{@index}}" maskUnits="userSpaceOnUse" x="0" y="2" width="100" height="133">
+                                        <rect x="0" y="2" width="100" height="133" fill="url(#pt-flesh-anal-fade-{{@index}})" />
                                     </mask>
                                     <clipPath id="pt-flesh-anal-body-clip-{{@index}}">
                                         {{#if (isMascFrame stats)}}
@@ -14230,16 +14270,16 @@ var pulse_thread_tracker_default = {
                                         <stop offset="88%" stop-color="#ffffff" />
                                         <stop offset="100%" stop-color="#000000" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-bladder-mask-{{@index}}">
-                                        <rect x="-4" y="10" width="108" height="148" fill="url(#pt-flesh-bladder-fade-{{@index}})" />
+                                    <mask id="pt-flesh-bladder-mask-{{@index}}" maskUnits="userSpaceOnUse" x="0" y="10" width="100" height="148">
+                                        <rect x="0" y="10" width="100" height="148" fill="url(#pt-flesh-bladder-fade-{{@index}})" />
                                     </mask>
                                     <linearGradient id="pt-flesh-bladder-root-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="104.5" x2="50" y2="115.5">
                                         <stop offset="0%" stop-color="#000000" />
                                         <stop offset="55%" stop-color="#9a9a9a" />
                                         <stop offset="100%" stop-color="#ffffff" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-bladder-root-mask-{{@index}}">
-                                        <rect x="30" y="104" width="40" height="54" fill="url(#pt-flesh-bladder-root-fade-{{@index}})" />
+                                    <mask id="pt-flesh-bladder-root-mask-{{@index}}" maskUnits="userSpaceOnUse" x="39" y="104.5" width="22" height="33.5">
+                                        <rect x="39" y="104.5" width="22" height="33.5" fill="url(#pt-flesh-bladder-root-fade-{{@index}})" />
                                     </mask>
                                     <clipPath id="pt-flesh-bladder-body-clip-{{@index}}">
                                         {{#if (isMascFrame stats)}}
@@ -23953,36 +23993,6 @@ function stopOrganDragAudio() {
     }
   }
 }
-function playOrganTouchFoley(el, kind, zone) {
-  const pan = organStereoPan(kind);
-  const wet = zoneWetnessBoost(zone);
-  if (kind === "vagina" || kind === "vag-shaft") {
-    playOrganSound("schlick-in", el, { gain: 0.3 * wet, rate: 1, pan, brightness: 1.08 });
-    return;
-  }
-  if (kind === "penis") {
-    playOrganSound("schlick-in", el, { gain: 0.34 * wet, rate: 1.04, pan, brightness: 1.15 });
-    return;
-  }
-  if (kind === "anal" || kind === "anal-shaft" || kind === "prostate") {
-    playOrganSound("squelch-tight", el, { gain: 0.28, rate: kind === "prostate" ? 1.06 : 0.95, pan, brightness: 0.96 });
-    return;
-  }
-  if (kind === "breast-l" || kind === "breast-r") {
-    const rate = estimateBreastMassPitch(el);
-    playOrganSound("grab-squish", el, { gain: 0.28, rate, pan, brightness: 0.96 });
-    return;
-  }
-  if (kind === "bladder" || kind === "womb") {
-    playOrganSound("grab-squish", el, { gain: 0.26, rate: 0.88, pan, brightness: 0.94 });
-    return;
-  }
-  if (kind === "scrotum") {
-    playOrganSound("grab-squish", el, { gain: 0.28, rate: 0.86, pan, brightness: 0.95 });
-    return;
-  }
-  playOrganSound("grab-squish", el, { gain: 0.24 * wet, rate: 1.02, pan, brightness: 0.96 });
-}
 function playOrganReleaseSlapFoley(el, kind, zone, peakTension, flickSpeed, wasMoved) {
   stopOrganDragAudio();
   const pan = organStereoPan(kind);
@@ -26078,6 +26088,33 @@ var JIGGLE_STATES = new WeakMap;
 var ACTIVE_JIGGLES = new Set;
 var jiggleRafId = null;
 var jiggleLastTs = 0;
+var pulseVisibilityObserver = null;
+function observePulseRoots(host) {
+  if (!host || typeof document === "undefined")
+    return;
+  const roots = host.matches?.(".pulse-tabbed-root") ? [host] : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
+  if (roots.length === 0)
+    return;
+  if (!pulseVisibilityObserver && typeof IntersectionObserver !== "undefined") {
+    pulseVisibilityObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
+      }
+    }, { rootMargin: "80px 0px", threshold: 0.01 });
+  }
+  for (const root of roots) {
+    if (root.closest("#sst-lumi-body")) {
+      root.classList.add("is-older-card");
+    }
+    pulseVisibilityObserver?.observe(root);
+  }
+}
+function disposePulseVisibilityObserver() {
+  if (pulseVisibilityObserver) {
+    pulseVisibilityObserver.disconnect();
+    pulseVisibilityObserver = null;
+  }
+}
 function prefersReducedMotion() {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -26126,7 +26163,10 @@ function createBreastElasticRefs(el, kind) {
     xrayDuct: el.querySelector('[data-pt-role="xray-duct"]'),
     xrayDuctFlow: el.querySelector('[data-pt-role="xray-duct-flow"]'),
     xrayGloss: el.querySelector('[data-pt-role="xray-gloss"]'),
-    tipGroup: el.querySelector(".pt-jiggle-tip")
+    tipGroup: el.querySelector(".pt-jiggle-tip"),
+    lastDx: Number.NaN,
+    lastDy: Number.NaN,
+    lastSq: Number.NaN
   };
 }
 function setEllipseCoords(el, cx, cy, rx, ry) {
@@ -26143,6 +26183,12 @@ function applyElasticBreastDeform(s, refs, reset = false) {
   const dx = reset ? 0 : s.x;
   const dy = reset ? 0 : s.y;
   const sq = reset ? 0 : s.sq;
+  if (!reset && Math.abs(dx - refs.lastDx) < 0.035 && Math.abs(dy - refs.lastDy) < 0.035 && Math.abs(sq - refs.lastSq) < 0.0015) {
+    return;
+  }
+  refs.lastDx = dx;
+  refs.lastDy = dy;
+  refs.lastSq = sq;
   const st = computeBreastSideElastic(refs.side, refs.xS, refs.yS, dx, dy, sq);
   refs.fleshClipPath?.setAttribute("d", st.bodyPath);
   refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
@@ -26195,9 +26241,35 @@ function getOrCreateJiggleState(el) {
   const originParts = (el.getAttribute("data-pt-origin") || "50 50").trim().split(/\s+/);
   const originX = Number(originParts[0]) || 50;
   const originY = Number(originParts[1]) || 50;
+  const zone = el.closest(".pt-bio-zone");
+  let zoneTensionRing = null;
+  if (zone) {
+    zoneTensionRing = zone.querySelector(".pt-zone-tension-ring");
+    if (!zoneTensionRing && typeof document !== "undefined") {
+      zoneTensionRing = document.createElement("div");
+      zoneTensionRing.className = "pt-zone-tension-ring";
+      zoneTensionRing.setAttribute("aria-hidden", "true");
+      zone.appendChild(zoneTensionRing);
+    }
+  }
+  const breastRefs = createBreastElasticRefs(el, kind);
+  const ownsLeaf = (node) => node.closest(".pt-jiggle-part") === el;
+  const fluidEls = Array.from(el.querySelectorAll(".pt-jiggle-fluid")).filter(ownsLeaf);
+  const tipEls = breastRefs ? [] : Array.from(el.querySelectorAll(".pt-jiggle-tip")).filter(ownsLeaf);
+  const gleamRefs = Array.from(el.querySelectorAll(".pt-jiggle-gleam")).filter(ownsLeaf).map((node) => {
+    const svgTf = (node.getAttribute("transform") || "").trim();
+    const rotMatch = svgTf.match(/^rotate\(\s*([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)\s*\)$/i);
+    const baseSuffix = rotMatch ? ` translate(${rotMatch[2]}px, ${rotMatch[3]}px) rotate(${rotMatch[1]}deg) translate(${-Number(rotMatch[2])}px, ${-Number(rotMatch[3])}px)` : "";
+    return { el: node, baseSuffix };
+  });
   const state = {
     el,
-    zone: el.closest(".pt-bio-zone"),
+    root: el.closest(".pulse-tabbed-root"),
+    zone,
+    zoneTensionRing,
+    fluidEls,
+    tipEls,
+    gleamRefs,
     kind,
     preset,
     mass,
@@ -26227,7 +26299,7 @@ function getOrCreateJiggleState(el) {
     targetRot: 0,
     targetSq: 0,
     targetSkew: 0,
-    breastRefs: createBreastElasticRefs(el, kind)
+    breastRefs
   };
   JIGGLE_STATES.set(el, state);
   return state;
@@ -26247,19 +26319,27 @@ function applyJiggleTransform(s) {
   const normX = Math.max(-1.35, Math.min(1.35, s.x / Math.max(1, p.maxX)));
   const normY = Math.max(-1.35, Math.min(1.35, s.y / Math.max(1, p.maxY)));
   const tension = Math.min(1, Math.hypot(normX, normY) * 0.76 + Math.abs(s.sq) * 1.6);
-  s.el.style.setProperty("--jg-x", normX.toFixed(3));
-  s.el.style.setProperty("--jg-y", normY.toFixed(3));
-  s.el.style.setProperty("--jg-tension", tension.toFixed(3));
-  if (s.zone && s.grabbed) {
-    s.zone.style.setProperty("--zone-tension", tension.toFixed(3));
+  if (s.zoneTensionRing && s.grabbed) {
+    s.zoneTensionRing.style.opacity = Math.min(1, 0.28 + tension * 0.72).toFixed(3);
   }
-  if (p.sloshGain > 0) {
-    s.el.style.setProperty("--jg-slosh", `${s.slosh.toFixed(2)}deg`);
-    s.el.style.setProperty("--jg-slosh-y", `${(-Math.abs(s.slosh) * 0.07 + s.sq * 2).toFixed(2)}px`);
+  if (p.sloshGain > 0 && s.fluidEls.length > 0) {
+    const fluidTf = `rotate(${s.slosh.toFixed(2)}deg) translateY(${(-Math.abs(s.slosh) * 0.07 + s.sq * 2).toFixed(2)}px)`;
+    for (const fEl of s.fluidEls) {
+      fEl.style.transform = fluidTf;
+    }
   }
-  if (p.tipGain > 0 && !s.breastRefs) {
-    s.el.style.setProperty("--jg-tip-x", `${s.tipX.toFixed(2)}px`);
-    s.el.style.setProperty("--jg-tip-y", `${s.tipY.toFixed(2)}px`);
+  if (p.tipGain > 0 && s.tipEls.length > 0) {
+    const tipTf = `translate3d(${s.tipX.toFixed(2)}px, ${s.tipY.toFixed(2)}px, 0)`;
+    for (const tEl of s.tipEls) {
+      tEl.style.transform = tipTf;
+    }
+  }
+  if (s.gleamRefs.length > 0) {
+    const gx = (normX * -2.1).toFixed(2);
+    const gy = (normY * -2.1).toFixed(2);
+    for (const g of s.gleamRefs) {
+      g.el.style.transform = `translate3d(${gx}px, ${gy}px, 0)${g.baseSuffix}`;
+    }
   }
 }
 function clearJiggleTransform(s) {
@@ -26284,15 +26364,16 @@ function clearJiggleTransform(s) {
   if (s.breastRefs) {
     applyElasticBreastDeform(s, s.breastRefs, true);
   }
+  s.el.classList.remove("is-jiggling");
   s.el.style.transform = "";
-  s.el.style.removeProperty("--jg-x");
-  s.el.style.removeProperty("--jg-y");
-  s.el.style.removeProperty("--jg-tension");
-  s.el.style.removeProperty("--jg-slosh");
-  s.el.style.removeProperty("--jg-slosh-y");
-  s.el.style.removeProperty("--jg-tip-x");
-  s.el.style.removeProperty("--jg-tip-y");
-  s.zone?.style.removeProperty("--zone-tension");
+  for (const fEl of s.fluidEls)
+    fEl.style.transform = "";
+  for (const tEl of s.tipEls)
+    tEl.style.transform = "";
+  for (const g of s.gleamRefs)
+    g.el.style.transform = "";
+  if (s.zoneTensionRing)
+    s.zoneTensionRing.style.opacity = "";
 }
 function stepJiggleLoop(now) {
   const rawDt = jiggleLastTs ? (now - jiggleLastTs) / 1000 : 1 / 60;
@@ -26302,6 +26383,11 @@ function stepJiggleLoop(now) {
   const h = dt / subSteps;
   for (const s of Array.from(ACTIVE_JIGGLES)) {
     if (!s.el.isConnected) {
+      ACTIVE_JIGGLES.delete(s);
+      continue;
+    }
+    if (!s.grabbed && s.root?.classList.contains("is-offscreen")) {
+      clearJiggleTransform(s);
       ACTIVE_JIGGLES.delete(s);
       continue;
     }
@@ -26409,6 +26495,8 @@ function impulseJigglePart(el, ivx, ivy, isq = 0, iRot) {
   if (p.sloshGain > 0) {
     s.vSlosh = Math.max(-240, Math.min(240, s.vSlosh - ivx * 1.6 * p.sloshGain));
   }
+  if (!s.breastRefs)
+    s.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(s);
   ensureJiggleLoop();
 }
@@ -26421,6 +26509,8 @@ function setNeighborTug(el, tx, ty, bucket) {
   n.tugX = softClamp(tx, n.preset.maxX * 0.55);
   n.tugY = softClamp(ty, n.preset.maxY * 0.55);
   bucket.add(n);
+  if (!n.breastRefs)
+    n.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(n);
   ensureJiggleLoop();
 }
@@ -26844,6 +26934,7 @@ function bindPulseThreadInteractions(host) {
     return;
   bindHorizontalTabBars(host);
   syncOrganSfxCheckboxes(host);
+  observePulseRoots(host);
   if (BOUND_PT_INTERACTION_HOSTS.has(host))
     return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
@@ -27203,10 +27294,11 @@ function bindPulseThreadInteractions(host) {
     state.targetSq = softClamp(state.sq + 0.032, state.preset.maxSq);
     state.targetSkew = state.skew;
     jiggleEl.classList.add("is-grabbed");
+    if (!state.breastRefs)
+      jiggleEl.classList.add("is-jiggling");
     state.zone?.classList.add("has-grabbed-part");
     triggerSvgTouchRipple(svg, pointer.clientX, pointer.clientY);
     ACTIVE_JIGGLES.add(state);
-    playOrganTouchFoley(jiggleEl, state.kind, state.zone);
     ensureJiggleLoop();
     const tipEl = target.closest?.("[data-pt-tip]");
     const initialTip = tipEl?.getAttribute("data-pt-tip") || state.preset.shortName;
@@ -27281,7 +27373,8 @@ function bindPulseThreadInteractions(host) {
     state.grabbed = false;
     state.el.classList.remove("is-grabbed");
     state.zone?.classList.remove("has-grabbed-part");
-    state.zone?.style.removeProperty("--zone-tension");
+    if (state.zoneTensionRing)
+      state.zoneTensionRing.style.opacity = "";
     for (const neighbor of drag.tugged) {
       neighbor.tugX = 0;
       neighbor.tugY = 0;
@@ -28755,6 +28848,16 @@ function setup(ctx) {
     if (!panelBody || !panelBody.isConnected)
       return;
     ctx.dom.inject(panelBody, html, "beforeend");
+    observePulseRoots(panelBody);
+  };
+  const syncMountedPulseCardPriority = () => {
+    const latestId = latestTrackerMessageId;
+    for (const [id, mount] of trackerMessageMounts) {
+      const roots = Array.from(mount.querySelectorAll(".pulse-tabbed-root"));
+      for (const root of roots) {
+        root.classList.toggle("is-older-card", id !== latestId);
+      }
+    }
   };
   const clearMessageTrackerRender = (messageId) => {
     const mount = trackerMessageMounts.get(messageId);
@@ -29013,6 +29116,7 @@ function setup(ctx) {
       restoreFormControlState(existingMount);
       restorePulseUiState(existingMount, prevUi);
       bindPulseThreadInteractions(existingMount);
+      syncMountedPulseCardPriority();
       return;
     }
     hideGeneratingIndicator(messageId);
@@ -29031,6 +29135,7 @@ function setup(ctx) {
     trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
     restoreFormControlState(mount);
     bindPulseThreadInteractions(mount);
+    syncMountedPulseCardPriority();
   };
   const handleTrackerPayload = (raw, sourceContent, messageId = null) => {
     if (!configReady) {
@@ -29737,6 +29842,7 @@ function setup(ctx) {
     trackerMessageRenders.clear();
     hideAllGeneratingIndicators();
     inlineProcessor.destroy();
+    disposePulseVisibilityObserver();
     removePanelStyle();
     ctx.dom.cleanup();
     if (configRetryTimer) {

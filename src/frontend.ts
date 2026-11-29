@@ -2157,11 +2157,24 @@ interface BreastElasticRefs {
   xrayDuctFlow: SVGPathElement | null;
   xrayGloss: SVGEllipseElement | null;
   tipGroup: SVGGElement | null;
+  lastDx: number;
+  lastDy: number;
+  lastSq: number;
+}
+
+interface GleamLeafRef {
+  el: SVGElement;
+  baseSuffix: string;
 }
 
 interface JiggleSpringState {
   el: SVGElement;
+  root: HTMLElement | null;
   zone: HTMLElement | null;
+  zoneTensionRing: HTMLElement | null;
+  fluidEls: SVGElement[];
+  tipEls: SVGElement[];
+  gleamRefs: GleamLeafRef[];
   kind: string;
   preset: JigglePreset;
   mass: number;
@@ -2198,7 +2211,38 @@ const JIGGLE_STATES = new WeakMap<SVGElement, JiggleSpringState>();
 const ACTIVE_JIGGLES = new Set<JiggleSpringState>();
 let jiggleRafId: number | null = null;
 let jiggleLastTs = 0;
+let pulseVisibilityObserver: IntersectionObserver | null = null;
 
+function observePulseRoots(host: Element | null): void {
+  if (!host || typeof document === "undefined") return;
+  const roots = host.matches?.(".pulse-tabbed-root")
+    ? [host]
+    : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
+  if (roots.length === 0) return;
+  if (!pulseVisibilityObserver && typeof IntersectionObserver !== "undefined") {
+    pulseVisibilityObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
+        }
+      },
+      { rootMargin: "80px 0px", threshold: 0.01 },
+    );
+  }
+  for (const root of roots) {
+    if (root.closest("#sst-lumi-body")) {
+      root.classList.add("is-older-card");
+    }
+    pulseVisibilityObserver?.observe(root);
+  }
+}
+
+function disposePulseVisibilityObserver(): void {
+  if (pulseVisibilityObserver) {
+    pulseVisibilityObserver.disconnect();
+    pulseVisibilityObserver = null;
+  }
+}
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined"
     && typeof window.matchMedia === "function"
@@ -2249,6 +2293,9 @@ function createBreastElasticRefs(el: SVGElement, kind: string): BreastElasticRef
     xrayDuctFlow: el.querySelector<SVGPathElement>('[data-pt-role="xray-duct-flow"]'),
     xrayGloss: el.querySelector<SVGEllipseElement>('[data-pt-role="xray-gloss"]'),
     tipGroup: el.querySelector<SVGGElement>(".pt-jiggle-tip"),
+    lastDx: Number.NaN,
+    lastDy: Number.NaN,
+    lastSq: Number.NaN,
   };
 }
 
@@ -2264,6 +2311,17 @@ function applyElasticBreastDeform(s: JiggleSpringState, refs: BreastElasticRefs,
   const dx = reset ? 0 : s.x;
   const dy = reset ? 0 : s.y;
   const sq = reset ? 0 : s.sq;
+  if (
+    !reset
+    && Math.abs(dx - refs.lastDx) < 0.035
+    && Math.abs(dy - refs.lastDy) < 0.035
+    && Math.abs(sq - refs.lastSq) < 0.0015
+  ) {
+    return;
+  }
+  refs.lastDx = dx;
+  refs.lastDy = dy;
+  refs.lastSq = sq;
   const st = computeBreastSideElastic(refs.side, refs.xS, refs.yS, dx, dy, sq);
 
   refs.fleshClipPath?.setAttribute("d", st.bodyPath);
@@ -2319,9 +2377,42 @@ function getOrCreateJiggleState(el: SVGElement): JiggleSpringState | null {
   const originParts = (el.getAttribute("data-pt-origin") || "50 50").trim().split(/\s+/);
   const originX = Number(originParts[0]) || 50;
   const originY = Number(originParts[1]) || 50;
+  const zone = el.closest(".pt-bio-zone") as HTMLElement | null;
+  let zoneTensionRing: HTMLElement | null = null;
+  if (zone) {
+    zoneTensionRing = zone.querySelector<HTMLElement>(".pt-zone-tension-ring");
+    if (!zoneTensionRing && typeof document !== "undefined") {
+      zoneTensionRing = document.createElement("div");
+      zoneTensionRing.className = "pt-zone-tension-ring";
+      zoneTensionRing.setAttribute("aria-hidden", "true");
+      zone.appendChild(zoneTensionRing);
+    }
+  }
+  const breastRefs = createBreastElasticRefs(el, kind);
+  const ownsLeaf = (node: Element) => node.closest(".pt-jiggle-part") === el;
+  const fluidEls = Array.from(el.querySelectorAll<SVGElement>(".pt-jiggle-fluid")).filter(ownsLeaf);
+  const tipEls = breastRefs
+    ? []
+    : Array.from(el.querySelectorAll<SVGElement>(".pt-jiggle-tip")).filter(ownsLeaf);
+  const gleamRefs: GleamLeafRef[] = Array.from(el.querySelectorAll<SVGElement>(".pt-jiggle-gleam"))
+    .filter(ownsLeaf)
+    .map((node) => {
+      const svgTf = (node.getAttribute("transform") || "").trim();
+      const rotMatch = svgTf.match(/^rotate\(\s*([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)\s*\)$/i);
+      const baseSuffix = rotMatch
+        ? ` translate(${rotMatch[2]}px, ${rotMatch[3]}px) rotate(${rotMatch[1]}deg) translate(${-Number(rotMatch[2])}px, ${-Number(rotMatch[3])}px)`
+        : "";
+      return { el: node, baseSuffix };
+    });
+
   const state: JiggleSpringState = {
     el,
-    zone: el.closest(".pt-bio-zone") as HTMLElement | null,
+    root: el.closest(".pulse-tabbed-root") as HTMLElement | null,
+    zone,
+    zoneTensionRing,
+    fluidEls,
+    tipEls,
+    gleamRefs,
     kind,
     preset,
     mass,
@@ -2351,7 +2442,7 @@ function getOrCreateJiggleState(el: SVGElement): JiggleSpringState | null {
     targetRot: 0,
     targetSq: 0,
     targetSkew: 0,
-    breastRefs: createBreastElasticRefs(el, kind),
+    breastRefs,
   };
   JIGGLE_STATES.set(el, state);
   return state;
@@ -2375,19 +2466,28 @@ function applyJiggleTransform(s: JiggleSpringState): void {
   const normX = Math.max(-1.35, Math.min(1.35, s.x / Math.max(1, p.maxX)));
   const normY = Math.max(-1.35, Math.min(1.35, s.y / Math.max(1, p.maxY)));
   const tension = Math.min(1, Math.hypot(normX, normY) * 0.76 + Math.abs(s.sq) * 1.6);
-  s.el.style.setProperty("--jg-x", normX.toFixed(3));
-  s.el.style.setProperty("--jg-y", normY.toFixed(3));
-  s.el.style.setProperty("--jg-tension", tension.toFixed(3));
-  if (s.zone && s.grabbed) {
-    s.zone.style.setProperty("--zone-tension", tension.toFixed(3));
+
+  if (s.zoneTensionRing && s.grabbed) {
+    s.zoneTensionRing.style.opacity = Math.min(1, 0.28 + tension * 0.72).toFixed(3);
   }
-  if (p.sloshGain > 0) {
-    s.el.style.setProperty("--jg-slosh", `${s.slosh.toFixed(2)}deg`);
-    s.el.style.setProperty("--jg-slosh-y", `${(-Math.abs(s.slosh) * 0.07 + s.sq * 2.0).toFixed(2)}px`);
+  if (p.sloshGain > 0 && s.fluidEls.length > 0) {
+    const fluidTf = `rotate(${s.slosh.toFixed(2)}deg) translateY(${(-Math.abs(s.slosh) * 0.07 + s.sq * 2.0).toFixed(2)}px)`;
+    for (const fEl of s.fluidEls) {
+      fEl.style.transform = fluidTf;
+    }
   }
-  if (p.tipGain > 0 && !s.breastRefs) {
-    s.el.style.setProperty("--jg-tip-x", `${s.tipX.toFixed(2)}px`);
-    s.el.style.setProperty("--jg-tip-y", `${s.tipY.toFixed(2)}px`);
+  if (p.tipGain > 0 && s.tipEls.length > 0) {
+    const tipTf = `translate3d(${s.tipX.toFixed(2)}px, ${s.tipY.toFixed(2)}px, 0)`;
+    for (const tEl of s.tipEls) {
+      tEl.style.transform = tipTf;
+    }
+  }
+  if (s.gleamRefs.length > 0) {
+    const gx = (normX * -2.1).toFixed(2);
+    const gy = (normY * -2.1).toFixed(2);
+    for (const g of s.gleamRefs) {
+      g.el.style.transform = `translate3d(${gx}px, ${gy}px, 0)${g.baseSuffix}`;
+    }
   }
 }
 
@@ -2413,15 +2513,12 @@ function clearJiggleTransform(s: JiggleSpringState): void {
   if (s.breastRefs) {
     applyElasticBreastDeform(s, s.breastRefs, true);
   }
+  s.el.classList.remove("is-jiggling");
   s.el.style.transform = "";
-  s.el.style.removeProperty("--jg-x");
-  s.el.style.removeProperty("--jg-y");
-  s.el.style.removeProperty("--jg-tension");
-  s.el.style.removeProperty("--jg-slosh");
-  s.el.style.removeProperty("--jg-slosh-y");
-  s.el.style.removeProperty("--jg-tip-x");
-  s.el.style.removeProperty("--jg-tip-y");
-  s.zone?.style.removeProperty("--zone-tension");
+  for (const fEl of s.fluidEls) fEl.style.transform = "";
+  for (const tEl of s.tipEls) tEl.style.transform = "";
+  for (const g of s.gleamRefs) g.el.style.transform = "";
+  if (s.zoneTensionRing) s.zoneTensionRing.style.opacity = "";
 }
 
 function stepJiggleLoop(now: number): void {
@@ -2433,6 +2530,11 @@ function stepJiggleLoop(now: number): void {
 
   for (const s of Array.from(ACTIVE_JIGGLES)) {
     if (!s.el.isConnected) {
+      ACTIVE_JIGGLES.delete(s);
+      continue;
+    }
+    if (!s.grabbed && s.root?.classList.contains("is-offscreen")) {
+      clearJiggleTransform(s);
       ACTIVE_JIGGLES.delete(s);
       continue;
     }
@@ -2569,6 +2671,7 @@ function impulseJigglePart(
   if (p.sloshGain > 0) {
     s.vSlosh = Math.max(-240, Math.min(240, s.vSlosh - ivx * 1.6 * p.sloshGain));
   }
+  if (!s.breastRefs) s.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(s);
   ensureJiggleLoop();
 }
@@ -2585,6 +2688,7 @@ function setNeighborTug(
   n.tugX = softClamp(tx, n.preset.maxX * 0.55);
   n.tugY = softClamp(ty, n.preset.maxY * 0.55);
   bucket.add(n);
+  if (!n.breastRefs) n.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(n);
   ensureJiggleLoop();
 }
@@ -3037,10 +3141,10 @@ function describeCycleDay(day: number): { phase: string; shortPhase: string; ris
 }
 function bindPulseThreadInteractions(host: Element | null): void {
   if (!host) return;
-  // Always re-bind freshly rendered tab bars (warm-path innerHTML swaps reuse host)
+  // Always re-bind freshly rendered tab bars, SFX state, and viewport visibility observer
   bindHorizontalTabBars(host);
   syncOrganSfxCheckboxes(host);
-
+  observePulseRoots(host);
   if (BOUND_PT_INTERACTION_HOSTS.has(host)) return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
 
@@ -3497,10 +3601,10 @@ function bindPulseThreadInteractions(host: Element | null): void {
     state.targetSq = softClamp(state.sq + 0.032, state.preset.maxSq);
     state.targetSkew = state.skew;
     jiggleEl.classList.add("is-grabbed");
+    if (!state.breastRefs) jiggleEl.classList.add("is-jiggling");
     state.zone?.classList.add("has-grabbed-part");
     triggerSvgTouchRipple(svg, pointer.clientX, pointer.clientY);
     ACTIVE_JIGGLES.add(state);
-    playOrganTouchFoley(jiggleEl, state.kind, state.zone);
     ensureJiggleLoop();
 
     const tipEl = target.closest?.("[data-pt-tip]") as Element | null;
@@ -3570,7 +3674,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
     state.grabbed = false;
     state.el.classList.remove("is-grabbed");
     state.zone?.classList.remove("has-grabbed-part");
-    state.zone?.style.removeProperty("--zone-tension");
+    if (state.zoneTensionRing) state.zoneTensionRing.style.opacity = "";
     for (const neighbor of drag.tugged) {
       neighbor.tugX = 0;
       neighbor.tugY = 0;
@@ -5242,6 +5346,17 @@ export function setup(ctx: SpindleFrontendContext) {
     const panelBody = byId<HTMLElement>("sst-lumi-body");
     if (!panelBody || !panelBody.isConnected) return;
     ctx.dom.inject(panelBody, html, "beforeend");
+    observePulseRoots(panelBody);
+  };
+
+  const syncMountedPulseCardPriority = () => {
+    const latestId = latestTrackerMessageId;
+    for (const [id, mount] of trackerMessageMounts) {
+      const roots = Array.from(mount.querySelectorAll(".pulse-tabbed-root"));
+      for (const root of roots) {
+        root.classList.toggle("is-older-card", id !== latestId);
+      }
+    }
   };
 
   const clearMessageTrackerRender = (messageId: string) => {
@@ -5546,6 +5661,7 @@ export function setup(ctx: SpindleFrontendContext) {
       restoreFormControlState(existingMount!);
       restorePulseUiState(existingMount!, prevUi);
       bindPulseThreadInteractions(existingMount!);
+      syncMountedPulseCardPriority();
       return;
     }
 
@@ -5571,6 +5687,7 @@ export function setup(ctx: SpindleFrontendContext) {
     trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
     restoreFormControlState(mount);
     bindPulseThreadInteractions(mount);
+    syncMountedPulseCardPriority();
   };
 
   const handleTrackerPayload = (raw: string, sourceContent: string, messageId: string | null = null) => {
@@ -6355,6 +6472,7 @@ export function setup(ctx: SpindleFrontendContext) {
     trackerMessageRenders.clear();
     hideAllGeneratingIndicators();
     inlineProcessor.destroy();
+    disposePulseVisibilityObserver();
     removePanelStyle();
     ctx.dom.cleanup();
     if (configRetryTimer) {
