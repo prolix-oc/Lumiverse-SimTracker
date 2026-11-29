@@ -1,5 +1,5 @@
 {
-  "version": "1.5.1",
+  "version": "2.0.0",
   "name": "Silly Sim Tracker",
   "identifier": "silly_sim_tracker",
   "author": "Prolix",
@@ -27,5 +27,5 @@
       "required": true
     }
   ],
-  "minimum_lumiverse_version": "1.0.1"
+  "minimum_lumiverse_version": "1.2.5"
 }
