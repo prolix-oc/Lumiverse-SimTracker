@@ -10466,7 +10466,7 @@ var pulse_thread_tracker_default = {
 
     /* Zero wasted GPU when offscreen, older-card idle, collapsed, paused, or reduced-motion */
     .pulse-tabbed-root.is-offscreen *,
-    .pulse-tabbed-root.is-older-card:not(:hover):not(:focus-within) .pt-root-body *,
+    .pulse-tabbed-root.is-older-card:not(:hover):not(:focus-within):not(:has(.is-expressing-milk, .is-leaking-milk, .is-shooting-semen, .is-leaking-semen, .pt-fx-letdown, .pt-fx-twitch)) .pt-root-body *,
     .pt-root-toggle:not(:checked) ~ .pt-root-body *,
     .pt-motion-toggle:not(:checked) ~ .pt-root-body * {
         animation-play-state: paused !important;
@@ -11415,45 +11415,104 @@ var pulse_thread_tracker_default = {
         opacity: 1;
     }
 
-    .pt-milk-stream-arc {
+    .pt-milk-pore-flash {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .pt-breast-unit.is-expressing-milk .pt-milk-pore-flash {
+        animation: ptMilkPoreFlash 720ms ease-out 0ms 4 both;
+    }
+
+    @keyframes ptMilkPoreFlash {
+        0% { transform: scale(0.5); opacity: 0; }
+        14% { transform: scale(1.25); opacity: 0.98; }
+        52% { transform: scale(1.55); opacity: 0.42; }
+        100% { transform: scale(0.7); opacity: 0; }
+    }
+
+    .pt-milk-stream-sheath,
+    .pt-milk-stream-arc,
+    .pt-milk-stream-core {
         fill: none;
-        stroke: rgba(255, 252, 238, 0.94);
         stroke-linecap: round;
-        stroke-dasharray: 38 120;
-        stroke-dashoffset: 38;
+        stroke-dasharray: 4 130;
+        stroke-dashoffset: 6;
+        opacity: 0;
+    }
+
+    .pt-milk-stream-sheath {
+        stroke: rgba(172, 114, 88, 0.28);
+    }
+
+    .pt-xray-toggle:checked ~ .pt-root-body .pt-milk-stream-sheath {
+        stroke: rgba(255, 226, 165, 0.40);
+    }
+
+    .pt-milk-stream-arc {
+        stroke: rgba(255, 250, 234, 0.97);
+    }
+
+    .pt-milk-stream-core {
+        stroke: #ffffff;
     }
 
     .pt-breast-unit.is-expressing-milk .pt-milk-stream-1 {
-        animation: ptMilkStreamJet 760ms cubic-bezier(0.22, 0.68, 0.36, 1) 4;
+        animation: ptMilkStreamJet 720ms cubic-bezier(0.20, 0.72, 0.34, 1) 0ms 4 both;
     }
 
     .pt-breast-unit.is-expressing-milk .pt-milk-stream-2 {
-        animation: ptMilkStreamJet 760ms cubic-bezier(0.22, 0.68, 0.36, 1) 180ms 3;
+        animation: ptMilkStreamJet 720ms cubic-bezier(0.20, 0.72, 0.34, 1) 140ms 4 both;
+    }
+
+    .pt-breast-unit.is-expressing-milk .pt-milk-stream-3 {
+        animation: ptMilkStreamJet 680ms cubic-bezier(0.20, 0.72, 0.34, 1) 260ms 3 both;
     }
 
     @keyframes ptMilkStreamJet {
-        0% { stroke-dasharray: 10 120; stroke-dashoffset: 10; opacity: 0; }
-        16% { stroke-dasharray: 44 120; stroke-dashoffset: 0; opacity: 0.98; }
-        64% { stroke-dasharray: 36 120; stroke-dashoffset: -62; opacity: 0.90; }
-        100% { stroke-dasharray: 14 120; stroke-dashoffset: -108; opacity: 0; }
+        0% { stroke-dasharray: 4 130; stroke-dashoffset: 6; opacity: 0; }
+        12% { stroke-dasharray: 34 130; stroke-dashoffset: 0; opacity: 1; }
+        38% { stroke-dasharray: 64 130; stroke-dashoffset: -4; opacity: 0.98; }
+        72% { stroke-dasharray: 42 130; stroke-dashoffset: -54; opacity: 0.92; }
+        92% { stroke-dasharray: 18 130; stroke-dashoffset: -94; opacity: 0.45; }
+        100% { stroke-dasharray: 6 130; stroke-dashoffset: -108; opacity: 0; }
+    }
+
+    .pt-milk-spray-pearl-1,
+    .pt-milk-spray-pearl-2,
+    .pt-milk-spray-pearl-3 {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
     }
 
     .pt-breast-unit.is-expressing-milk .pt-milk-spray-pearl-1 {
-        animation: ptMilkSprayPearlA 760ms ease-out 120ms 4;
+        animation: ptMilkSprayPearlA 720ms cubic-bezier(0.18, 0.68, 0.36, 1) 90ms 4 both;
     }
     .pt-breast-unit.is-expressing-milk .pt-milk-spray-pearl-2 {
-        animation: ptMilkSprayPearlB 760ms ease-out 290ms 3;
+        animation: ptMilkSprayPearlB 720ms cubic-bezier(0.18, 0.68, 0.36, 1) 230ms 4 both;
+    }
+    .pt-breast-unit.is-expressing-milk .pt-milk-spray-pearl-3 {
+        animation: ptMilkSprayPearlC 680ms cubic-bezier(0.18, 0.68, 0.36, 1) 340ms 3 both;
     }
 
     @keyframes ptMilkSprayPearlA {
-        0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
-        25% { opacity: 0.96; }
-        100% { transform: translate(-9.8px, 17.5px) scale(0.95); opacity: 0; }
+        0% { transform: translate(0, 0) scale(0.45); opacity: 0; }
+        18% { opacity: 0.98; }
+        78% { opacity: 0.88; }
+        100% { transform: translate(-13.4px, 20.2px) scale(0.95); opacity: 0; }
     }
     @keyframes ptMilkSprayPearlB {
-        0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
-        25% { opacity: 0.92; }
-        100% { transform: translate(6.0px, 18.0px) scale(0.9); opacity: 0; }
+        0% { transform: translate(0, 0) scale(0.45); opacity: 0; }
+        18% { opacity: 0.95; }
+        78% { opacity: 0.85; }
+        100% { transform: translate(9.2px, 20.4px) scale(0.92); opacity: 0; }
+    }
+    @keyframes ptMilkSprayPearlC {
+        0% { transform: translate(0, 0) scale(0.42); opacity: 0; }
+        22% { transform: translate(-3.4px, -1.8px) scale(0.88); opacity: 0.94; }
+        100% { transform: translate(-9.0px, 14.0px) scale(0.82); opacity: 0; }
     }
 
     /* --- MALE: Vas Deferens Pulse, Ejaculation Surge & Arousal Twitch --- */
@@ -12094,6 +12153,11 @@ var pulse_thread_tracker_default = {
                                         <stop offset="78%" stop-color="#f3deb4" stop-opacity="0.92" />
                                         <stop offset="100%" stop-color="#e0c490" stop-opacity="0.94" />
                                     </radialGradient>
+                                    <radialGradient id="pt-milk-pore-flash-{{@index}}" cx="50%" cy="50%" r="50%">
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+                                        <stop offset="48%" stop-color="#fff5d6" stop-opacity="0.62" />
+                                        <stop offset="100%" stop-color="#ffe4a3" stop-opacity="0" />
+                                    </radialGradient>
                                     <!-- Lower-pole gravitational crescent shadow (renders OVER milk fill for 3D depth) -->
                                     <linearGradient id="pt-under-shade-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
                                         <stop offset="0%" stop-color="#4e1330" stop-opacity="0" />
@@ -12429,22 +12493,38 @@ var pulse_thread_tracker_default = {
                                         <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.fleshApexXLeft}}" cy="{{breastGeometry.fleshAreolaY}}" r="7" />
                                         <!-- Easter Egg: Repeated-Pull Nipple Milk Leak & Expressing Letdown Streams (Left) -->
                                         <g class="pt-easter-milk pt-easter-milk-l" transform="translate({{breastGeometry.apexXLeft}}, {{breastGeometry.milkDropY}})" pointer-events="none">
-                                            <path d="M -2.0 -2.1 Q 0 -0.1 2.0 -2.1 Q 0 -1.0 -2.0 -2.1 Z" fill="rgba(255,253,242,0.95)" />
-                                            <path d="M -1.2 -1.6 Q 0 -0.7 1.2 -1.6" fill="none" stroke="#ffffff" stroke-width="0.65" stroke-linecap="round" />
-                                            <path class="pt-easter-milk-thread" d="M -0.58 -1.4 Q 0 2.6 0 6.6 Q 0 2.6 0.58 -1.4 Z" fill="rgba(255,251,236,0.88)" />
+                                            <path d="M -2.1 -2.1 Q 0 0.0 2.1 -2.1 Q 0 -0.95 -2.1 -2.1 Z" fill="rgba(255,253,244,0.97)" stroke="rgba(165,112,88,0.28)" stroke-width="0.28" />
+                                            <path d="M -1.2 -1.6 Q 0 -0.7 1.2 -1.6" fill="none" stroke="#ffffff" stroke-width="0.68" stroke-linecap="round" />
+                                            <path class="pt-easter-milk-thread" d="M -0.62 -1.4 Q 0 2.8 0 6.8 Q 0 2.8 0.62 -1.4 Z" fill="rgba(255,252,238,0.93)" stroke="rgba(165,112,88,0.22)" stroke-width="0.24" />
                                             <g class="pt-easter-milk-drop-a">
-                                                <path d="M 0 0 C 0 0 2.05 3.1 2.05 4.45 C 2.05 5.6 1.12 6.45 0 6.45 C -1.12 6.45 -2.05 5.6 -2.05 4.45 C -2.05 3.1 0 0 0 0 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
-                                                <circle cx="-0.65" cy="3.9" r="0.58" fill="#ffffff" />
+                                                <path d="M 0 0 C 0 0 2.08 3.1 2.08 4.5 C 2.08 5.65 1.14 6.5 0 6.5 C -1.14 6.5 -2.08 5.65 -2.08 4.5 C -2.08 3.1 0 0 0 0 Z" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.30)" stroke-width="0.28" />
+                                                <circle cx="-0.65" cy="3.9" r="0.60" fill="#ffffff" />
                                             </g>
                                             <g class="pt-easter-milk-drop-b">
-                                                <path d="M 0.35 0.4 C 0.35 0.4 1.95 2.9 1.95 4.0 C 1.95 4.95 1.22 5.65 0.35 5.65 C -0.52 5.65 -1.25 4.95 -1.25 4.0 C -1.25 2.9 0.35 0.4 0.35 0.4 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
-                                                <circle cx="-0.15" cy="3.6" r="0.46" fill="#ffffff" />
+                                                <path d="M 0.35 0.4 C 0.35 0.4 1.98 2.9 1.98 4.0 C 1.98 4.95 1.24 5.68 0.35 5.68 C -0.54 5.68 -1.28 4.95 -1.28 4.0 C -1.28 2.9 0.35 0.4 0.35 0.4 Z" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.28)" stroke-width="0.26" />
+                                                <circle cx="-0.15" cy="3.6" r="0.48" fill="#ffffff" />
                                             </g>
                                             <g class="pt-easter-milk-spray">
-                                                <path class="pt-milk-stream-arc pt-milk-stream-1" pathLength="100" stroke-width="1.45" d="M -0.4 -1.9 C -3.8 1.2 -7.4 7.8 -10.2 16.8" />
-                                                <path class="pt-milk-stream-arc pt-milk-stream-2" pathLength="100" stroke-width="1.15" d="M 0.35 -1.8 C 2.5 2.0 4.6 8.4 6.2 17.2" />
-                                                <circle class="pt-milk-spray-pearl-1" cx="-0.4" cy="-1.6" r="1.25" fill="url(#pt-milk-drop-grad-{{@index}})" />
-                                                <circle class="pt-milk-spray-pearl-2" cx="0.35" cy="-1.6" r="1.05" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle class="pt-milk-pore-flash" cx="0" cy="-1.7" r="2.8" fill="url(#pt-milk-pore-flash-{{@index}})" />
+                                                <path class="pt-milk-stream-sheath pt-milk-stream-1" pathLength="100" stroke-width="2.75" d="M -0.45 -1.85 C -4.8 0.9 -9.8 8.2 -13.8 20.6" />
+                                                <path class="pt-milk-stream-arc pt-milk-stream-1" pathLength="100" stroke-width="1.85" d="M -0.45 -1.85 C -4.8 0.9 -9.8 8.2 -13.8 20.6" />
+                                                <path class="pt-milk-stream-core pt-milk-stream-1" pathLength="100" stroke-width="0.82" d="M -0.45 -1.85 C -4.8 0.9 -9.8 8.2 -13.8 20.6" />
+                                                <path class="pt-milk-stream-sheath pt-milk-stream-2" pathLength="100" stroke-width="2.35" d="M 0.40 -1.80 C 3.4 1.6 6.8 8.8 9.6 20.8" />
+                                                <path class="pt-milk-stream-arc pt-milk-stream-2" pathLength="100" stroke-width="1.55" d="M 0.40 -1.80 C 3.4 1.6 6.8 8.8 9.6 20.8" />
+                                                <path class="pt-milk-stream-core pt-milk-stream-2" pathLength="100" stroke-width="0.72" d="M 0.40 -1.80 C 3.4 1.6 6.8 8.8 9.6 20.8" />
+                                                <path class="pt-milk-stream-sheath pt-milk-stream-3" pathLength="100" stroke-width="1.85" d="M -0.15 -2.05 C -2.4 -4.6 -6.6 -0.8 -9.2 14.2" />
+                                                <path class="pt-milk-stream-core pt-milk-stream-3" pathLength="100" stroke-width="1.10" d="M -0.15 -2.05 C -2.4 -4.6 -6.6 -0.8 -9.2 14.2" />
+                                                <g class="pt-milk-spray-pearl-1">
+                                                    <circle cx="-0.45" cy="-1.65" r="1.32" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.28)" stroke-width="0.26" />
+                                                    <circle cx="-0.82" cy="-2.02" r="0.44" fill="#ffffff" />
+                                                </g>
+                                                <g class="pt-milk-spray-pearl-2">
+                                                    <circle cx="0.40" cy="-1.65" r="1.12" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.28)" stroke-width="0.24" />
+                                                    <circle cx="0.08" cy="-1.98" r="0.38" fill="#ffffff" />
+                                                </g>
+                                                <g class="pt-milk-spray-pearl-3">
+                                                    <circle cx="-0.15" cy="-1.95" r="0.92" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.26)" stroke-width="0.22" />
+                                                </g>
                                             </g>
                                         </g>
                                     </g>
@@ -12528,22 +12608,38 @@ var pulse_thread_tracker_default = {
                                         <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.fleshApexXRight}}" cy="{{breastGeometry.fleshAreolaY}}" r="7" />
                                         <!-- Easter Egg: Repeated-Pull Nipple Milk Leak & Expressing Letdown Streams (Right) -->
                                         <g class="pt-easter-milk pt-easter-milk-r" transform="translate({{breastGeometry.apexXRight}}, {{breastGeometry.milkDropY}})" pointer-events="none">
-                                            <path d="M -2.0 -2.1 Q 0 -0.1 2.0 -2.1 Q 0 -1.0 -2.0 -2.1 Z" fill="rgba(255,253,242,0.95)" />
-                                            <path d="M -1.2 -1.6 Q 0 -0.7 1.2 -1.6" fill="none" stroke="#ffffff" stroke-width="0.65" stroke-linecap="round" />
-                                            <path class="pt-easter-milk-thread" d="M -0.58 -1.4 Q 0 2.6 0 6.6 Q 0 2.6 0.58 -1.4 Z" fill="rgba(255,251,236,0.88)" />
+                                            <path d="M -2.1 -2.1 Q 0 0.0 2.1 -2.1 Q 0 -0.95 -2.1 -2.1 Z" fill="rgba(255,253,244,0.97)" stroke="rgba(165,112,88,0.28)" stroke-width="0.28" />
+                                            <path d="M -1.2 -1.6 Q 0 -0.7 1.2 -1.6" fill="none" stroke="#ffffff" stroke-width="0.68" stroke-linecap="round" />
+                                            <path class="pt-easter-milk-thread" d="M -0.62 -1.4 Q 0 2.8 0 6.8 Q 0 2.8 0.62 -1.4 Z" fill="rgba(255,252,238,0.93)" stroke="rgba(165,112,88,0.22)" stroke-width="0.24" />
                                             <g class="pt-easter-milk-drop-a">
-                                                <path d="M 0 0 C 0 0 2.05 3.1 2.05 4.45 C 2.05 5.6 1.12 6.45 0 6.45 C -1.12 6.45 -2.05 5.6 -2.05 4.45 C -2.05 3.1 0 0 0 0 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
-                                                <circle cx="-0.65" cy="3.9" r="0.58" fill="#ffffff" />
+                                                <path d="M 0 0 C 0 0 2.08 3.1 2.08 4.5 C 2.08 5.65 1.14 6.5 0 6.5 C -1.14 6.5 -2.08 5.65 -2.08 4.5 C -2.08 3.1 0 0 0 0 Z" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.30)" stroke-width="0.28" />
+                                                <circle cx="-0.65" cy="3.9" r="0.60" fill="#ffffff" />
                                             </g>
                                             <g class="pt-easter-milk-drop-b">
-                                                <path d="M -0.35 0.4 C -0.35 0.4 1.25 2.9 1.25 4.0 C 1.25 4.95 0.52 5.65 -0.35 5.65 C -1.22 5.65 -1.95 4.95 -1.95 4.0 C -1.95 2.9 -0.35 0.4 -0.35 0.4 Z" fill="url(#pt-milk-drop-grad-{{@index}})" />
-                                                <circle cx="-0.85" cy="3.6" r="0.46" fill="#ffffff" />
+                                                <path d="M -0.35 0.4 C -0.35 0.4 1.28 2.9 1.28 4.0 C 1.28 4.95 0.54 5.68 -0.35 5.68 C -1.24 5.68 -1.98 4.95 -1.98 4.0 C -1.98 2.9 -0.35 0.4 -0.35 0.4 Z" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.28)" stroke-width="0.26" />
+                                                <circle cx="-0.85" cy="3.6" r="0.48" fill="#ffffff" />
                                             </g>
                                             <g class="pt-easter-milk-spray" transform="scale(-1, 1)">
-                                                <path class="pt-milk-stream-arc pt-milk-stream-1" pathLength="100" stroke-width="1.45" d="M -0.4 -1.9 C -3.8 1.2 -7.4 7.8 -10.2 16.8" />
-                                                <path class="pt-milk-stream-arc pt-milk-stream-2" pathLength="100" stroke-width="1.15" d="M 0.35 -1.8 C 2.5 2.0 4.6 8.4 6.2 17.2" />
-                                                <circle class="pt-milk-spray-pearl-1" cx="-0.4" cy="-1.6" r="1.25" fill="url(#pt-milk-drop-grad-{{@index}})" />
-                                                <circle class="pt-milk-spray-pearl-2" cx="0.35" cy="-1.6" r="1.05" fill="url(#pt-milk-drop-grad-{{@index}})" />
+                                                <circle class="pt-milk-pore-flash" cx="0" cy="-1.7" r="2.8" fill="url(#pt-milk-pore-flash-{{@index}})" />
+                                                <path class="pt-milk-stream-sheath pt-milk-stream-1" pathLength="100" stroke-width="2.75" d="M -0.45 -1.85 C -4.8 0.9 -9.8 8.2 -13.8 20.6" />
+                                                <path class="pt-milk-stream-arc pt-milk-stream-1" pathLength="100" stroke-width="1.85" d="M -0.45 -1.85 C -4.8 0.9 -9.8 8.2 -13.8 20.6" />
+                                                <path class="pt-milk-stream-core pt-milk-stream-1" pathLength="100" stroke-width="0.82" d="M -0.45 -1.85 C -4.8 0.9 -9.8 8.2 -13.8 20.6" />
+                                                <path class="pt-milk-stream-sheath pt-milk-stream-2" pathLength="100" stroke-width="2.35" d="M 0.40 -1.80 C 3.4 1.6 6.8 8.8 9.6 20.8" />
+                                                <path class="pt-milk-stream-arc pt-milk-stream-2" pathLength="100" stroke-width="1.55" d="M 0.40 -1.80 C 3.4 1.6 6.8 8.8 9.6 20.8" />
+                                                <path class="pt-milk-stream-core pt-milk-stream-2" pathLength="100" stroke-width="0.72" d="M 0.40 -1.80 C 3.4 1.6 6.8 8.8 9.6 20.8" />
+                                                <path class="pt-milk-stream-sheath pt-milk-stream-3" pathLength="100" stroke-width="1.85" d="M -0.15 -2.05 C -2.4 -4.6 -6.6 -0.8 -9.2 14.2" />
+                                                <path class="pt-milk-stream-core pt-milk-stream-3" pathLength="100" stroke-width="1.10" d="M -0.15 -2.05 C -2.4 -4.6 -6.6 -0.8 -9.2 14.2" />
+                                                <g class="pt-milk-spray-pearl-1">
+                                                    <circle cx="-0.45" cy="-1.65" r="1.32" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.28)" stroke-width="0.26" />
+                                                    <circle cx="-0.82" cy="-2.02" r="0.44" fill="#ffffff" />
+                                                </g>
+                                                <g class="pt-milk-spray-pearl-2">
+                                                    <circle cx="0.40" cy="-1.65" r="1.12" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.28)" stroke-width="0.24" />
+                                                    <circle cx="0.08" cy="-1.98" r="0.38" fill="#ffffff" />
+                                                </g>
+                                                <g class="pt-milk-spray-pearl-3">
+                                                    <circle cx="-0.15" cy="-1.95" r="0.92" fill="url(#pt-milk-drop-grad-{{@index}})" stroke="rgba(165,112,88,0.26)" stroke-width="0.22" />
+                                                </g>
                                             </g>
                                         </g>
                                     </g>
@@ -26100,7 +26196,7 @@ function observePulseRoots(host) {
       for (const entry of entries) {
         entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
       }
-    }, { rootMargin: "80px 0px", threshold: 0.01 });
+    }, { rootMargin: "120px 0px", threshold: 0 });
   }
   for (const root of roots) {
     if (root.closest("#sst-lumi-body")) {
@@ -26183,37 +26279,37 @@ function applyElasticBreastDeform(s, refs, reset = false) {
   const dx = reset ? 0 : s.x;
   const dy = reset ? 0 : s.y;
   const sq = reset ? 0 : s.sq;
-  if (!reset && Math.abs(dx - refs.lastDx) < 0.035 && Math.abs(dy - refs.lastDy) < 0.035 && Math.abs(sq - refs.lastSq) < 0.0015) {
-    return;
-  }
-  refs.lastDx = dx;
-  refs.lastDy = dy;
-  refs.lastSq = sq;
+  const skipPaths = !reset && !s.grabbed && Math.abs(dx - refs.lastDx) < 0.012 && Math.abs(dy - refs.lastDy) < 0.012 && Math.abs(sq - refs.lastSq) < 0.0008;
   const st = computeBreastSideElastic(refs.side, refs.xS, refs.yS, dx, dy, sq);
-  refs.fleshClipPath?.setAttribute("d", st.bodyPath);
-  refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
-  refs.fleshBodyVert?.setAttribute("d", st.bodyPath);
-  refs.fleshUnderShade?.setAttribute("d", st.underShadePath);
-  refs.fleshCleavageShade?.setAttribute("d", st.cleavageShadePath);
-  refs.fleshRim?.setAttribute("d", st.rimPath);
-  refs.fleshAxilla?.setAttribute("d", st.axillaPath);
-  refs.fleshCast?.setAttribute("d", st.castPath);
-  if (refs.fleshCast) {
-    refs.fleshCast.style.opacity = reset ? "" : String(st.castOpacity);
+  if (!skipPaths) {
+    refs.lastDx = dx;
+    refs.lastDy = dy;
+    refs.lastSq = sq;
+    refs.fleshClipPath?.setAttribute("d", st.bodyPath);
+    refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
+    refs.fleshBodyVert?.setAttribute("d", st.bodyPath);
+    refs.fleshUnderShade?.setAttribute("d", st.underShadePath);
+    refs.fleshCleavageShade?.setAttribute("d", st.cleavageShadePath);
+    refs.fleshRim?.setAttribute("d", st.rimPath);
+    refs.fleshAxilla?.setAttribute("d", st.axillaPath);
+    refs.fleshCast?.setAttribute("d", st.castPath);
+    if (refs.fleshCast) {
+      refs.fleshCast.style.opacity = reset ? "" : String(st.castOpacity);
+    }
+    refs.fleshVein?.setAttribute("d", st.veinPath);
+    setEllipseCoords(refs.fleshDome, st.domeX, st.domeY, st.domeRX, st.domeRY);
+    setEllipseCoords(refs.fleshSheen, st.sheenX, st.sheenY, st.sheenRX, st.sheenRY);
+    setEllipseCoords(refs.fleshBlush, st.apexX, st.areolaY);
+    refs.xrayClipPath?.setAttribute("d", st.bodyPath);
+    refs.xrayVol?.setAttribute("d", st.bodyPath);
+    refs.xrayContour?.setAttribute("d", st.xrayContourPath);
+    refs.xrayUnderShade?.setAttribute("d", st.underShadePath);
+    refs.xraySpecular?.setAttribute("d", st.xraySpecularPath);
+    refs.xrayFold?.setAttribute("d", st.xrayFoldPath);
+    refs.xrayDuct?.setAttribute("d", st.xrayDuctPath);
+    refs.xrayDuctFlow?.setAttribute("d", st.xrayDuctPath);
+    setEllipseCoords(refs.xrayGloss, st.sheenX, st.sheenY);
   }
-  refs.fleshVein?.setAttribute("d", st.veinPath);
-  setEllipseCoords(refs.fleshDome, st.domeX, st.domeY, st.domeRX, st.domeRY);
-  setEllipseCoords(refs.fleshSheen, st.sheenX, st.sheenY, st.sheenRX, st.sheenRY);
-  setEllipseCoords(refs.fleshBlush, st.apexX, st.areolaY);
-  refs.xrayClipPath?.setAttribute("d", st.bodyPath);
-  refs.xrayVol?.setAttribute("d", st.bodyPath);
-  refs.xrayContour?.setAttribute("d", st.xrayContourPath);
-  refs.xrayUnderShade?.setAttribute("d", st.underShadePath);
-  refs.xraySpecular?.setAttribute("d", st.xraySpecularPath);
-  refs.xrayFold?.setAttribute("d", st.xrayFoldPath);
-  refs.xrayDuct?.setAttribute("d", st.xrayDuctPath);
-  refs.xrayDuctFlow?.setAttribute("d", st.xrayDuctPath);
-  setEllipseCoords(refs.xrayGloss, st.sheenX, st.sheenY);
   if (refs.tipGroup) {
     if (reset) {
       refs.tipGroup.style.transform = "";
@@ -27102,14 +27198,20 @@ function bindPulseThreadInteractions(host) {
         showZoneHud(wombZone, "Coupled · Oxytocin Letdown", 1300);
         impulseJigglePart(wombZone.querySelector('[data-pt-jiggle="womb"]'), 0, -28, 0.95);
       }
-      for (const [delayMs, gain] of [[0, 1], [270, 0.76], [540, 0.54]]) {
+      for (const [delayMs, gain] of [[0, 1], [720, 0.85], [1440, 0.7], [2160, 0.55]]) {
         const pulse = () => {
           if (!state.el.isConnected)
             return;
           const sgn = state.kind === "breast-l" ? -1 : 1;
-          impulseJigglePart(state.el, sgn * 12 * gain, 32 * gain, 0.95 * gain);
+          if (state.grabbed) {
+            state.y += 1.6 * gain;
+            state.sq = softClamp(state.sq + 0.045 * gain, state.preset.maxSq);
+          }
+          state.vTipX = Math.max(-45, Math.min(45, state.vTipX + sgn * 8 * gain));
+          state.vTipY = Math.max(-55, Math.min(55, state.vTipY + 24 * gain));
+          impulseJigglePart(state.el, sgn * 14 * gain, 36 * gain, 1.05 * gain);
           if (siblingEl) {
-            impulseJigglePart(siblingEl, -sgn * 8 * gain, 20 * gain, 0.6 * gain);
+            impulseJigglePart(siblingEl, -sgn * 9 * gain, 22 * gain, 0.65 * gain);
           }
         };
         if (delayMs === 0)

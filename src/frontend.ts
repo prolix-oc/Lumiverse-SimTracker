@@ -2226,7 +2226,7 @@ function observePulseRoots(host: Element | null): void {
           entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
         }
       },
-      { rootMargin: "80px 0px", threshold: 0.01 },
+      { rootMargin: "120px 0px", threshold: 0 },
     );
   }
   for (const root of roots) {
@@ -2311,44 +2311,46 @@ function applyElasticBreastDeform(s: JiggleSpringState, refs: BreastElasticRefs,
   const dx = reset ? 0 : s.x;
   const dy = reset ? 0 : s.y;
   const sq = reset ? 0 : s.sq;
-  if (
+  const skipPaths =
     !reset
-    && Math.abs(dx - refs.lastDx) < 0.035
-    && Math.abs(dy - refs.lastDy) < 0.035
-    && Math.abs(sq - refs.lastSq) < 0.0015
-  ) {
-    return;
-  }
-  refs.lastDx = dx;
-  refs.lastDy = dy;
-  refs.lastSq = sq;
+    && !s.grabbed
+    && Math.abs(dx - refs.lastDx) < 0.012
+    && Math.abs(dy - refs.lastDy) < 0.012
+    && Math.abs(sq - refs.lastSq) < 0.0008;
+
   const st = computeBreastSideElastic(refs.side, refs.xS, refs.yS, dx, dy, sq);
 
-  refs.fleshClipPath?.setAttribute("d", st.bodyPath);
-  refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
-  refs.fleshBodyVert?.setAttribute("d", st.bodyPath);
-  refs.fleshUnderShade?.setAttribute("d", st.underShadePath);
-  refs.fleshCleavageShade?.setAttribute("d", st.cleavageShadePath);
-  refs.fleshRim?.setAttribute("d", st.rimPath);
-  refs.fleshAxilla?.setAttribute("d", st.axillaPath);
-  refs.fleshCast?.setAttribute("d", st.castPath);
-  if (refs.fleshCast) {
-    refs.fleshCast.style.opacity = reset ? "" : String(st.castOpacity);
-  }
-  refs.fleshVein?.setAttribute("d", st.veinPath);
-  setEllipseCoords(refs.fleshDome, st.domeX, st.domeY, st.domeRX, st.domeRY);
-  setEllipseCoords(refs.fleshSheen, st.sheenX, st.sheenY, st.sheenRX, st.sheenRY);
-  setEllipseCoords(refs.fleshBlush, st.apexX, st.areolaY);
+  if (!skipPaths) {
+    refs.lastDx = dx;
+    refs.lastDy = dy;
+    refs.lastSq = sq;
 
-  refs.xrayClipPath?.setAttribute("d", st.bodyPath);
-  refs.xrayVol?.setAttribute("d", st.bodyPath);
-  refs.xrayContour?.setAttribute("d", st.xrayContourPath);
-  refs.xrayUnderShade?.setAttribute("d", st.underShadePath);
-  refs.xraySpecular?.setAttribute("d", st.xraySpecularPath);
-  refs.xrayFold?.setAttribute("d", st.xrayFoldPath);
-  refs.xrayDuct?.setAttribute("d", st.xrayDuctPath);
-  refs.xrayDuctFlow?.setAttribute("d", st.xrayDuctPath);
-  setEllipseCoords(refs.xrayGloss, st.sheenX, st.sheenY);
+    refs.fleshClipPath?.setAttribute("d", st.bodyPath);
+    refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
+    refs.fleshBodyVert?.setAttribute("d", st.bodyPath);
+    refs.fleshUnderShade?.setAttribute("d", st.underShadePath);
+    refs.fleshCleavageShade?.setAttribute("d", st.cleavageShadePath);
+    refs.fleshRim?.setAttribute("d", st.rimPath);
+    refs.fleshAxilla?.setAttribute("d", st.axillaPath);
+    refs.fleshCast?.setAttribute("d", st.castPath);
+    if (refs.fleshCast) {
+      refs.fleshCast.style.opacity = reset ? "" : String(st.castOpacity);
+    }
+    refs.fleshVein?.setAttribute("d", st.veinPath);
+    setEllipseCoords(refs.fleshDome, st.domeX, st.domeY, st.domeRX, st.domeRY);
+    setEllipseCoords(refs.fleshSheen, st.sheenX, st.sheenY, st.sheenRX, st.sheenRY);
+    setEllipseCoords(refs.fleshBlush, st.apexX, st.areolaY);
+
+    refs.xrayClipPath?.setAttribute("d", st.bodyPath);
+    refs.xrayVol?.setAttribute("d", st.bodyPath);
+    refs.xrayContour?.setAttribute("d", st.xrayContourPath);
+    refs.xrayUnderShade?.setAttribute("d", st.underShadePath);
+    refs.xraySpecular?.setAttribute("d", st.xraySpecularPath);
+    refs.xrayFold?.setAttribute("d", st.xrayFoldPath);
+    refs.xrayDuct?.setAttribute("d", st.xrayDuctPath);
+    refs.xrayDuctFlow?.setAttribute("d", st.xrayDuctPath);
+    setEllipseCoords(refs.xrayGloss, st.sheenX, st.sheenY);
+  }
 
   if (refs.tipGroup) {
     if (reset) {
@@ -3402,13 +3404,19 @@ function bindPulseThreadInteractions(host: Element | null): void {
         showZoneHud(wombZone, "Coupled · Oxytocin Letdown", 1300);
         impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), 0, -28, 0.95);
       }
-      for (const [delayMs, gain] of [[0, 1.0], [270, 0.76], [540, 0.54]] as Array<[number, number]>) {
+      for (const [delayMs, gain] of [[0, 1.0], [720, 0.85], [1440, 0.70], [2160, 0.55]] as Array<[number, number]>) {
         const pulse = () => {
           if (!state.el.isConnected) return;
           const sgn = state.kind === "breast-l" ? -1 : 1;
-          impulseJigglePart(state.el, sgn * 12 * gain, 32 * gain, 0.95 * gain);
+          if (state.grabbed) {
+            state.y += 1.6 * gain;
+            state.sq = softClamp(state.sq + 0.045 * gain, state.preset.maxSq);
+          }
+          state.vTipX = Math.max(-45, Math.min(45, state.vTipX + sgn * 8 * gain));
+          state.vTipY = Math.max(-55, Math.min(55, state.vTipY + 24 * gain));
+          impulseJigglePart(state.el, sgn * 14 * gain, 36 * gain, 1.05 * gain);
           if (siblingEl) {
-            impulseJigglePart(siblingEl, -sgn * 8 * gain, 20 * gain, 0.6 * gain);
+            impulseJigglePart(siblingEl, -sgn * 9 * gain, 22 * gain, 0.65 * gain);
           }
         };
         if (delayMs === 0) pulse();
