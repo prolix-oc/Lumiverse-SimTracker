@@ -399,6 +399,263 @@ function cupSizeLabel(stats: unknown): string {
   return sanitizeCupSize(raw) ? raw : "";
 }
 
+// -- Subsurface-scattered skin, areola, genital & mucosal palette -----
+
+interface SkinPalette {
+  id: string;
+  label: string;
+  spec: string;
+  hi: string;
+  base: string;
+  warm: string;
+  sub: string;
+  deep: string;
+  crease: string;
+  areolaHi: string;
+  areolaBase: string;
+  areolaEdge: string;
+  nippleHi: string;
+  nippleBase: string;
+  nippleDeep: string;
+  genitalHi: string;
+  genitalBase: string;
+  genitalSub: string;
+  genitalDeep: string;
+  mucosaHi: string;
+  mucosaBase: string;
+  mucosaDeep: string;
+  blush: string;
+  vein: string;
+}
+
+const SKIN_PALETTES: Record<string, SkinPalette> = {
+  porcelain: {
+    id: "porcelain", label: "Porcelain",
+    spec: "#fffaf8", hi: "#fdeee9", base: "#f6dbd2", warm: "#ebc0b5", sub: "#d29087", deep: "#9c5a57", crease: "#59282a",
+    areolaHi: "#efb8be", areolaBase: "#da8f99", areolaEdge: "#e7ada9",
+    nippleHi: "#f4bbc3", nippleBase: "#cd7582", nippleDeep: "#873a47",
+    genitalHi: "#f2cec6", genitalBase: "#e0aca3", genitalSub: "#bc7872", genitalDeep: "#793c3d",
+    mucosaHi: "#f9b5c3", mucosaBase: "#dc768d", mucosaDeep: "#7a2a40",
+    blush: "#ee7d8c", vein: "rgba(104, 132, 186, 0.20)",
+  },
+  fair: {
+    id: "fair", label: "Fair",
+    spec: "#fff7f1", hi: "#fce6da", base: "#f3cab7", warm: "#e5ab95", sub: "#c87b69", deep: "#914b41", crease: "#53211f",
+    areolaHi: "#e9a6a5", areolaBase: "#cd7c7c", areolaEdge: "#dca096",
+    nippleHi: "#efacb0", nippleBase: "#bf6469", nippleDeep: "#7a2f36",
+    genitalHi: "#edbfad", genitalBase: "#d89985", genitalSub: "#b36959", genitalDeep: "#70332d",
+    mucosaHi: "#f4a8b5", mucosaBase: "#d56a7f", mucosaDeep: "#742538",
+    blush: "#e8727c", vein: "rgba(102, 128, 178, 0.17)",
+  },
+  light: {
+    id: "light", label: "Light",
+    spec: "#fff5ec", hi: "#f9decb", base: "#edc0a6", warm: "#dc9e81", sub: "#bc6d56", deep: "#874133", crease: "#4b1d19",
+    areolaHi: "#e19a91", areolaBase: "#c16d66", areolaEdge: "#d29081",
+    nippleHi: "#e89e9a", nippleBase: "#b35754", nippleDeep: "#6f292b",
+    genitalHi: "#e6b39a", genitalBase: "#ce8c72", genitalSub: "#a85b47", genitalDeep: "#672c24",
+    mucosaHi: "#ef9ea8", mucosaBase: "#cd6072", mucosaDeep: "#6c2030",
+    blush: "#e26b6e", vein: "rgba(98, 124, 168, 0.15)",
+  },
+  tan: {
+    id: "tan", label: "Tan",
+    spec: "#ffeedc", hi: "#efc6a4", base: "#dba178", warm: "#c58259", sub: "#a45639", deep: "#713221", crease: "#3f1610",
+    areolaHi: "#ca7e6e", areolaBase: "#a65649", areolaEdge: "#bd7962",
+    nippleHi: "#d38478", nippleBase: "#96443c", nippleDeep: "#591d1b",
+    genitalHi: "#d69a74", genitalBase: "#bc7752", genitalSub: "#944930", genitalDeep: "#572217",
+    mucosaHi: "#e48e97", mucosaBase: "#bc5261", mucosaDeep: "#5f1a27",
+    blush: "#d65d58", vein: "rgba(88, 116, 152, 0.13)",
+  },
+  olive: {
+    id: "olive", label: "Olive",
+    spec: "#fceddc", hi: "#e7c19e", base: "#d19f77", warm: "#ba8159", sub: "#99573b", deep: "#683422", crease: "#39170f",
+    areolaHi: "#c07768", areolaBase: "#9b5045", areolaEdge: "#b3745e",
+    nippleHi: "#c97d72", nippleBase: "#8c3f39", nippleDeep: "#511b1a",
+    genitalHi: "#cd9772", genitalBase: "#b27451", genitalSub: "#8b4730", genitalDeep: "#502116",
+    mucosaHi: "#dd8992", mucosaBase: "#b44e5d", mucosaDeep: "#591824",
+    blush: "#cf5b58", vein: "rgba(82, 112, 142, 0.13)",
+  },
+  caramel: {
+    id: "caramel", label: "Caramel",
+    spec: "#f8dfc8", hi: "#d89e73", base: "#bc784c", warm: "#a25c35", sub: "#813b20", deep: "#562112", crease: "#2e0e08",
+    areolaHi: "#a75b4a", areolaBase: "#813a2e", areolaEdge: "#9b563f",
+    nippleHi: "#b46456", nippleBase: "#742e27", nippleDeep: "#401210",
+    genitalHi: "#b8764e", genitalBase: "#9a5734", genitalSub: "#74351d", genitalDeep: "#42170c",
+    mucosaHi: "#d27a84", mucosaBase: "#a44150", mucosaDeep: "#4b121e",
+    blush: "#c24c48", vein: "rgba(76, 98, 132, 0.11)",
+  },
+  deep: {
+    id: "deep", label: "Deep",
+    spec: "#ecc6ae", hi: "#b07150", base: "#8a4d31", warm: "#713921", sub: "#562313", deep: "#38130a", crease: "#1d0804",
+    areolaHi: "#7b3b31", areolaBase: "#59221c", areolaEdge: "#713627",
+    nippleHi: "#8c473e", nippleBase: "#4e1b17", nippleDeep: "#290908",
+    genitalHi: "#905236", genitalBase: "#713921", genitalSub: "#512011", genitalDeep: "#2c0d07",
+    mucosaHi: "#c06a76", mucosaBase: "#8d3544", mucosaDeep: "#3c0c16",
+    blush: "#a83d3c", vein: "rgba(68, 82, 116, 0.10)",
+  },
+  ebony: {
+    id: "ebony", label: "Ebony",
+    spec: "#dfb5a2", hi: "#855140", base: "#5c3225", warm: "#482319", sub: "#35150f", deep: "#210b08", crease: "#100403",
+    areolaHi: "#5a2924", areolaBase: "#3c1614", areolaEdge: "#4c211c",
+    nippleHi: "#6d3430", nippleBase: "#341110", nippleDeep: "#190606",
+    genitalHi: "#683a2c", genitalBase: "#4a241a", genitalSub: "#33140e", genitalDeep: "#1a0806",
+    mucosaHi: "#ae5c6b", mucosaBase: "#792c3c", mucosaDeep: "#300912",
+    blush: "#8f3238", vein: "rgba(64, 72, 108, 0.08)",
+  },
+  drow: {
+    id: "drow", label: "Drow",
+    spec: "#e6dff0", hi: "#9f95b4", base: "#786e8e", warm: "#635879", sub: "#4d3e63", deep: "#332645", crease: "#1b1128",
+    areolaHi: "#8e6b8e", areolaBase: "#68466b", areolaEdge: "#75597d",
+    nippleHi: "#a37ca4", nippleBase: "#5e3b63", nippleDeep: "#351b3b",
+    genitalHi: "#837599", genitalBase: "#64567b", genitalSub: "#493a60", genitalDeep: "#2b1e3d",
+    mucosaHi: "#c985ad", mucosaBase: "#944b79", mucosaDeep: "#471939",
+    blush: "#b05688", vein: "rgba(138, 122, 198, 0.16)",
+  },
+  violet: {
+    id: "violet", label: "Violet",
+    spec: "#fae9f8", hi: "#ddb6e2", base: "#be8ec8", warm: "#a673b3", sub: "#884e96", deep: "#5c2e6b", crease: "#32133d",
+    areolaHi: "#c46fa8", areolaBase: "#994682", areolaEdge: "#ae659d",
+    nippleHi: "#d47eb9", nippleBase: "#8a3875", nippleDeep: "#4f1743",
+    genitalHi: "#c593cf", genitalBase: "#a26eb0", genitalSub: "#7e468d", genitalDeep: "#4d215b",
+    mucosaHi: "#ea8cc0", mucosaBase: "#b84b8c", mucosaDeep: "#5c1743",
+    blush: "#d95ca2", vein: "rgba(126, 96, 188, 0.18)",
+  },
+  crimson: {
+    id: "crimson", label: "Crimson",
+    spec: "#ffe6e2", hi: "#ea9c96", base: "#cc6c66", warm: "#b3514d", sub: "#8f3334", deep: "#611b1f", crease: "#360a0e",
+    areolaHi: "#b84854", areolaBase: "#8a2635", areolaEdge: "#a43f48",
+    nippleHi: "#cc5664", nippleBase: "#7a1d2c", nippleDeep: "#420914",
+    genitalHi: "#d1736f", genitalBase: "#ad4e4c", genitalSub: "#852d30", genitalDeep: "#4f1318",
+    mucosaHi: "#f28598", mucosaBase: "#bd3b56", mucosaDeep: "#590e22",
+    blush: "#ef4b5f", vein: "rgba(116, 42, 72, 0.18)",
+  },
+  azure: {
+    id: "azure", label: "Azure",
+    spec: "#eef8ff", hi: "#b8dcf2", base: "#8bb8da", warm: "#6f9ec4", sub: "#527ba6", deep: "#325278", crease: "#182b45",
+    areolaHi: "#8e96c8", areolaBase: "#666ea8", areolaEdge: "#798dc0",
+    nippleHi: "#a2a8d8", nippleBase: "#595f9c", nippleDeep: "#2f3363",
+    genitalHi: "#94bde0", genitalBase: "#719bc2", genitalSub: "#4f769e", genitalDeep: "#2c486b",
+    mucosaHi: "#c29ad4", mucosaBase: "#8b5ca8", mucosaDeep: "#3f2059",
+    blush: "#9c72c4", vein: "rgba(72, 112, 186, 0.20)",
+  },
+  emerald: {
+    id: "emerald", label: "Emerald",
+    spec: "#f2f8e8", hi: "#bdd4a6", base: "#93b378", warm: "#78995e", sub: "#5b7a44", deep: "#3b542a", crease: "#1e2e14",
+    areolaHi: "#9c856e", areolaBase: "#785c4a", areolaEdge: "#847e5c",
+    nippleHi: "#ad927c", nippleBase: "#6b4d3e", nippleDeep: "#3d261d",
+    genitalHi: "#9bb880", genitalBase: "#799660", genitalSub: "#587342", genitalDeep: "#334724",
+    mucosaHi: "#cf8b94", mucosaBase: "#9c5260", mucosaDeep: "#4a1d28",
+    blush: "#b86864", vein: "rgba(68, 118, 96, 0.18)",
+  },
+};
+
+const SKIN_TONE_KEYWORDS: ReadonlyArray<[readonly string[], string]> = [
+  [["porcelain", "alabaster", "pale", "ivory", "snow", "milky"], "porcelain"],
+  [["fair", "peach", "cream", "rosy"], "fair"],
+  [["ebony", "jet", "coal"], "ebony"],
+  [["deep", "dark", "mahogany", "espresso", "cocoa", "mocha", "umber"], "deep"],
+  [["caramel", "brown", "amber", "sienna", "chestnut", "cinnamon", "copper", "bronze"], "caramel"],
+  [["olive", "mediterranean", "tawny"], "olive"],
+  [["tan", "medium", "honey", "golden", "sunkissed", "sun-kissed", "sand", "beige"], "tan"],
+  [["drow", "dark elf", "night elf", "ashen", "slate", "obsidian"], "drow"],
+  [["violet", "lavender", "lilac", "amethyst", "purple", "tiefling", "orchid"], "violet"],
+  [["crimson", "scarlet", "ruby", "demon", "succubus", "red"], "crimson"],
+  [["azure", "cerulean", "sapphire", "frost", "ice", "blue", "draenei"], "azure"],
+  [["emerald", "jade", "orc", "goblin", "green", "moss", "sylvan"], "emerald"],
+  [["light", "bisque", "natural", "warm"], "light"],
+];
+
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    return [
+      parseInt(clean[0] + clean[0], 16),
+      parseInt(clean[1] + clean[1], 16),
+      parseInt(clean[2] + clean[2], 16),
+    ];
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16),
+    ];
+  }
+  return null;
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+function mixHex(a: string, b: string, t: number): string {
+  const ra = parseHexRgb(a) || [237, 192, 166];
+  const rb = parseHexRgb(b) || [237, 192, 166];
+  return rgbToHex(
+    ra[0] + (rb[0] - ra[0]) * t,
+    ra[1] + (rb[1] - ra[1]) * t,
+    ra[2] + (rb[2] - ra[2]) * t,
+  );
+}
+
+function buildCustomHexSkinPalette(hex: string): SkinPalette {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return SKIN_PALETTES.light;
+  const base = rgbToHex(rgb[0], rgb[1], rgb[2]);
+  const luma = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+  const specTarget = luma < 0.38 ? "#edd0be" : "#fff8f2";
+  const spec = mixHex(base, specTarget, luma < 0.38 ? 0.62 : 0.78);
+  const hi = mixHex(base, "#fff4ea", luma < 0.38 ? 0.26 : 0.36);
+  const warm = mixHex(base, "#b85c3c", 0.18);
+  const sub = mixHex(base, "#8c2f24", 0.38);
+  const deep = mixHex(base, "#360f0c", 0.58);
+  const crease = mixHex(base, "#140404", 0.78);
+  const genitalBase = mixHex(base, "#7a3328", 0.20);
+  const mucosaCore = mixHex(base, "#c84b68", luma < 0.38 ? 0.52 : 0.64);
+  const areolaCore = mixHex(genitalBase, mucosaCore, 0.45);
+  return {
+    id: "custom",
+    label: base.toUpperCase(),
+    spec,
+    hi,
+    base,
+    warm,
+    sub,
+    deep,
+    crease,
+    areolaHi: mixHex(areolaCore, "#ffd6dc", 0.25),
+    areolaBase: areolaCore,
+    areolaEdge: mixHex(areolaCore, base, 0.38),
+    nippleHi: mixHex(areolaCore, "#ffe0e6", 0.30),
+    nippleBase: mixHex(areolaCore, "#6e1f2f", 0.24),
+    nippleDeep: mixHex(areolaCore, "#26070d", 0.58),
+    genitalHi: mixHex(genitalBase, hi, 0.38),
+    genitalBase,
+    genitalSub: mixHex(genitalBase, "#591d18", 0.36),
+    genitalDeep: mixHex(genitalBase, "#240808", 0.62),
+    mucosaHi: mixHex(mucosaCore, "#ffd8e4", 0.34),
+    mucosaBase: mucosaCore,
+    mucosaDeep: mixHex(mucosaCore, "#2e0814", 0.58),
+    blush: mixHex(mucosaCore, "#eb5e6c", 0.45),
+    vein: luma < 0.42 ? "rgba(72, 88, 124, 0.11)" : "rgba(96, 124, 172, 0.16)",
+  };
+}
+
+function computeSkinPalette(stats: unknown): SkinPalette {
+  if (!stats || typeof stats !== "object" || Array.isArray(stats)) return SKIN_PALETTES.light;
+  const rec = stats as Record<string, unknown>;
+  const raw = typeof rec.skin_tone === "string" ? rec.skin_tone.trim() : "";
+  if (!raw) return SKIN_PALETTES.light;
+  const hexMatch = raw.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/);
+  if (hexMatch) return buildCustomHexSkinPalette(hexMatch[0]);
+  const lower = raw.toLowerCase();
+  if (SKIN_PALETTES[lower]) return SKIN_PALETTES[lower];
+  for (const [terms, key] of SKIN_TONE_KEYWORDS) {
+    if (terms.some((t) => lower.includes(t))) return SKIN_PALETTES[key];
+  }
+  return SKIN_PALETTES.light;
+}
+
 function roundCoord(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -548,6 +805,80 @@ function buildBreastDuctPath(side: "left" | "right", apexX: number, areolaY: num
   ].join(" ");
 }
 
+function fleshBreastMetrics(xS: number, yS: number) {
+  // Diverged naturalistic Flesh-Mode breast proportions: seamless upper-chest
+  // slope, natural lateral teardrop flare past the narrowing ribcage, soft
+  // Y-cleavage valley, and realistic outward-tilted nipple placement.
+  const topY = 34.5;
+  const height = 16.5 + 39.5 * yS;
+  const bottomY = topY + height;
+  const apexY = topY + height * 0.64;
+  const innerY = topY + height * 0.57;
+  const innerOffset = Math.max(0.6, 4.8 - (xS - 0.55) * 5.6);
+  const outerOffset = 17.5 + 24.5 * xS;
+  const width = outerOffset - innerOffset;
+  const bottomOffset = innerOffset + width * 0.50;
+  const topOffset = innerOffset + width * 0.44;
+  return { topY, height, bottomY, apexY, innerY, innerOffset, outerOffset, width, bottomOffset, topOffset };
+}
+
+function buildFleshBreastBodyPath(side: "left" | "right", xS: number, yS: number): string {
+  const sgn = side === "left" ? -1 : 1;
+  const m = fleshBreastMetrics(xS, yS);
+  const topX = 50 + sgn * m.topOffset;
+  const outerX = 50 + sgn * m.outerOffset;
+  const bottomX = 50 + sgn * m.bottomOffset;
+  const innerX = 50 + sgn * m.innerOffset;
+  const F = fmtCoord;
+  return [
+    `M ${F(topX)} ${F(m.topY)}`,
+    `C ${F(topX + sgn * m.width * 0.34)} ${F(m.topY + 1.2)}, ${F(outerX - sgn * m.width * 0.04)} ${F(m.apexY - m.height * 0.32)}, ${F(outerX)} ${F(m.apexY)}`,
+    `C ${F(outerX + sgn * m.width * 0.04)} ${F(m.apexY + m.height * 0.25)}, ${F(bottomX + sgn * m.width * 0.38)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
+    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.26)}, ${F(innerX)} ${F(m.innerY)}`,
+    `C ${F(innerX + sgn * m.width * 0.03)} ${F(m.innerY - m.height * 0.28)}, ${F(topX - sgn * m.width * 0.30)} ${F(m.topY + 1.0)}, ${F(topX)} ${F(m.topY)}`,
+    "Z",
+  ].join(" ");
+}
+
+function buildFleshBreastRimPath(side: "left" | "right", xS: number, yS: number): string {
+  // Open lower-and-lateral inframammary crease ONLY — upper 45% has zero line
+  // so the breast melts seamlessly into the pectoral chest and axillary tail.
+  const sgn = side === "left" ? -1 : 1;
+  const m = fleshBreastMetrics(xS, yS);
+  const startX = 50 + sgn * (m.outerOffset - m.width * 0.06);
+  const startY = m.apexY - m.height * 0.15;
+  const outerX = 50 + sgn * m.outerOffset;
+  const bottomX = 50 + sgn * m.bottomOffset;
+  const innerX = 50 + sgn * m.innerOffset;
+  const endX = 50 + sgn * (m.innerOffset + m.width * 0.05);
+  const endY = m.innerY - m.height * 0.08;
+  const F = fmtCoord;
+  return [
+    `M ${F(startX)} ${F(startY)}`,
+    `C ${F(outerX - sgn * m.width * 0.01)} ${F(m.apexY - m.height * 0.06)}, ${F(outerX)} ${F(m.apexY - m.height * 0.02)}, ${F(outerX)} ${F(m.apexY)}`,
+    `C ${F(outerX + sgn * m.width * 0.04)} ${F(m.apexY + m.height * 0.25)}, ${F(bottomX + sgn * m.width * 0.38)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
+    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.26)}, ${F(innerX)} ${F(m.innerY)}`,
+    `Q ${F(innerX)} ${F(m.innerY - m.height * 0.05)} ${F(endX)} ${F(endY)}`,
+  ].join(" ");
+}
+
+function buildFleshUnderCastShadowPath(side: "left" | "right", xS: number, yS: number): string {
+  // Soft crescent cast shadow projected onto the ribcage below the underboob fold.
+  const sgn = side === "left" ? -1 : 1;
+  const m = fleshBreastMetrics(xS, yS);
+  const outerX = 50 + sgn * (m.outerOffset - m.width * 0.06);
+  const bottomX = 50 + sgn * m.bottomOffset;
+  const innerX = 50 + sgn * (m.innerOffset + m.width * 0.04);
+  const drop = 3.2 + 4.4 * yS;
+  const F = fmtCoord;
+  return [
+    `M ${F(outerX)} ${F(m.apexY + m.height * 0.14)}`,
+    `Q ${F(bottomX)} ${F(m.bottomY + 1.2)} ${F(innerX)} ${F(m.innerY + m.height * 0.16)}`,
+    `Q ${F(bottomX)} ${F(m.bottomY + drop)} ${F(outerX)} ${F(m.apexY + m.height * 0.14)}`,
+    "Z",
+  ].join(" ");
+}
+
 interface BreastGeometry {
   pathLeft: string;
   pathRight: string;
@@ -559,6 +890,26 @@ interface BreastGeometry {
   specularRightPath: string;
   ductLeftPath: string;
   ductRightPath: string;
+  fleshLeftPath: string;
+  fleshRightPath: string;
+  fleshRimLeftPath: string;
+  fleshRimRightPath: string;
+  fleshCastLeftPath: string;
+  fleshCastRightPath: string;
+  fleshApexXLeft: number;
+  fleshApexXRight: number;
+  fleshAreolaY: number;
+  fleshAreolaRX: number;
+  fleshAreolaRY: number;
+  fleshNippleHighlightXLeft: number;
+  fleshNippleHighlightXRight: number;
+  fleshNippleHighlightY: number;
+  fleshMilkDropY: number;
+  fleshSheenXLeft: number;
+  fleshSheenXRight: number;
+  fleshSheenY: number;
+  fleshSheenRX: number;
+  fleshSheenRY: number;
   fillTop: number;
   fillHeight: number;
   fillSurfaceMid: number;
@@ -588,7 +939,6 @@ interface BreastGeometry {
   mass: number;
   cupLabel: string;
 }
-
 function computeBreastGeometry(stats: unknown): BreastGeometry {
   const { x: xS, y: yS } = cupScaleFor(stats);
   const m = breastMetrics(xS, yS);
@@ -643,6 +993,23 @@ function computeBreastGeometry(stats: unknown): BreastGeometry {
   const glossXRight = 50 + (m.innerOffset + m.width * 0.45);
   const glossRX = Math.max(5.5, Math.min(15.5, m.width * 0.35));
   const glossRY = Math.max(3.5, Math.min(10.5, m.height * 0.16));
+  const fm = fleshBreastMetrics(xS, yS);
+  const fleshLeftPath = buildFleshBreastBodyPath("left", xS, yS);
+  const fleshRightPath = buildFleshBreastBodyPath("right", xS, yS);
+  const fleshRimLeftPath = buildFleshBreastRimPath("left", xS, yS);
+  const fleshRimRightPath = buildFleshBreastRimPath("right", xS, yS);
+  const fleshCastLeftPath = buildFleshUnderCastShadowPath("left", xS, yS);
+  const fleshCastRightPath = buildFleshUnderCastShadowPath("right", xS, yS);
+  const fleshApexXLeft = 50 - (fm.innerOffset + fm.width * 0.57);
+  const fleshApexXRight = 50 + (fm.innerOffset + fm.width * 0.57);
+  const fleshAreolaY = fm.topY + fm.height * 0.67;
+  const fleshAreolaRX = Math.max(3.4, Math.min(7.2, 5.1 * Math.sqrt(yS)));
+  const fleshAreolaRY = fleshAreolaRX * 0.91;
+  const fleshSheenXLeft = 50 - (fm.innerOffset + fm.width * 0.44);
+  const fleshSheenXRight = 50 + (fm.innerOffset + fm.width * 0.44);
+  const fleshSheenY = fm.topY + fm.height * 0.42;
+  const fleshSheenRX = Math.max(7.5, Math.min(18.5, fm.width * 0.46));
+  const fleshSheenRY = Math.max(6.5, Math.min(16.0, fm.height * 0.28));
 
   return {
     pathLeft,
@@ -655,6 +1022,26 @@ function computeBreastGeometry(stats: unknown): BreastGeometry {
     specularRightPath,
     ductLeftPath,
     ductRightPath,
+    fleshLeftPath,
+    fleshRightPath,
+    fleshRimLeftPath,
+    fleshRimRightPath,
+    fleshCastLeftPath,
+    fleshCastRightPath,
+    fleshApexXLeft: roundCoord(fleshApexXLeft),
+    fleshApexXRight: roundCoord(fleshApexXRight),
+    fleshAreolaY: roundCoord(fleshAreolaY),
+    fleshAreolaRX: roundCoord(fleshAreolaRX),
+    fleshAreolaRY: roundCoord(fleshAreolaRY),
+    fleshNippleHighlightXLeft: roundCoord(fleshApexXLeft - nippleR * 0.30),
+    fleshNippleHighlightXRight: roundCoord(fleshApexXRight + nippleR * 0.24),
+    fleshNippleHighlightY: roundCoord(fleshAreolaY - nippleR * 0.32),
+    fleshMilkDropY: roundCoord(fleshAreolaY + nippleR + 1.6),
+    fleshSheenXLeft: roundCoord(fleshSheenXLeft),
+    fleshSheenXRight: roundCoord(fleshSheenXRight),
+    fleshSheenY: roundCoord(fleshSheenY),
+    fleshSheenRX: roundCoord(fleshSheenRX),
+    fleshSheenRY: roundCoord(fleshSheenRY),
     fillTop: roundCoord(fillTop),
     fillHeight: roundCoord(fillHeight),
     fillSurfaceMid: roundCoord(fillTop + 3),
@@ -884,6 +1271,19 @@ interface PulsePhysiology {
   prostateTip: string;
   bladderTip: string;
   kidneyTip: string;
+  fleshWombTip: string;
+  fleshOvaryTip: string;
+  fleshVagTip: string;
+  fleshTestesTip: string;
+  fleshAnalTip: string;
+  fleshProstateTip: string;
+  fleshBladderTip: string;
+  fleshKidneyTip: string;
+  wombBellyScale: string;
+  wombBellyGlow: string;
+  bladderBellyScale: string;
+  bladderBellyGlow: string;
+  scrotumFullScale: string;
   scrotumMass: number;
   wombMass: number;
   bladderMass: number;
@@ -1035,7 +1435,35 @@ function computePulsePhysiology(
   const prostateTip = `Prostate · ${prostateStim}% Stimulated${isProstateHit ? " · Contact" : ""}`;
   const bladderTip = `Bladder · ${bladderFull}% Full · ${bladderPress}% Pressure`;
   const kidneyTip = `Renal · Ureters Active · ${bladderUrg}% Urge`;
-
+  const fleshWombTip = conceived
+    ? `Lower Belly · Pregnant (${Number(stats.days_preg) || 0}d) · ${wombFull}%`
+    : wombFull >= 55
+      ? `Lower Belly · ${wombFull}% Distended · ${receptivity}% Receptive`
+      : `Lower Belly · ${wombFull}% Full · ${receptivity}% Receptive`;
+  const fleshOvaryTip = isOvulating
+    ? `Pelvic Crest · Ovulating · ${fertilityRiskLabel(stats)} Risk`
+    : `Pelvic Crest · ${cycleStageLabel(stats)} · ${fertilityRiskLabel(stats)}`;
+  const fleshVagTip = isWombBreached
+    ? `Vulva & Introitus · ${vagDepth}% Deep Breach`
+    : isVagPenetrated
+      ? `Vulva & Introitus · ${vagDepth}% Depth · Gripping`
+      : isFertileMucus
+        ? `Vulva · Dewy & Fertile`
+        : `Vulva · Resting`;
+  const fleshTestesTip = `Scrotal Sac · ${Number(stats.semen_ml ?? stats.semen_volume_ml) || 0}/${Number(stats.semen_capacity_ml) || 0} ml · ${maleFertilityLabel(stats)}`;
+  const fleshAnalTip = isAnalPenetrated
+    ? `Glutes & Rosette · ${analDepth}% Depth · ${analTight}% Tight`
+    : `Glutes & Rosette · ${analFull}% Full · ${analTight}% Tight`;
+  const fleshProstateTip = `Perineum · ${prostateStim}% Prostate${isProstateHit ? " · Contact" : ""}`;
+  const fleshBladderTip = bladderPress >= 70 || bladderUrg >= 75
+    ? `Lower Abdomen · ${bladderFull}% Bulging · ${bladderPress}% Strain`
+    : `Lower Abdomen · ${bladderFull}% Full · ${bladderUrg}% Urge`;
+  const fleshKidneyTip = `Waist Flanks · ${bladderUrg}% Renal Urge`;
+  const wombBellyScale = (1 + (wombFull / 100) * 0.085 + (conceived ? 0.065 : 0)).toFixed(3);
+  const wombBellyGlow = (0.18 + (wombFull / 100) * 0.56 + (conceived ? 0.22 : 0)).toFixed(2);
+  const bladderBellyScale = (1 + (bladderFull / 100) * 0.095 + (bladderPress / 100) * 0.035).toFixed(3);
+  const bladderBellyGlow = (0.16 + (bladderFull / 100) * 0.54 + (bladderPress / 100) * 0.26).toFixed(2);
+  const scrotumFullScale = (1 + (semenPct / 100) * 0.068).toFixed(3);
   return {
     bpmPeriodSec,
     clenchPeriodSec,
@@ -1084,6 +1512,19 @@ function computePulsePhysiology(
     prostateTip,
     bladderTip,
     kidneyTip,
+    fleshWombTip,
+    fleshOvaryTip,
+    fleshVagTip,
+    fleshTestesTip,
+    fleshAnalTip,
+    fleshProstateTip,
+    fleshBladderTip,
+    fleshKidneyTip,
+    wombBellyScale,
+    wombBellyGlow,
+    bladderBellyScale,
+    bladderBellyGlow,
+    scrotumFullScale,
     scrotumMass: roundCoord(0.85 + (semenPct / 100) * 0.65),
     wombMass: roundCoord(0.85 + (wombFull / 100) * 0.55 + (conceived ? 0.2 : 0)),
     bladderMass: roundCoord(0.8 + (bladderFull / 100) * 0.7),
@@ -2837,9 +3278,24 @@ function bindPulseThreadInteractions(host: Element | null): void {
 
   host.addEventListener("click", (event) => {
     const target = event.target as Element | null;
+    const xrayBtn = target?.closest?.("[data-pt-toggle-xray]") as HTMLElement | null;
     const sfxBtn = target?.closest?.("[data-pt-toggle-sfx]") as HTMLElement | null;
-    if (!sfxBtn && performance.now() < suppressActionClickUntil) {
+    if (!sfxBtn && !xrayBtn && performance.now() < suppressActionClickUntil) {
       event.stopPropagation();
+      return;
+    }
+    if (xrayBtn && host.contains(xrayBtn)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const root = xrayBtn.closest(".pulse-tabbed-root");
+      const xrayCb = root?.querySelector<HTMLInputElement>(".pt-xray-toggle");
+      if (xrayCb) {
+        xrayCb.checked = !xrayCb.checked;
+        if (xrayCb.checked) xrayCb.setAttribute("checked", "");
+        else xrayCb.removeAttribute("checked");
+      }
+      unlockOrganAudio();
+      playOrganSound("dial-tick", xrayBtn, { gain: 0.30, rate: xrayCb?.checked ? 1.02 : 0.88 });
       return;
     }
     if (sfxBtn && host.contains(sfxBtn)) {
@@ -3903,6 +4359,7 @@ function buildTemplateData(
       stats: resolvedStats,
       breastGeometry: computeBreastGeometry(resolvedStats),
       physiology: computePulsePhysiology(resolvedStats, prevStats),
+      skinPalette: computeSkinPalette(resolvedStats),
       bgColor,
       darkerBgColor: darkenColor(bgColor),
       reactionEmoji: getReactionEmoji(stats.last_react),
@@ -4495,12 +4952,14 @@ export function setup(ctx: SpindleFrontendContext) {
     if (hasPermission("app_manipulation")) {
       // Reuse existing mount on the same side — just update content
       if (sideAppMount && sideAppMount.side === side) {
+        const prevUi = snapshotPulseUiState(sideAppMount.mount.root);
         const wrapper = sideAppMount.mount.root.querySelector(".sst-side-tracker-root");
         if (wrapper) {
           wrapper.innerHTML = markup.html;
         } else {
           sideAppMount.mount.root.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
         }
+        restorePulseUiState(sideAppMount.mount.root, prevUi);
         bindSidePanelTabs(sideAppMount.mount.root);
         bindPulseThreadInteractions(sideAppMount.mount.root);
         return;
@@ -4562,6 +5021,54 @@ export function setup(ctx: SpindleFrontendContext) {
       if (group.some((r) => r.checked)) continue;
       const defaultChecked = group.find((r) => r.hasAttribute("checked"));
       if (defaultChecked) defaultChecked.checked = true;
+    }
+  };
+
+  type PulseUiSnapshot = {
+    rootOpen?: boolean;
+    motionOn?: boolean;
+    xrayOn?: boolean;
+    activeCharIndex?: number;
+  };
+
+  const snapshotPulseUiState = (host: Element): PulseUiSnapshot | null => {
+    const root = host.querySelector(".pulse-tabbed-root");
+    if (!root) return null;
+    const rootCb = root.querySelector<HTMLInputElement>(".pt-root-toggle");
+    const motionCb = root.querySelector<HTMLInputElement>(".pt-motion-toggle");
+    const xrayCb = root.querySelector<HTMLInputElement>(".pt-xray-toggle");
+    const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
+    const activeIdx = radios.findIndex((r) => r.checked);
+    return {
+      rootOpen: rootCb ? rootCb.checked : undefined,
+      motionOn: motionCb ? motionCb.checked : undefined,
+      xrayOn: xrayCb ? xrayCb.checked : undefined,
+      activeCharIndex: activeIdx >= 0 ? activeIdx : undefined,
+    };
+  };
+
+  const restorePulseUiState = (host: Element, snap: PulseUiSnapshot | null): void => {
+    if (!snap) return;
+    const root = host.querySelector(".pulse-tabbed-root");
+    if (!root) return;
+    const applyCb = (sel: string, val: boolean | undefined) => {
+      if (val === undefined) return;
+      const cb = root.querySelector<HTMLInputElement>(sel);
+      if (!cb) return;
+      cb.checked = val;
+      if (val) cb.setAttribute("checked", "");
+      else cb.removeAttribute("checked");
+    };
+    applyCb(".pt-root-toggle", snap.rootOpen);
+    applyCb(".pt-motion-toggle", snap.motionOn);
+    applyCb(".pt-xray-toggle", snap.xrayOn);
+    if (snap.activeCharIndex !== undefined) {
+      const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
+      if (radios[snap.activeCharIndex]) {
+        radios.forEach((r, idx) => {
+          r.checked = idx === snap.activeCharIndex;
+        });
+      }
     }
   };
 
@@ -4645,9 +5152,11 @@ export function setup(ctx: SpindleFrontendContext) {
     if (stillMounted && cachedInputs && cachedInputs.preset.id === preset.id && cachedInputs.mode === mode) {
       const markup = buildTrackerMarkup(data, preset, previousData);
       if (!markup.html) return;
+      const prevUi = snapshotPulseUiState(existingMount!);
       existingMount!.innerHTML = markup.html;
       trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
       restoreFormControlState(existingMount!);
+      restorePulseUiState(existingMount!, prevUi);
       bindPulseThreadInteractions(existingMount!);
       return;
     }
