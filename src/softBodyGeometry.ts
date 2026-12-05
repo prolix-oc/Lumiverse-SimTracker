@@ -100,6 +100,11 @@ export interface BreastSideElasticState {
   sheenRX: number;
   sheenRY: number;
   castOpacity: number;
+  rimOpacity: number;
+  underShadeOpacity: number;
+  cleavageOpacity: number;
+  sheenOpacity: number;
+  nippleTiltDeg: number;
 }
 
 export function computeBreastSideElastic(
@@ -131,41 +136,40 @@ export function computeBreastSideElastic(
   const axillaX = 50 + sgn * axillaOffset;
   const axillaY = 41.6;
 
-  // Anisotropic soft-tissue compliance + 2nd-mode surface wave ripple
+  // High-amplitude soft-tissue compliance + expressive 2nd-mode surface wave ripple
   const isInward = sgn * dx < 0;
-  const dxEff = isInward ? dx * 0.76 : dx * 0.94;
-  const dyEff = dy < 0 ? dy * 0.80 : dy * 0.88;
-  const waveX = wx * 0.36;
-  const waveY = wy * 0.34;
+  const dxEff = isInward ? dx * 0.86 : dx * 1.04;
+  const dyEff = dy < 0 ? dy * 0.94 : dy * 1.02;
+  const waveX = wx * 0.74;
+  const waveY = wy * 0.70;
 
-  // Volume-preserving horizontal plump when lifted/squashed, slight narrowing when stretched down
-  const volScaleX = 1 + clamp(-dyEff * 0.012 + sq * 0.46 + (isInward ? 0 : waveY * 0.008), -0.085, 0.115);
+  // Poisson volume-preserving horizontal plump when lifted/squashed, teardrop narrowing when stretched down
+  const volScaleX = 1 + clamp(-dyEff * 0.015 + sq * 0.56 + (isInward ? 0.02 : waveY * 0.012), -0.13, 0.17);
   const hw = restWidth * 0.5 * volScaleX;
 
   const restMidX = 50 + sgn * (restInnerOffset + restWidth * 0.50);
-  const moundCenterX = restMidX + dxEff * 0.88 + waveX * 0.45;
-  const bottomY = Math.max(rootTopY + 24, restBottomY + dyEff * 0.90 + waveY * 0.52);
+  const moundCenterX = restMidX + dxEff * 0.96 + waveX * 0.62;
+  const bottomY = Math.max(rootTopY + 19.5, restBottomY + dyEff * 0.98 + waveY * 0.66);
   const effHeight = bottomY - rootTopY;
 
-  const outerX = moundCenterX + sgn * hw * 1.01 + dxEff * 0.10 + waveX * 0.25;
-  const rawInnerX = moundCenterX - sgn * hw * 0.99 + dxEff * 0.10 + waveX * 0.18;
+  const outerX = moundCenterX + sgn * hw * 1.02 + dxEff * 0.14 + waveX * 0.34;
+  const rawInnerX = moundCenterX - sgn * hw * 0.99 + dxEff * 0.12 + waveX * 0.24;
   // Physical midline cleavage collision cushion
   const innerX = side === "left"
-    ? Math.min(49.60, rawInnerX)
-    : Math.max(50.40, rawInnerX);
+    ? Math.min(49.68, rawInnerX)
+    : Math.max(50.32, rawInnerX);
 
-  const effSpanX = Math.max(12, Math.abs(outerX - innerX));
-  const bottomX = innerX + sgn * effSpanX * 0.51 + dxEff * 0.04 + waveX * 0.38;
+  const effSpanX = Math.max(11.5, Math.abs(outerX - innerX));
+  const bottomX = innerX + sgn * effSpanX * 0.51 + dxEff * 0.06 + waveX * 0.48;
   const outHalfW = Math.abs(outerX - bottomX);
   const inHalfW = Math.abs(bottomX - innerX);
 
-  const outDrop = Math.min(effHeight * 0.45, Math.max(10.5, outHalfW * (0.86 + 0.14 * cupT) + dyEff * 0.18 + waveY * 0.15));
-  const inDrop = Math.min(effHeight * 0.41, Math.max(9.6, inHalfW * (0.78 + 0.13 * cupT) + dyEff * 0.16 + waveY * 0.14));
+  const outDrop = Math.min(effHeight * 0.46, Math.max(8.8, outHalfW * (0.86 + 0.14 * cupT) + dyEff * 0.22 + waveY * 0.20));
+  const inDrop = Math.min(effHeight * 0.42, Math.max(8.2, inHalfW * (0.78 + 0.13 * cupT) + dyEff * 0.20 + waveY * 0.18));
   const outerY = bottomY - outDrop;
   const innerY = bottomY - inDrop;
-  const outRise = Math.max(8, outerY - axillaY);
-  const inRise = Math.max(8, innerY - sternalRootY);
-
+  const outRise = Math.max(6.8, outerY - axillaY);
+  const inRise = Math.max(6.8, innerY - sternalRootY);
   const c2aX = outerX;
   const c2aY = outerY + outDrop * 0.552;
   const c2bX = bottomX + sgn * outHalfW * 0.552;
@@ -204,7 +208,8 @@ export function computeBreastSideElastic(
     "Z",
   ].join(" ");
 
-  const cleavWidth = Math.min(effSpanX * 0.34, (3.4 + 6.2 * cupT) + (isInward ? Math.abs(dxEff) * 0.50 : 0));
+  const inwardPress = isInward ? Math.abs(dxEff) : -Math.abs(dxEff) * 0.35;
+  const cleavWidth = Math.min(effSpanX * 0.40, Math.max(2.2, (3.6 + 6.4 * cupT) + inwardPress * 0.62 + sq * 4.5));
   const cleavTopX = sternalRootX + sgn * 0.9;
   const cleavTopY = sternalRootY + inRise * 0.14;
   const cleavBotX = bottomX - sgn * inHalfW * 0.28;
@@ -229,8 +234,14 @@ export function computeBreastSideElastic(
   const castOuterY = outerY + outDrop * 0.50;
   const castInnerX = innerX + sgn * effSpanX * 0.11;
   const castInnerY = innerY + inDrop * 0.54;
-  const castDrop = Math.max(1.5, 2.0 + 4.8 * cupT + dyEff * 0.32 + waveY * 0.18);
-  const castOpacity = roundCoord(clamp(0.44 + 0.44 * cupT + (dyEff + waveY * 0.4) * 0.04, 0.18, 0.95));
+  const castDrop = Math.max(0.9, 2.2 + 5.0 * cupT + dyEff * 0.42 + waveY * 0.28);
+  const castOpacity = roundCoord(clamp(0.46 + 0.44 * cupT + (dyEff + waveY * 0.45) * 0.052, 0.10, 0.96));
+  // Dynamic fold unfolding: lifting breast upward stretches inframammary crease taut; dropping deepens it
+  const rimOpacity = roundCoord(clamp(1.0 + (dyEff + waveY * 0.35) * 0.068 + sq * 0.35, 0.16, 1.0));
+  const underShadeOpacity = roundCoord(clamp(1.0 + (dyEff + waveY * 0.30) * 0.042, 0.36, 1.0));
+  const cleavageOpacity = roundCoord(clamp(0.86 + inwardPress * 0.048 + sq * 0.45, 0.42, 1.0));
+  const sheenOpacity = roundCoord(clamp(0.88 - dyEff * 0.028 + Math.hypot(dxEff, dyEff) * 0.018, 0.56, 1.0));
+  const nippleTiltDeg = roundCoord(clamp(dxEff * 1.15 + waveX * 0.85, -14, 14));
   const castPath = [
     `M ${F(castOuterX)} ${F(castOuterY)}`,
     `Q ${F(bottomX)} ${F(bottomY + 0.8)} ${F(castInnerX)} ${F(castInnerY)}`,
@@ -238,9 +249,8 @@ export function computeBreastSideElastic(
     "Z",
   ].join(" ");
 
-  const apexX = innerX + sgn * effSpanX * 0.51 + waveX * 0.42;
-  const areolaY = rootTopY + effHeight * (0.61 + 0.05 * Math.min(1.0, cupT)) + dyEff * 0.04 + waveY * 0.38;
-
+  const apexX = innerX + sgn * effSpanX * 0.51 + waveX * 0.56;
+  const areolaY = rootTopY + effHeight * (0.61 + 0.05 * Math.min(1.0, cupT)) + dyEff * 0.06 + waveY * 0.50;
   const v1StartX = pecTopX - sgn * restWidth * 0.16;
   const v1StartY = rootTopY + 5.5;
   const v1MidX = (v1StartX + apexX) * 0.5 - sgn * effSpanX * 0.08;
@@ -259,16 +269,15 @@ export function computeBreastSideElastic(
     `M ${F(v2StartX)} ${F(v2StartY)} Q ${F(v2MidX)} ${F(v2MidY)} ${F(v2EndX)} ${F(v2EndY)}`,
   ].join(" ");
 
-  const domeX = innerX + sgn * effSpanX * 0.46 + waveX * 0.22;
-  const domeY = rootTopY + effHeight * 0.51 + waveY * 0.18;
-  const domeRX = Math.max(8.0, effSpanX * 0.51);
-  const domeRY = Math.max(10.0, effHeight * 0.46);
+  const domeX = innerX + sgn * effSpanX * 0.46 + waveX * 0.34;
+  const domeY = rootTopY + effHeight * 0.51 + waveY * 0.28;
+  const domeRX = Math.max(8.0, effSpanX * 0.52);
+  const domeRY = Math.max(9.6, effHeight * 0.47);
 
-  const sheenX = innerX + sgn * effSpanX * 0.44 - dxEff * 0.18 - waveX * 0.20;
-  const sheenY = rootTopY + effHeight * 0.42 - dyEff * 0.14 - waveY * 0.16;
-  const sheenRX = Math.max(5.6, effSpanX * 0.33);
-  const sheenRY = Math.max(6.8, effHeight * 0.28);
-
+  const sheenX = innerX + sgn * effSpanX * 0.44 - dxEff * 0.24 - waveX * 0.28;
+  const sheenY = rootTopY + effHeight * 0.41 - dyEff * 0.19 - waveY * 0.22;
+  const sheenRX = Math.max(5.6, effSpanX * 0.34);
+  const sheenRY = Math.max(6.6, effHeight * 0.29);
   const xStartX = axillaX + dxEff * 0.10 - sgn * effSpanX * 0.02;
   const xStartY = axillaY + outRise * 0.18;
   const xEndX = innerX + sgn * effSpanX * 0.04;
@@ -331,6 +340,11 @@ export function computeBreastSideElastic(
     sheenRX: roundCoord(sheenRX),
     sheenRY: roundCoord(sheenRY),
     castOpacity,
+    rimOpacity,
+    underShadeOpacity,
+    cleavageOpacity,
+    sheenOpacity,
+    nippleTiltDeg,
   };
 }
 
@@ -416,32 +430,33 @@ export function computeMaleGenitalElastic(
   const fullS = 1 + fullNorm * 0.065;
 
   // Shared penoscrotal root (strictly pelvic-anchored; NEVER detaches from groin or sac)
-  const rootDx = softClamp(penis.dx * 0.14 + scrotum.dx * 0.09, 1.3);
-  const rootDy = softClamp(penis.dy * 0.12 + scrotum.dy * 0.10, 1.4);
+  const rootDx = softClamp(penis.dx * 0.18 + scrotum.dx * 0.12, 1.9);
+  const rootDy = softClamp(penis.dy * 0.15 + scrotum.dy * 0.12, 1.9);
 
   // ── FLESH MODE ───────────────────────────────────────────────────────
   const rootX = 50 + rootDx;
   const rootY = 86.2 + rootDy;
 
-  const tipDx = softClamp(penis.dx * 1.12 + penis.wx * 0.42, 8.6);
-  const tipDy = softClamp(penis.dy * 0.72 + penis.wy * 0.26, 6.2);
+  const tipDx = softClamp(penis.dx * 1.48 + penis.wx * 0.92, 15.2);
+  const tipDy = softClamp(penis.dy * 0.96 + penis.wy * 0.56, 8.6);
   const restShaftLen = 43.8; // 86.2 -> 42.4
   const arcDrop = (tipDx * tipDx) / (2 * restShaftLen);
   const neckX = rootX + tipDx;
-  const neckY = clamp(rootY - restShaftLen + tipDy + arcDrop, 31.8, 51.8);
+  const neckY = clamp(rootY - restShaftLen + tipDy + arcDrop, 29.0, 54.5);
   const spanY = rootY - neckY;
 
+  // 2nd-mode lagging wave feeds differentially into p1 vs p2 for authentic S-curve cantilever whip!
+  const whipX = softClamp(penis.wx * 0.56, 4.2);
   const p0: Vec2 = { x: rootX, y: rootY };
-  const p1: Vec2 = { x: rootX + tipDx * 0.14, y: rootY - spanY * 0.36 };
-  const p2: Vec2 = { x: rootX + tipDx * 0.64, y: neckY + spanY * 0.34 };
+  const p1: Vec2 = { x: rootX + tipDx * 0.18 - whipX * 0.38, y: rootY - spanY * 0.36 };
+  const p2: Vec2 = { x: rootX + tipDx * 0.68 + whipX * 0.46, y: neckY + spanY * 0.34 };
   const p3: Vec2 = { x: neckX, y: neckY };
 
-  const girthScale = clamp(1 + penis.sq * 0.34 - tipDy * 0.008, 0.88, 1.15);
+  const girthScale = clamp(1 + penis.sq * 0.44 - tipDy * 0.010, 0.86, 1.18);
   const wRoot = 8.9 * girthScale;
   const wMid1 = 8.2 * girthScale;
   const wMid2 = 7.7 * girthScale;
   const wNeck = 7.2 * girthScale;
-
   const n0 = evalCubicNormal(p0, p1, p2, p3, 0);
   const n1 = evalCubicNormal(p0, p1, p2, p3, 0.34);
   const n2 = evalCubicNormal(p0, p1, p2, p3, 0.68);
@@ -463,10 +478,9 @@ export function computeMaleGenitalElastic(
   const t3y = tan3y / tan3Len;
   const tL: Vec2 = { x: p3.x - n3.x * wNeck, y: p3.y - n3.y * wNeck };
   const tR: Vec2 = { x: p3.x + n3.x * wNeck, y: p3.y + n3.y * wNeck };
-  // Extend upper shaft 1.8 units into coronal pocket so high-angle bends never reveal a gap
-  const tCapL: Vec2 = { x: tL.x + t3x * 1.8, y: tL.y + t3y * 1.8 };
-  const tCapR: Vec2 = { x: tR.x + t3x * 1.8, y: tR.y + t3y * 1.8 };
-
+  // Extend upper shaft 2.2 units into coronal pocket so high-angle bends (±35°) never reveal a gap
+  const tCapL: Vec2 = { x: tL.x + t3x * 2.2, y: tL.y + t3y * 2.2 };
+  const tCapR: Vec2 = { x: tR.x + t3x * 2.2, y: tR.y + t3y * 2.2 };
   // Smooth continuous shaft silhouette with gentle pubic-root saddle (zero severed pill edge)
   const fleshShaftPath = [
     `M ${F(rL.x)} ${F(rL.y)}`,
@@ -522,7 +536,7 @@ export function computeMaleGenitalElastic(
 
   const fleshSulcusPath = `M ${F(tL.x - 0.3)} ${F(tL.y + 0.6)} C ${F(p3.x - n3.x * 4.6)} ${F(p3.y + 4.0)}, ${F(p3.x + n3.x * 4.6)} ${F(p3.y + 4.0)}, ${F(tR.x + 0.3)} ${F(tR.y + 0.6)}`;
 
-  const fleshGlansRot = roundCoord(clamp((Math.atan2(p3.x - p2.x, p2.y - p3.y) * 180) / Math.PI * 0.92, -26, 26));
+  const fleshGlansRot = roundCoord(clamp((Math.atan2(p3.x - p2.x, p2.y - p3.y) * 180) / Math.PI * 0.94, -35, 35));
   const fleshGlansTx = roundCoord(neckX - 50);
   const fleshGlansTy = roundCoord(neckY - 42.4);
 
@@ -533,26 +547,26 @@ export function computeMaleGenitalElastic(
   const restRX = 59.6;
   const restRY = 102.0 + (fullS - 1) * 12;
 
-  const lDx = softClamp(scrotum.dx * 0.90 + testisL.dx * 0.66 + scrotum.wx * 0.30 + testisL.wx * 0.24 + rootDx * 0.35, 7.2);
-  const lDy = softClamp(scrotum.dy * 0.90 + testisL.dy * 0.66 + scrotum.wy * 0.26 + testisL.wy * 0.22 + rootDy * 0.35, 7.8);
-  const rDx = softClamp(scrotum.dx * 0.90 + testisR.dx * 0.66 + scrotum.wx * 0.30 + testisR.wx * 0.24 + rootDx * 0.35, 7.2);
-  const rDy = softClamp(scrotum.dy * 0.90 + testisR.dy * 0.66 + scrotum.wy * 0.26 + testisR.wy * 0.22 + rootDy * 0.35, 7.8);
+  const lDx = softClamp(scrotum.dx * 1.12 + testisL.dx * 0.88 + scrotum.wx * 0.68 + testisL.wx * 0.56 + rootDx * 0.40, 11.2);
+  const lDy = softClamp(scrotum.dy * 1.12 + testisL.dy * 0.88 + scrotum.wy * 0.64 + testisL.wy * 0.52 + rootDy * 0.40, 11.6);
+  const rDx = softClamp(scrotum.dx * 1.12 + testisR.dx * 0.88 + scrotum.wx * 0.68 + testisR.wx * 0.56 + rootDx * 0.40, 11.2);
+  const rDy = softClamp(scrotum.dy * 1.12 + testisR.dy * 0.88 + scrotum.wy * 0.64 + testisR.wy * 0.52 + rootDy * 0.40, 11.6);
 
   let cxL = restLX + lDx;
-  const cyL = Math.max(rootY + 12.2, restLY + lDy);
+  const cyL = Math.max(rootY + 10.6, restLY + lDy);
   let cxR = restRX + rDx;
-  const cyR = Math.max(rootY + 11.2, restRY + rDy);
+  const cyR = Math.max(rootY + 9.8, restRY + rDy);
 
   // Physical inter-testicular cushion separation (prevents lobe overlap)
-  const minSep = 15.8 * fullS;
+  const minSep = 15.6 * fullS;
   if (cxR - cxL < minSep) {
     const push = (minSep - (cxR - cxL)) * 0.5;
     cxL -= push;
     cxR += push;
   }
 
-  const sqL = clamp(scrotum.sq * 0.55 + testisL.sq * 0.65 - lDy * 0.012, -0.14, 0.16);
-  const sqR = clamp(scrotum.sq * 0.55 + testisR.sq * 0.65 - rDy * 0.012, -0.14, 0.16);
+  const sqL = clamp(scrotum.sq * 0.68 + testisL.sq * 0.78 - lDy * 0.015, -0.18, 0.20);
+  const sqR = clamp(scrotum.sq * 0.68 + testisR.sq * 0.78 - rDy * 0.015, -0.18, 0.20);
   const lRx = 9.3 * fullS * (1 + sqL);
   const lRy = 12.2 * fullS / (1 + sqL * 0.72);
   const rRx = 9.0 * fullS * (1 + sqR);
@@ -561,8 +575,7 @@ export function computeMaleGenitalElastic(
   // Scrotal neck anchors — tucked behind & welded directly inside the live shaft root walls!
   const sacNeckLX = rL.x + 1.5;
   const sacNeckRX = rR.x - 1.5;
-  const sacNeckY = rootY - 3.8;
-
+  const sacNeckY = rootY - 4.0;
   const outerLX = cxL - lRx;
   const outerLY = cyL + 0.4;
   const botLX = cxL + 2.2;
@@ -597,25 +610,24 @@ export function computeMaleGenitalElastic(
   const rapheStartY = rootY + 1.8;
   const fleshRaphePath = `M ${F(rootX)} ${F(rapheStartY)} C ${F(rootX * 0.65 + midX * 0.35 - 0.3)} ${F(rapheStartY + (midBotY - rapheStartY) * 0.42)}, ${F(rootX * 0.25 + midX * 0.75 + 0.2)} ${F(rapheStartY + (midBotY - rapheStartY) * 0.76)}, ${F(midX)} ${F(midBotY)}`;
 
-  const fleshLobeLRot = roundCoord(clamp(5 + (cxL - sacNeckLX) * 0.35 - lDx * 0.85, -14, 22));
-  const fleshLobeRRot = roundCoord(clamp(-5 + (cxR - sacNeckRX) * 0.35 - rDx * 0.85, -22, 14));
+  const fleshLobeLRot = roundCoord(clamp(5 + (cxL - sacNeckLX) * 0.38 - lDx * 1.05, -22, 28));
+  const fleshLobeRRot = roundCoord(clamp(-5 + (cxR - sacNeckRX) * 0.38 - rDx * 1.05, -28, 22));
 
   // ── X-RAY MODE (Root-Welded Cutaway Shaft, Dynamic Vas Deferens & Sac) ──
   const xRootX = 50 + rootDx;
   const xRootY = 84.0 + rootDy;
-  const xTipDx = softClamp(penis.dx * 1.18 + penis.wx * 0.42, 9.5);
-  const xTipDy = softClamp(penis.dy * 0.76 + penis.wy * 0.26, 6.8);
+  const xTipDx = softClamp(penis.dx * 1.54 + penis.wx * 0.94, 16.5);
+  const xTipDy = softClamp(penis.dy * 1.02 + penis.wy * 0.58, 9.4);
   const xRestLen = 56.0; // 84 -> 28
   const xArcDrop = (xTipDx * xTipDx) / (2 * xRestLen);
   const xNeckX = xRootX + xTipDx;
-  const xNeckY = clamp(xRootY - xRestLen + xTipDy + xArcDrop, 17.5, 37.5);
+  const xNeckY = clamp(xRootY - xRestLen + xTipDy + xArcDrop, 14.5, 41.0);
   const xSpanY = xRootY - xNeckY;
 
   const xp0: Vec2 = { x: xRootX, y: xRootY };
-  const xp1: Vec2 = { x: xRootX + xTipDx * 0.14, y: xRootY - xSpanY * 0.36 };
-  const xp2: Vec2 = { x: xRootX + xTipDx * 0.64, y: xNeckY + xSpanY * 0.34 };
+  const xp1: Vec2 = { x: xRootX + xTipDx * 0.18 - whipX * 0.42, y: xRootY - xSpanY * 0.36 };
+  const xp2: Vec2 = { x: xRootX + xTipDx * 0.68 + whipX * 0.50, y: xNeckY + xSpanY * 0.34 };
   const xp3: Vec2 = { x: xNeckX, y: xNeckY };
-
   const xw0 = 14.2 * girthScale;
   const xw1 = 14.8 * girthScale;
   const xw2 = 14.4 * girthScale;
@@ -668,15 +680,15 @@ export function computeMaleGenitalElastic(
   const xrayShaftVeinGlossPath = `M ${F(xv0.x + xvn0.x * 4.5)} ${F(xv0.y + xvn0.y * 4.5)} C ${F(xv1.x + xvn1.x * 7.1)} ${F(xv1.y + xvn1.y * 7.1)}, ${F(xv2.x + xvn2.x * 2.3)} ${F(xv2.y + xvn2.y * 2.3)}, ${F(xv3.x + xvn3.x * 2.9)} ${F(xv3.y + xvn3.y * 2.9)}`;
   const xraySulcusPath = `M ${F(xtL.x - 0.6)} ${F(xtL.y + 1.2)} Q ${F(xp3.x)} ${F(xp3.y + 8.2)} ${F(xtR.x + 0.6)} ${F(xtR.y + 1.2)}`;
 
-  const xrayGlansRot = roundCoord(clamp((Math.atan2(xp3.x - xp2.x, xp2.y - xp3.y) * 180) / Math.PI * 0.92, -26, 26));
+  const xrayGlansRot = roundCoord(clamp((Math.atan2(xp3.x - xp2.x, xp2.y - xp3.y) * 180) / Math.PI * 0.94, -35, 35));
   const xrayGlansTx = roundCoord(xNeckX - 50);
   const xrayGlansTy = roundCoord(xNeckY - 28.0);
 
   // X-Ray Testes Centers & Root-Welded Cutaway Scrotal Sac
-  let xCxL = 32 + lDx * 0.92;
-  const xCyL = Math.max(xRootY + 17.5, 108 + lDy * 0.92);
-  let xCxR = 68 + rDx * 0.92;
-  const xCyR = Math.max(xRootY + 17.5, 108 + rDy * 0.92);
+  let xCxL = 32 + lDx * 0.95;
+  const xCyL = Math.max(xRootY + 15.8, 108 + lDy * 0.95);
+  let xCxR = 68 + rDx * 0.95;
+  const xCyR = Math.max(xRootY + 15.8, 108 + rDy * 0.95);
   const xMinSep = 33.8;
   if (xCxR - xCxL < xMinSep) {
     const push = (xMinSep - (xCxR - xCxL)) * 0.5;
@@ -780,42 +792,89 @@ export function computeMaleGenitalElastic(
 }
 
 // =========================================================================
-// 3. GLUTES & ANAL ROSETTE — Pelvis-Anchored Dual-Cheek Continuum Skinner
+// 3. GLUTES & ANAL ROSETTE — Full-Silhouette Volumetric 3D Dual-Cheek Engine
 // =========================================================================
 //
-// Solves BOTH the awkward infragluteal stroke and awkward rosette motion:
-//  - Left & right cheeks bounce independently with bilateral shear coupling.
-//  - Infragluteal sulcus crease has PINNED hip & perineal endpoints (lateral
-//    end gradient-faded to 0 opacity before the outer hip silhouette!) while
-//    its central overhang belly drapes elastically over the static hamstring.
-//  - Hamstring cast shadow, under-cheek occlusion crescent, and tapered sulcus
-//    crease are ALL generated from the EXACT SAME live overhang Bezier curve
-//    (zero separation, zero boxy straight-line shadow edges!).
-//  - Rosette stays strictly pelvic-floor anchored on the midline (max drift
-//    < 0.35 units), responding organically to cheek spread/parting & clench
-//    while inner-cheek shadow veils slide naturally to reveal or cradle it.
+// Solves glute shading, infragluteal fold lines, AND full-amplitude bounce
+// WITHOUT restricting movement:
+//  - Dynamic Posterior Body Silhouette (`bodySilhouettePath`): Waist (y=2..30)
+//    and lower thighs (y=112..135) stay skeletally anchored while each cheek's
+//    outer hip/buttock contour bulges, sways, ripples, and carves a sculpted
+//    anatomical subgluteal "peach-notch" where the overhanging cheek meets the
+//    narrower upper thigh — separating glutes from legs by 3D silhouette form!
+//  - Closed 3D Foreground Cheek Volumes (`cheekBodyPath` per cheek): Masked into
+//    the lumbar/sacrum at top, each cheek renders as a true 3D overhanging flesh
+//    hemisphere rolling over the stationary hamstring cylinder underneath.
+//  - 4-Layer Optical Fold Shading (ZERO hard wire stroke!):
+//      1. Receiver Hamstring Cast Shadow on the thigh below (retracts & lightens
+//         when cheek lifts up; rolls down & deepens on heavy drop/slap).
+//      2. 3D Lower-Pole Subsurface Form Shadow + Warm Thigh Bounce-Light Rim
+//         clipped inside the cheek (lightens when lifted taut).
+//      3. Radial Medial Intergluteal Cushion Shadow inside each cheek's inner
+//         wall (opens to light when spread outward; deepens on inward clap).
+//      4. Contact-Only Sulcus Whisper (0% opacity across outer 38% IT-band
+//         transition; dynamically UNFOLDS & dissolves when cheek is lifted!).
+//  - Light-Reactive Dual Specular (`dome` + counter-tilting glossy `sheen` +
+//    grazing outer-hip Fresnel `rimSheenPath`).
+//  - Pelvic-floor anchored Rosette (< 0.32 units midline drift) with organic
+//    pleat/veil/cuff response to bilateral cheek spread & squeeze.
 
 export interface GluteCheekElasticState {
+  cheekBodyPath: string;
   domeCX: number;
   domeCY: number;
   domeRX: number;
   domeRY: number;
+  domeTilt: number;
+  sheenCX: number;
+  sheenCY: number;
+  sheenRX: number;
+  sheenRY: number;
+  sheenOpacity: number;
+  rimSheenPath: string;
+  rimSheenOpacity: number;
   hipDipCX: number;
   hipDipCY: number;
+  cleftShadePath: string;
+  cleftShadeOpacity: number;
   underCheekPath: string;
   underCheekOpacity: number;
   creasePath: string;
   creaseOpacity: number;
+  creaseWidth: number;
   hamstringShadowPath: string;
   hamstringShadowOpacity: number;
+  // Live outer contour anchor points exported for unified bodySilhouettePath
+  hipTopX: number;
+  hipTopY: number;
+  hipCtrl1X: number;
+  hipCtrl1Y: number;
+  hipCtrl2X: number;
+  hipCtrl2Y: number;
+  outerPeakX: number;
+  outerPeakY: number;
+  lowCtrl1X: number;
+  lowCtrl1Y: number;
+  lowCtrl2X: number;
+  lowCtrl2Y: number;
+  notchX: number;
+  notchY: number;
+  thighMidX: number;
+  thighBotX: number;
+  innerCrotchX: number;
+  innerCrotchY: number;
+  innerBotX: number;
 }
 
 export interface GlutesElasticState {
+  bodySilhouettePath: string;
+  xraySilhouettePath: string;
   left: GluteCheekElasticState;
   right: GluteCheekElasticState;
   cleftHollowX: number;
   cleftHollowRX: number;
   cleftLinePath: string;
+  cleftLineOpacity: number;
   rosetteX: number;
   rosetteY: number;
   rosetteBlushRX: number;
@@ -843,99 +902,214 @@ function solveGluteCheek(
   const F = fmtCoord;
   const isFem = frame === "fem";
 
-  // Anisotropic cheek compliance (cannot cross midline; gravity favors downward bounce)
+  // Un-muted anisotropic cheek compliance + strong 2nd-mode jelly ripple
   const isInward = side * d.dx < 0;
-  const dxEff = isInward ? d.dx * 0.65 : d.dx * 0.88;
-  const dyEff = d.dy < 0 ? d.dy * 0.70 : d.dy * 0.94;
-  const wx = d.wx * 0.38;
-  const wy = d.wy * 0.40;
+  const dxEff = isInward ? d.dx * 0.72 : d.dx * 1.06;
+  const dyEff = d.dy < 0 ? d.dy * 0.92 : d.dy * 1.08;
+  const wx = d.wx * 0.78;
+  const wy = d.wy * 0.82;
 
-  // Base anatomical anchor coords (mirrored around x = 50 via `side`)
-  const baseDomeOffX = isFem ? 23.5 : 16.8;
-  const baseDomeY = isFem ? 68.0 : 69.8;
-  const baseDomeRX = isFem ? 23.8 : 15.6;
-  const baseDomeRY = isFem ? 32.5 : 21.8;
+  // Poisson volume preservation: squashing/lifting plumps cheek horizontally
+  const volS = clamp(1 + d.sq * 0.56 - dyEff * 0.015 + wy * 0.012, 0.85, 1.22);
+  const plumpOut = (volS - 1) * (isFem ? 15.5 : 10.5);
 
-  const latOffX = isFem ? 42.2 : 36.2; // x=7.8 / 92.2 (fem), 13.8 / 86.2 (masc)
-  const latY = isFem ? 92.4 : 91.2;
-  const medOffX = isFem ? 3.4 : 2.6; // x=46.6 / 53.4 (fem), 47.4 / 52.6 (masc)
-  const medY = isFem ? 98.4 : 97.8;
+  // 1. Smooth C1-Continuous Posterior Hip-to-Thigh Silhouette (ZERO waist or outer-thigh kinks!)
+  const hipTopOff = isFem ? 28.5 : 38.4; // y=28 (fem x=21.5/78.5) or y=53 (masc x=11.6/88.4)
+  const hipTopY = isFem ? 28.0 : 53.0;
+  const hipTopX = 50 + side * hipTopOff;
 
-  const c1OffX = isFem ? 32.0 : 27.0;
-  const c1Y = isFem ? 104.0 : 100.8;
-  const c2OffX = isFem ? 15.2 : 13.8;
-  const c2Y = isFem ? 104.2 : 101.2;
+  const basePeakOff = isFem ? 48.2 : 40.2; // fem x=1.8/98.2, masc x=9.8/90.2
+  const basePeakY = isFem ? 77.5 : 78.5;
+  const rawOutShift = side * (side * (dxEff * 0.66 + wx * 0.50) + plumpOut);
+  const outerPeakX = side === -1
+    ? clamp(50 - basePeakOff + rawOutShift, -3.1, 18.0)
+    : clamp(50 + basePeakOff + rawOutShift, 82.0, 103.1);
+  const outerPeakY = clamp(basePeakY + dyEff * 0.58 + wy * 0.45, 63.0, 91.5);
 
-  // 1. Plush cheek dome volume with volume-preserving plump
-  const volS = clamp(1 + d.sq * 0.40 - dyEff * 0.012, 0.88, 1.15);
-  const domeCX = 50 + side * baseDomeOffX + dxEff * 0.70 + wx * 0.50;
-  const domeCY = baseDomeY + dyEff * 0.78 + wy * 0.56;
+  // Gentle C1-collinear subgluteal waist-of-thigh inflection (smooth S-taper into stationary thigh!)
+  const sagRaw = dyEff * 0.86 + wy * 0.66 + d.sq * 6.0;
+  const baseNotchOff = isFem ? 46.4 : 38.6; // fem x=3.6/96.4, masc x=11.4/88.6
+  const baseNotchY = isFem ? 104.5 : 102.5;
+  const notchTuck = clamp((isFem ? 0.35 : 0.20) + sagRaw * 0.045, -0.6, 1.4);
+  const notchX = 50 + side * (baseNotchOff - notchTuck) + (dxEff * 0.14 + wx * 0.10);
+  const notchY = clamp(baseNotchY + dyEff * 0.20 + wy * 0.14, 97.0, 109.5);
+
+  const hipSpanY = outerPeakY - hipTopY;
+  const hipCtrl1X = isFem
+    ? hipTopX + side * 9.6 + dxEff * 0.18
+    : hipTopX; // Collinear vertical tangent at masc y=53 eliminates iliac pinch!
+  const hipCtrl1Y = hipTopY + hipSpanY * 0.36;
+  const hipCtrl2X = outerPeakX; // Collinear vertical tangent at outerPeak!
+  const hipCtrl2Y = outerPeakY - hipSpanY * 0.40;
+
+  const lowSpanY = notchY - outerPeakY;
+  const bulgeLow = Math.max(0, sagRaw * 0.12) + Math.max(0, plumpOut * 0.22);
+  const lowCtrl1X = outerPeakX + side * bulgeLow * 0.35; // Collinear tangent from outerPeak!
+  const lowCtrl1Y = outerPeakY + lowSpanY * 0.46;
+  const lowCtrl2X = notchX + side * (isFem ? 0.45 : 0.25); // Smooth C1 arrival into upper thigh!
+  const lowCtrl2Y = notchY - lowSpanY * 0.36;
+
+  const thighMidX = 50 + side * (isFem ? 46.0 : 37.8);
+  const thighBotX = 50 + side * (isFem ? 45.0 : 36.2);
+  const innerCrotchX = 50 + side * clamp((isFem ? 1.65 : 1.85) + side * dxEff * 0.06, 1.05, 2.8);
+  const innerCrotchY = (isFem ? 101.4 : 99.6) + softClamp(dyEff * 0.10, 0.9);
+  const innerBotX = 50 + side * (isFem ? 7.2 : 7.8);
+
+  // 2. Plush 3D Cheek Volume & Counter-Shifting Studio Specular
+  const baseDomeOffX = isFem ? 24.2 : 18.2;
+  const baseDomeY = isFem ? 67.2 : 69.2;
+  const baseDomeRX = isFem ? 24.2 : 16.8;
+  const baseDomeRY = isFem ? 32.0 : 22.8;
+
+  const domeCX = 50 + side * baseDomeOffX + dxEff * 0.90 + wx * 0.70;
+  const domeCY = baseDomeY + dyEff * 0.92 + wy * 0.74;
   const domeRX = baseDomeRX * volS;
-  const domeRY = baseDomeRY / (1 + (volS - 1) * 0.68);
+  const domeRY = baseDomeRY / (1 + (volS - 1) * 0.65);
+  const domeTilt = roundCoord((isFem ? -side * 5 : side * 4) + clamp(dxEff * 0.95 + wx * 0.70, -11, 11));
 
-  // Masc trochanteric hip-dip hollow (mostly anchored to outer hip bone)
-  const hipDipCX = 50 + side * 31.5 + dxEff * 0.14;
-  const hipDipCY = 68.0 + dyEff * 0.16;
+  // Crisp skin specular highlight counter-shifts toward overhead-back studio key light!
+  const sheenCX = 50 + side * (isFem ? 23.0 : 17.5) + dxEff * 0.44 - wx * 0.32;
+  const sheenCY = (isFem ? 58.2 : 61.2) + dyEff * 0.40 - wy * 0.30;
+  const sheenRX = Math.max(6.4, domeRX * 0.46);
+  const sheenRY = Math.max(8.2, domeRY * 0.40);
+  const sheenOpacity = roundCoord(clamp(0.76 - dyEff * 0.026 + Math.hypot(dxEff, dyEff) * 0.022 + Math.max(0, d.sq) * 0.55, 0.46, 1.0));
 
-  // 2. Pin-weighted infragluteal overhang curve (hammock wave — pinned ends!)
-  const axLat = 50 + side * latOffX; // 0% lateral drift — stays on outer hip
-  const ayLat = latY + dyEff * 0.14;
-  const axMed = 50 + side * Math.max(2.1, medOffX + side * dxEff * 0.16);
-  const ayMed = medY + dyEff * 0.22;
+  // Unused wire rim path kept empty so zero faint vertical stripe ever appears inside the hip
+  const rimSheenPath = "M 0 0";
+  const rimSheenOpacity = 0;
 
-  const sagY = dyEff * 0.56 + wy * 0.42 + d.sq * 4.0;
-  const crestGlideX = dxEff * 0.32 + wx * 0.28;
+  // Masc trochanteric hip-dip hollow
+  const hipDipCX = 50 + side * 32.2 + dxEff * 0.34 + wx * 0.20;
+  const hipDipCY = 68.0 + dyEff * 0.34 + wy * 0.20;
 
-  const p1X = 50 + side * c1OffX + crestGlideX * 0.72;
-  const p1Y = c1Y + sagY * 0.78;
-  const p2X = 50 + side * c2OffX + crestGlideX;
-  const p2Y = c2Y + sagY;
+  // 3. True Rounded Peach-Globe Lower Hemisphere (Kappa Bezier Crescent — ZERO outer hip shelf!)
+  //    Outer cheek rounds UPWARD into (outerPeakX, outerPeakY); lowest overhang is at (bottomX, bottomY);
+  //    inner cheek rounds UPWARD into (innerX, innerY) at the perianal cleft!
+  const crestGlideX = dxEff * 0.60 + wx * 0.48;
+  const bottomX = 50 + side * (isFem ? 24.0 : 19.8) + crestGlideX * 0.85;
+  const bottomY = clamp((isFem ? 103.6 : 100.6) + sagRaw * 0.92, outerPeakY + 12.0, 118.5);
+  const innerX = 50 + side * clamp((isFem ? 2.6 : 2.2) + side * dxEff * 0.22, 1.4, 5.8);
+  const innerY = clamp((isFem ? 95.8 : 95.0) + dyEff * 0.34 + wy * 0.20, outerPeakY + 6.0, bottomY - 3.2);
 
-  // Tapered soft infragluteal sulcus stroke (gradient fades to 0 at lateral end)
-  const creasePath = `M ${F(axLat)} ${F(ayLat)} C ${F(p1X)} ${F(p1Y)}, ${F(p2X)} ${F(p2Y)}, ${F(axMed)} ${F(ayMed)}`;
-  const creaseOpacity = roundCoord(clamp(0.84 + sagY * 0.055, 0.42, 1.0));
+  const outHalfW = Math.max(8.0, Math.abs(outerPeakX - bottomX));
+  const inHalfW = Math.max(6.0, Math.abs(bottomX - innerX));
+  const outDrop = Math.max(9.0, bottomY - outerPeakY);
+  const inDrop = Math.max(3.2, bottomY - innerY);
 
-  // 3. Soft lower-cheek ambient occlusion crescent cradling directly above the crease
-  const upperLatY = ayLat - (isFem ? 9.5 : 7.5);
-  const upperCtrlX = 50 + side * (isFem ? 24.5 : 20.5) + crestGlideX * 0.85;
-  const upperCtrlY = (c1Y + c2Y) * 0.5 - (isFem ? 4.4 : 3.6) + sagY * 0.68;
+  const c2aX = outerPeakX;
+  const c2aY = outerPeakY + outDrop * 0.56;
+  const c2bX = bottomX + side * outHalfW * 0.56;
+  const c2bY = bottomY;
+  const c3aX = bottomX - side * inHalfW * 0.55;
+  const c3aY = bottomY;
+  const c3bX = innerX + side * 0.6;
+  const c3bY = innerY + inDrop * 0.58;
+
+  // Closed 3D Foreground Peach-Globe Cheek Volume Path
+  const cleftTopY = isFem ? 33.5 : 36.5;
+  const cleftMidWallX = 50 + side * clamp(0.30 + Math.max(0, side * dxEff) * 0.26, 0.12, 3.0);
+  const cheekBodyPath = [
+    `M 50 ${F(cleftTopY)}`,
+    `L ${F(hipTopX)} ${F(hipTopY)}`,
+    `C ${F(hipCtrl1X)} ${F(hipCtrl1Y)}, ${F(hipCtrl2X)} ${F(hipCtrl2Y)}, ${F(outerPeakX)} ${F(outerPeakY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `C ${F(cleftMidWallX)} ${F(innerY - 12)}, ${F(cleftMidWallX)} ${F(cleftTopY + 18)}, 50 ${F(cleftTopY)}`,
+    "Z",
+  ].join(" ");
+
+  // Contact-Only Sulcus Whisper along the rounded peach overhang:
+  // 0% opacity across outer 38% via gradient, AND dynamically UNFOLDS when lifted upward!
+  const creasePath = [
+    `M ${F(outerPeakX)} ${F(outerPeakY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+  ].join(" ");
+  const creaseOpacity = roundCoord(clamp(0.58 + sagRaw * 0.068, 0.06, 0.88));
+  const creaseWidth = roundCoord(clamp((isFem ? 0.94 : 0.88) + sagRaw * 0.042, 0.48, 1.32));
+
+  // 4. True Tapered Moon-Crescent Lower-Pole Form Shadow + Reflected Thigh Bounce Light
+  //    (tapers to 0 thickness at outerPeak AND innerY — ZERO horizontal outer shelf!)
+  const crescentMidY = bottomY - outDrop * (isFem ? 0.44 : 0.42);
   const underCheekPath = [
-    `M ${F(axLat)} ${F(upperLatY)}`,
-    `C ${F(p1X - side * 2.5)} ${F(p1Y - 1.2)}, ${F(p2X)} ${F(p2Y + 0.4)}, ${F(axMed)} ${F(ayMed)}`,
-    `Q ${F(upperCtrlX)} ${F(upperCtrlY)} ${F(axLat)} ${F(upperLatY)}`,
+    `M ${F(outerPeakX)} ${F(outerPeakY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `Q ${F(innerX + side * 1.4)} ${F(innerY - 2.6)} ${F(innerX + side * 2.4)} ${F(innerY - 1.8)}`,
+    `C ${F(bottomX - side * inHalfW * 0.46)} ${F(crescentMidY)}, ${F(bottomX + side * outHalfW * 0.48)} ${F(crescentMidY)}, ${F(outerPeakX - side * 1.2)} ${F(outerPeakY + 1.5)}`,
     "Z",
   ].join(" ");
-  const underCheekOpacity = roundCoord(clamp((isFem ? 0.36 : 0.28) + sagY * 0.025, 0.16, 0.54));
+  const underCheekOpacity = roundCoord(clamp((isFem ? 0.68 : 0.58) + sagRaw * 0.042, 0.22, 0.96));
 
-  // 4. Unified feathered upper-hamstring cast shadow (exact top edge = live creasePath,
-  //    soft curved parabolic lower feather — ZERO boxy vertical straight edges!)
-  const shadowDrop = clamp((isFem ? 11.2 : 9.4) + sagY * 0.82, 5.2, 17.5);
-  const shadowMidX = 50 + side * (isFem ? 22.8 : 19.8) + crestGlideX * 0.65;
-  const shadowMidY = Math.max(p1Y, p2Y) + shadowDrop;
-  const innerLegX = 50 + side * (isFem ? 4.6 : 3.8);
-  const innerLegY = ayMed + shadowDrop * 0.64;
+  // 5. Soft Medial Intergluteal Cushion Shadow (warm inner-cheek roundness)
+  const inwardPress = isInward ? Math.abs(dxEff) : -Math.abs(dxEff) * 0.45;
+  const cleftW = clamp((isFem ? 8.2 : 6.8) + inwardPress * 0.48 + d.sq * 4.4, 4.2, 13.0);
+  const cleftShadePath = [
+    `M 50 ${F(cleftTopY + 3)}`,
+    `C ${F(cleftMidWallX)} ${F(cleftTopY + 18)}, ${F(cleftMidWallX)} ${F(innerY - 11)}, ${F(innerX)} ${F(innerY)}`,
+    `Q ${F(50 + side * cleftW)} ${F((cleftTopY + innerY) * 0.56)} 50 ${F(cleftTopY + 3)}`,
+    "Z",
+  ].join(" ");
+  const cleftShadeOpacity = roundCoord(clamp(0.58 + inwardPress * 0.042, 0.26, 0.88));
+
+  // 6. Feathered Receiver Upper-Hamstring Cast Shadow (tapers cleanly inside outer thigh!)
+  const castOutX = bottomX + side * outHalfW * 0.68;
+  const castOutY = outerPeakY + outDrop * 0.62;
+  const shadowDrop = clamp((isFem ? 10.6 : 8.8) + sagRaw * 0.98, 2.4, 19.5);
+  const innerLegX = 50 + side * (isFem ? 4.4 : 3.8);
+  const innerLegY = innerY + shadowDrop * 0.68;
   const hamstringShadowPath = [
-    `M ${F(axLat)} ${F(ayLat)}`,
-    `C ${F(p1X)} ${F(p1Y)}, ${F(p2X)} ${F(p2Y)}, ${F(axMed)} ${F(ayMed)}`,
-    `Q ${F(innerLegX)} ${F(ayMed + shadowDrop * 0.34)} ${F(innerLegX + side * 0.8)} ${F(innerLegY)}`,
-    `Q ${F(shadowMidX)} ${F(shadowMidY)} ${F(axLat)} ${F(ayLat + 1.2)}`,
+    `M ${F(castOutX)} ${F(castOutY)}`,
+    `Q ${F(bottomX)} ${F(bottomY + 0.6)} ${F(innerX)} ${F(innerY + 1.0)}`,
+    `Q ${F(innerLegX)} ${F(innerY + shadowDrop * 0.36)} ${F(innerLegX + side * 0.8)} ${F(innerLegY)}`,
+    `Q ${F(bottomX)} ${F(bottomY + shadowDrop)} ${F(castOutX)} ${F(castOutY)}`,
     "Z",
   ].join(" ");
-  const hamstringShadowOpacity = roundCoord(clamp(0.74 + sagY * 0.045, 0.34, 0.96));
-
+  const hamstringShadowOpacity = roundCoord(clamp(0.68 + sagRaw * 0.052, 0.16, 0.94));
   return {
+    cheekBodyPath,
     domeCX: roundCoord(domeCX),
     domeCY: roundCoord(domeCY),
     domeRX: roundCoord(domeRX),
     domeRY: roundCoord(domeRY),
+    domeTilt,
+    sheenCX: roundCoord(sheenCX),
+    sheenCY: roundCoord(sheenCY),
+    sheenRX: roundCoord(sheenRX),
+    sheenRY: roundCoord(sheenRY),
+    sheenOpacity,
+    rimSheenPath,
+    rimSheenOpacity,
     hipDipCX: roundCoord(hipDipCX),
     hipDipCY: roundCoord(hipDipCY),
+    cleftShadePath,
+    cleftShadeOpacity,
     underCheekPath,
     underCheekOpacity,
     creasePath,
     creaseOpacity,
+    creaseWidth,
     hamstringShadowPath,
     hamstringShadowOpacity,
+    hipTopX: roundCoord(hipTopX),
+    hipTopY: roundCoord(hipTopY),
+    hipCtrl1X: roundCoord(hipCtrl1X),
+    hipCtrl1Y: roundCoord(hipCtrl1Y),
+    hipCtrl2X: roundCoord(hipCtrl2X),
+    hipCtrl2Y: roundCoord(hipCtrl2Y),
+    outerPeakX: roundCoord(outerPeakX),
+    outerPeakY: roundCoord(outerPeakY),
+    lowCtrl1X: roundCoord(lowCtrl1X),
+    lowCtrl1Y: roundCoord(lowCtrl1Y),
+    lowCtrl2X: roundCoord(lowCtrl2X),
+    lowCtrl2Y: roundCoord(lowCtrl2Y),
+    notchX: roundCoord(notchX),
+    notchY: roundCoord(notchY),
+    thighMidX: roundCoord(thighMidX),
+    thighBotX: roundCoord(thighBotX),
+    innerCrotchX: roundCoord(innerCrotchX),
+    innerCrotchY: roundCoord(innerCrotchY),
+    innerBotX: roundCoord(innerBotX),
   };
 }
 
@@ -948,42 +1122,82 @@ export function computeGlutesElastic(
   const F = fmtCoord;
   const isFem = frame === "fem";
 
-  const leftState = solveGluteCheek(-1, frame, left);
-  const rightState = solveGluteCheek(1, frame, right);
+  const L = solveGluteCheek(-1, frame, left);
+  const R = solveGluteCheek(1, frame, right);
+
+  // Build unified dynamic posterior body silhouette (closed for Flesh clip/fill, open top for X-Ray)
+  const crotchApexY = roundCoord((L.innerCrotchY + R.innerCrotchY) * 0.5 - 1.5);
+  const silhouetteCore = isFem
+    ? [
+        "M 25 2",
+        `C 25 12, 24 20, ${F(L.hipTopX)} ${F(L.hipTopY)}`,
+        `C ${F(L.hipCtrl1X)} ${F(L.hipCtrl1Y)}, ${F(L.hipCtrl2X)} ${F(L.hipCtrl2Y)}, ${F(L.outerPeakX)} ${F(L.outerPeakY)}`,
+        `C ${F(L.lowCtrl1X)} ${F(L.lowCtrl1Y)}, ${F(L.lowCtrl2X)} ${F(L.lowCtrl2Y)}, ${F(L.notchX)} ${F(L.notchY)}`,
+        `C ${F(L.thighMidX)} 113, ${F(L.thighMidX + 0.8)} 124, ${F(L.thighBotX)} 135`,
+        `L ${F(L.innerBotX)} 135`,
+        `C ${F(L.innerBotX + 3.2)} 121, ${F(L.innerCrotchX - 0.4)} 109, ${F(L.innerCrotchX)} ${F(L.innerCrotchY)}`,
+        `Q 50 ${F(crotchApexY)} ${F(R.innerCrotchX)} ${F(R.innerCrotchY)}`,
+        `C ${F(R.innerCrotchX + 0.4)} 109, ${F(R.innerBotX - 3.2)} 121, ${F(R.innerBotX)} 135`,
+        `L ${F(R.thighBotX)} 135`,
+        `C ${F(R.thighMidX - 0.8)} 124, ${F(R.thighMidX)} 113, ${F(R.notchX)} ${F(R.notchY)}`,
+        `C ${F(R.lowCtrl2X)} ${F(R.lowCtrl2Y)}, ${F(R.lowCtrl1X)} ${F(R.lowCtrl1Y)}, ${F(R.outerPeakX)} ${F(R.outerPeakY)}`,
+        `C ${F(R.hipCtrl2X)} ${F(R.hipCtrl2Y)}, ${F(R.hipCtrl1X)} ${F(R.hipCtrl1Y)}, ${F(R.hipTopX)} ${F(R.hipTopY)}`,
+        "C 76 20, 75 12, 75 2",
+      ].join(" ")
+    : [
+        "M 11.5 2",
+        `C 13.0 12, 16.8 21, 16.8 29`,
+        `C 16.8 37, ${F(L.hipTopX)} 44, ${F(L.hipTopX)} ${F(L.hipTopY)}`,
+        `C ${F(L.hipCtrl1X)} ${F(L.hipCtrl1Y)}, ${F(L.hipCtrl2X)} ${F(L.hipCtrl2Y)}, ${F(L.outerPeakX)} ${F(L.outerPeakY)}`,
+        `C ${F(L.lowCtrl1X)} ${F(L.lowCtrl1Y)}, ${F(L.lowCtrl2X)} ${F(L.lowCtrl2Y)}, ${F(L.notchX)} ${F(L.notchY)}`,
+        `C ${F(L.thighMidX)} 114, ${F(L.thighMidX + 0.9)} 125, ${F(L.thighBotX)} 135`,
+        `L ${F(L.innerBotX)} 135`,
+        `C ${F(L.innerBotX + 2.6)} 121, ${F(L.innerCrotchX - 0.8)} 108, ${F(L.innerCrotchX)} ${F(L.innerCrotchY)}`,
+        `Q 50 ${F(crotchApexY)} ${F(R.innerCrotchX)} ${F(R.innerCrotchY)}`,
+        `C ${F(R.innerCrotchX + 0.8)} 108, ${F(R.innerBotX - 2.6)} 121, ${F(R.innerBotX)} 135`,
+        `L ${F(R.thighBotX)} 135`,
+        `C ${F(R.thighMidX - 0.9)} 125, ${F(R.thighMidX)} 114, ${F(R.notchX)} ${F(R.notchY)}`,
+        `C ${F(R.lowCtrl2X)} ${F(R.lowCtrl2Y)}, ${F(R.lowCtrl1X)} ${F(R.lowCtrl1Y)}, ${F(R.outerPeakX)} ${F(R.outerPeakY)}`,
+        `C ${F(R.hipCtrl2X)} ${F(R.hipCtrl2Y)}, ${F(R.hipCtrl1X)} ${F(R.hipCtrl1Y)}, ${F(R.hipTopX)} ${F(R.hipTopY)}`,
+        `C ${F(R.hipTopX)} 44, 83.2 37, 83.2 29`,
+        "C 83.2 21, 87.0 12, 88.5 2",
+      ].join(" ");
+  const bodySilhouettePath = `${silhouetteCore} Z`;
+  const xraySilhouettePath = silhouetteCore;
 
   const avgDx = (left.dx + right.dx) * 0.5;
   const avgDy = (left.dy + right.dy) * 0.5;
   const spread = right.dx - left.dx; // >0 parting apart, <0 squeezing inward
-  const spreadNorm = softClamp(spread * 0.14, 1.0);
+  const spreadNorm = softClamp(spread * 0.12, 1.0);
 
-  // Intergluteal cleft: pinned at sacral top, softly bows at mid-valley, fades cleanly into perianal hollow
-  const stemTopY = isFem ? 40.5 : 43.5;
-  const stemBotY = 85.8;
-  const cleftMidX = 50 + softClamp(avgDx * 0.22 + (left.wx + right.wx) * 0.08, 1.55);
-  const cleftBotX = 50 + softClamp(avgDx * 0.07, 0.45);
+  // Intergluteal cleft: pinned at sacral top, curves naturally with cheek shear, softens when spread
+  const stemTopY = isFem ? 41.0 : 44.0;
+  const stemBotY = 85.5;
+  const cleftMidX = 50 + softClamp(avgDx * 0.38 + (left.wx + right.wx) * 0.18, 2.8);
+  const cleftBotX = 50 + softClamp(avgDx * 0.10, 0.55);
   const cleftLinePath = `M 50 ${F(stemTopY)} C ${F(cleftMidX)} ${F(stemTopY + (stemBotY - stemTopY) * 0.46)}, ${F(cleftMidX * 0.45 + cleftBotX * 0.55)} ${F(stemBotY - 10)}, ${F(cleftBotX)} ${F(stemBotY)}`;
+  const cleftLineOpacity = roundCoord(clamp(0.68 - spreadNorm * 0.34, 0.24, 0.88));
 
   const cleftHollowX = roundCoord(50 + (cleftMidX - 50) * 0.65);
-  const cleftHollowRX = roundCoord(clamp((isFem ? 4.9 : 4.2) + spreadNorm * 1.15, 2.9, 6.8));
-
-  // Pelvic-floor anchored rosette (rock-solid midline anchor — max drift < 0.35 SVG units!)
-  const rosX = 50 + softClamp(avgDx * 0.045, 0.32);
-  const rosY = 91.2 + softClamp(avgDy * 0.04, 0.32);
+  const cleftHollowRX = roundCoord(clamp((isFem ? 4.8 : 4.0) + spreadNorm * 1.45, 2.8, 7.2));
+  // Pelvic-floor anchored rosette (rock-solid midline anchor — max drift < 0.32 SVG units!)
+  const rosX = 50 + softClamp(avgDx * 0.04, 0.30);
+  const rosY = 91.2 + softClamp(avgDy * 0.04, 0.30);
 
   const openBoost = penetrated ? 0.12 : 0;
-  const rxScale = clamp(1 + spreadNorm * 0.16 + openBoost, 0.78, 1.24);
-  const ryScale = clamp(1 - spreadNorm * 0.05, 0.88, 1.10);
+  const rxScale = clamp(1 + spreadNorm * 0.20 + openBoost, 0.76, 1.28);
+  const ryScale = clamp(1 - spreadNorm * 0.06, 0.86, 1.12);
 
   const rosetteHaloRX = roundCoord(4.4 * rxScale);
   const rosetteHaloRY = roundCoord(4.9 * ryScale);
-  const rosetteBlushRX = roundCoord(9.2 * (1 + spreadNorm * 0.08));
-  const rosetteBlushRY = roundCoord(8.2);
+  const rosetteBlushRX = roundCoord(9.4 * (1 + spreadNorm * 0.10));
+  const rosetteBlushRY = roundCoord(8.4);
   const rosetteCoreRX = roundCoord(0.85 * rxScale);
   const rosetteCoreRY = roundCoord(1.05 * ryScale);
-  const rosetteCavityRX = roundCoord(7.6 * clamp(1 + spreadNorm * 0.12, 0.86, 1.18));
+  const rosetteCavityRX = roundCoord(7.6 * clamp(1 + spreadNorm * 0.14, 0.85, 1.22));
   const rosetteCavityRY = roundCoord(4.1 * ryScale);
 
-  // Delicate curved organic mucosal radial pleats (replaces rigid '+'/'x' stick lines)
+  // Delicate curved organic mucosal radial pleats
   const p = (ox: number, oy: number) => `${F(rosX + ox * rxScale)} ${F(rosY + oy * ryScale)}`;
   const rosettePleatsPath = [
     `M ${p(0, -2.9)} Q ${p(-0.35, -1.9)} ${p(0, -1.1)}`,
@@ -997,22 +1211,25 @@ export function computeGlutesElastic(
   ].join(" ");
 
   // Inner-cheek overhang veils cradle or reveal the recessed rosette as cheeks compress/part
-  const veilLeftX = roundCoord(46.3 + softClamp(left.dx * 0.28, 1.7) - Math.max(0, spreadNorm) * 0.65);
-  const veilRightX = roundCoord(53.7 + softClamp(right.dx * 0.28, 1.7) + Math.max(0, spreadNorm) * 0.65);
-  const veilOpacity = roundCoord(clamp(0.68 - spreadNorm * 0.22, 0.34, 0.88));
+  const veilLeftX = roundCoord(46.3 + softClamp(left.dx * 0.32, 2.2) - Math.max(0, spreadNorm) * 0.85);
+  const veilRightX = roundCoord(53.7 + softClamp(right.dx * 0.32, 2.2) + Math.max(0, spreadNorm) * 0.85);
+  const veilOpacity = roundCoord(clamp(0.68 - spreadNorm * 0.28, 0.28, 0.90));
 
   // Penetrated stretched mucosal cuff stays centered on live pelvic floor opening
-  const cSpan = 8.4 * clamp(1 + spreadNorm * 0.10, 0.88, 1.15);
+  const cSpan = 8.4 * clamp(1 + spreadNorm * 0.12, 0.86, 1.18);
   const cuffOuterPath = `M ${F(rosX - cSpan)} ${F(rosY + 1.6)} C ${F(rosX - cSpan * 0.64)} ${F(rosY - 2.4)}, ${F(rosX + cSpan * 0.64)} ${F(rosY - 2.4)}, ${F(rosX + cSpan)} ${F(rosY + 1.6)}`;
   const cuffMidPath = `M ${F(rosX - cSpan * 0.93)} ${F(rosY + 0.8)} C ${F(rosX - cSpan * 0.60)} ${F(rosY - 2.9)}, ${F(rosX + cSpan * 0.60)} ${F(rosY - 2.9)}, ${F(rosX + cSpan * 0.93)} ${F(rosY + 0.8)}`;
   const cuffHighlightPath = `M ${F(rosX - cSpan * 0.74)} ${F(rosY + 1.1)} C ${F(rosX - cSpan * 0.45)} ${F(rosY - 1.8)}, ${F(rosX + cSpan * 0.45)} ${F(rosY - 1.8)}, ${F(rosX + cSpan * 0.74)} ${F(rosY + 1.1)}`;
 
   return {
-    left: leftState,
-    right: rightState,
+    bodySilhouettePath,
+    xraySilhouettePath,
+    left: L,
+    right: R,
     cleftHollowX,
     cleftHollowRX,
     cleftLinePath,
+    cleftLineOpacity,
     rosetteX: roundCoord(rosX),
     rosetteY: roundCoord(rosY),
     rosetteBlushRX,
@@ -1095,22 +1312,21 @@ export function computeVulvaElastic(
   const botX = 50 + microX * 0.45;
   const botY = baseBotY + softClamp(d.dy * 0.07, 0.30);
 
-  // Directional soft cushion parting & pillowy plumpness (anchored ends!)
-  const pushL = clamp(-d.dx * 0.28 - d.wx * 0.12, -0.32, 1.25);
-  const pushR = clamp(d.dx * 0.28 + d.wx * 0.12, -0.32, 1.25);
-  // Subtle bilateral elastic parting when pressed downward or squashed outward
-  const symPart = clamp(d.dy * 0.08 + d.sq * 1.6, -0.32, 0.72);
-  const partL = clamp(pushL + symPart * 0.5, -0.38, 1.35);
-  const partR = clamp(pushR + symPart * 0.5, -0.38, 1.35);
+  // Expressive soft cushion parting & pillowy plumpness (commissure ends stay strictly pinned!)
+  const pushL = clamp(-d.dx * 0.40 - d.wx * 0.24, -0.45, 1.85);
+  const pushR = clamp(d.dx * 0.40 + d.wx * 0.24, -0.45, 1.85);
+  // Bilateral elastic parting when pressed downward or squashed outward
+  const symPart = clamp(d.dy * 0.12 + d.sq * 2.4, -0.42, 1.05);
+  const partL = clamp(pushL + symPart * 0.55, -0.48, 1.95);
+  const partR = clamp(pushR + symPart * 0.55, -0.48, 1.95);
 
-  const plump = clamp(d.sq * 2.0 + Math.abs(d.dy) * 0.08, -0.50, 0.95);
-  const bellyShiftY = softClamp(d.dy * 0.22 + d.wy * 0.14, 0.95);
+  const plump = clamp(d.sq * 3.0 + Math.abs(d.dy) * 0.12 + Math.abs(d.wy) * 0.08, -0.65, 1.35);
+  const bellyShiftY = softClamp(d.dy * 0.34 + d.wy * 0.24, 1.45);
 
   const outerHalfW = isBladder ? 7.3 : (penetrated ? 9.8 : 7.6);
   const innerBotGap = penetrated ? 3.6 : 1.05;
-  const innerMidGapL = (penetrated ? 2.6 : 0.25) + Math.max(0, partL * 0.65) + Math.min(0, partL * 0.25);
-  const innerMidGapR = (penetrated ? 2.6 : 0.25) + Math.max(0, partR * 0.65) + Math.min(0, partR * 0.25);
-
+  const innerMidGapL = (penetrated ? 2.6 : 0.25) + Math.max(0, partL * 0.72) + Math.min(0, partL * 0.28);
+  const innerMidGapR = (penetrated ? 2.6 : 0.25) + Math.max(0, partR * 0.72) + Math.min(0, partR * 0.28);
   // Left & Right Labia Majora (top & bottom welded to anterior/posterior commissures!)
   const lOuterX = 50 - outerHalfW - plump * 0.55 - partL * 0.42;
   const rOuterX = 50 + outerHalfW + plump * 0.55 + partR * 0.42;
@@ -1254,31 +1470,31 @@ export function computeBladderPhallusElastic(
   const isMale = anatomy === "male";
 
   // Root welded into pubic mons funnel (micro skin give only)
-  const rootDx = softClamp(d.dx * 0.10, 0.72);
-  const rootDy = softClamp(d.dy * 0.08, 0.68);
+  const rootDx = softClamp(d.dx * 0.14, 1.15);
+  const rootDy = softClamp(d.dy * 0.10, 0.95);
   const rootX = 50 + rootDx;
   const rootY = 105.0 + rootDy;
 
   const restNeckY = isMale ? 137.2 : 136.6;
   const restLen = restNeckY - 105.0;
-  const tipDx = softClamp(d.dx * 1.06 + d.wx * 0.42, 7.2);
-  const tipDy = softClamp(d.dy * 0.66 + d.wy * 0.24, 5.2);
+  const tipDx = softClamp(d.dx * 1.42 + d.wx * 0.88, 12.2);
+  const tipDy = softClamp(d.dy * 0.88 + d.wy * 0.48, 7.6);
   const arcRise = (tipDx * tipDx) / (2 * restLen);
   const neckX = rootX + tipDx;
-  const neckY = clamp(rootY + restLen + tipDy - arcRise, 129.0, 143.5);
+  const neckY = clamp(rootY + restLen + tipDy - arcRise, 126.5, 145.0);
   const spanY = neckY - rootY;
 
+  const bWhipX = softClamp(d.wx * 0.46, 3.4);
   const p0: Vec2 = { x: rootX, y: rootY };
-  const p1: Vec2 = { x: rootX + tipDx * 0.16, y: rootY + spanY * 0.36 };
-  const p2: Vec2 = { x: rootX + tipDx * 0.66, y: neckY - spanY * 0.32 };
+  const p1: Vec2 = { x: rootX + tipDx * 0.18 - bWhipX * 0.35, y: rootY + spanY * 0.36 };
+  const p2: Vec2 = { x: rootX + tipDx * 0.68 + bWhipX * 0.45, y: neckY - spanY * 0.32 };
   const p3: Vec2 = { x: neckX, y: neckY };
 
-  const girthS = clamp(1 + d.sq * 0.30 - tipDy * 0.008, 0.89, 1.14);
+  const girthS = clamp(1 + d.sq * 0.40 - tipDy * 0.010, 0.87, 1.18);
   const w0 = (isMale ? 9.8 : 9.4) * girthS;
   const w1 = (isMale ? 7.2 : 6.8) * girthS;
   const w2 = (isMale ? 7.0 : 6.6) * girthS;
   const w3 = (isMale ? 6.5 : 6.2) * girthS;
-
   // Note: spline travels DOWNWARD (+y), so evalCubicNormal points LEFT (-x); negate for right (+x)
   const rn = (t: number) => {
     const n = evalCubicNormal(p0, p1, p2, p3, t);
@@ -1327,13 +1543,13 @@ export function computeBladderPhallusElastic(
   const fleshVeinPath = `M ${F(v0.x + vn0.x * 1.5)} ${F(v0.y)} C ${F(v1.x + vn1.x * 2.5)} ${F(v1.y)}, ${F(v2.x + vn2.x * 0.8)} ${F(v2.y - 4)}, ${F(v2.x + vn2.x * 1.6)} ${F(v2.y)}`;
   const fleshVeinTintPath = `M ${F(v0.x + vn0.x * 1.2)} ${F(v0.y)} C ${F(v1.x + vn1.x * 2.2)} ${F(v1.y)}, ${F(v2.x + vn2.x * 0.5)} ${F(v2.y - 4)}, ${F(v2.x + vn2.x * 1.3)} ${F(v2.y)}`;
 
-  const fleshGlansRot = roundCoord(clamp((-Math.atan2(p3.x - p2.x, p3.y - p2.y) * 180) / Math.PI * 0.95, -24, 24));
+  const fleshGlansRot = roundCoord(clamp((-Math.atan2(p3.x - p2.x, p3.y - p2.y) * 180) / Math.PI * 0.95, -33, 33));
   const fleshGlansTx = roundCoord(neckX - 50);
   const fleshGlansTy = roundCoord(neckY - restNeckY);
 
   // Coupled Male Bladder Scrotum behind hanging phallus (welded at pubic neck!)
-  const sDx = softClamp(d.dx * 0.34 + d.wx * 0.16, 2.8);
-  const sDy = softClamp(d.dy * 0.24 + d.wy * 0.12, 2.5);
+  const sDx = softClamp(d.dx * 0.56 + d.wx * 0.38, 4.8);
+  const sDy = softClamp(d.dy * 0.42 + d.wy * 0.28, 4.2);
   const sNeckLX = rootX - 8.6;
   const sNeckRX = rootX + 8.6;
   const sNeckY = 114.6 + rootDy;
@@ -1380,7 +1596,7 @@ export function computeBladderPhallusElastic(
     "Z",
   ].join(" ");
   const xrayGleamPath = `M ${F(xp0.x - 4.6)} ${F(xp0.y + 2.8)} Q ${F(xqm.x - 4.5)} ${F(xqm.y)} ${F(xp3.x - 4.5)} ${F(xp3.y - 1.4)}`;
-  const xrayGlansRot = roundCoord(clamp((-Math.atan2(xp3.x - xp2.x, xp3.y - xp2.y) * 180) / Math.PI * 0.9, -22, 22));
+  const xrayGlansRot = roundCoord(clamp((-Math.atan2(xp3.x - xp2.x, xp3.y - xp2.y) * 180) / Math.PI * 0.92, -30, 30));
 
   return {
     fleshShaftPath,

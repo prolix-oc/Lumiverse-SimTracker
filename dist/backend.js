@@ -5153,16 +5153,11 @@ var pulse_thread_tracker_default = {
         box-shadow: 0 0 12px color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 45%, transparent), 0 6px 16px rgba(0, 0, 0, 0.5);
     }
 
-    /* Localized Bio-Lens Hover Lift & Active Tension Stage Glow */
-    .pt-bio-zone svg {
-        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    /* Active Tension Stage Glow & Non-Selecting Drag Surface (zero ancestor scale transform so WebKit never blanks live SVG masks/clipPaths!) */
+    .pt-bio-zone {
+        -webkit-user-select: none;
+        user-select: none;
     }
-
-    .pt-bio-zone:hover svg,
-    .pt-bio-zone.has-grabbed-part svg {
-        transform: scale(1.028);
-    }
-
     .pt-zone-tension-ring {
         position: absolute;
         inset: -1px;
@@ -5182,10 +5177,6 @@ var pulse_thread_tracker_default = {
         opacity: 0.95;
     }
 
-    /* Press-and-hold tactile squeeze on non-jiggle background clicks */
-    .pt-bio-zone:not(.has-grabbed-part):active svg {
-        transform: scale(0.994);
-    }
 
     /* =========================================
        FLESH MODE (DEFAULT) \u2194 X-RAY CUTAWAY MODE
@@ -6537,8 +6528,6 @@ var pulse_thread_tracker_default = {
         user-select: none;
     }
 
-    .pt-jiggle-part:hover,
-    .pt-jiggle-part.is-grabbed,
     .pt-jiggle-part.is-jiggling {
         will-change: transform;
     }
@@ -6917,9 +6906,9 @@ var pulse_thread_tracker_default = {
                                         <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0" />
                                     </linearGradient>
                                     <radialGradient id="pt-flesh-sheen-{{@index}}" cx="50%" cy="46%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.42" />
-                                        <stop offset="40%" stop-color="{{skinPalette.spec}}" stop-opacity="0.18" />
-                                        <stop offset="74%" stop-color="{{skinPalette.hi}}" stop-opacity="0.05" />
+                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.50" />
+                                        <stop offset="40%" stop-color="{{skinPalette.spec}}" stop-opacity="0.22" />
+                                        <stop offset="74%" stop-color="{{skinPalette.hi}}" stop-opacity="0.06" />
                                         <stop offset="100%" stop-color="{{skinPalette.hi}}" stop-opacity="0" />
                                     </radialGradient>
                                     <radialGradient id="pt-flesh-blush-{{@index}}" cx="50%" cy="50%" r="50%">
@@ -7067,9 +7056,9 @@ var pulse_thread_tracker_default = {
                                                 <ellipse data-pt-role="flesh-dome" cx="{{breastGeometry.fleshDomeXLeft}}" cy="{{breastGeometry.fleshDomeY}}" rx="{{breastGeometry.fleshDomeRX}}" ry="{{breastGeometry.fleshDomeRY}}" fill="url(#pt-flesh-dome-{{@index}})" />
                                                 <path class="pt-flesh-subcut-vein {{#if (or stats.lactating (gt stats.breast_fullness_pct 55))}}is-engorged{{/if}}" data-pt-role="flesh-vein" d="{{breastGeometry.fleshVeinLeftPath}}" />
                                                 <ellipse class="pt-flesh-arousal-blush" data-pt-role="flesh-blush" cx="{{breastGeometry.fleshApexXLeft}}" cy="{{breastGeometry.fleshAreolaY}}" rx="{{multiply breastGeometry.fleshAreolaRX 2.2}}" ry="{{multiply breastGeometry.fleshAreolaRY 2.1}}" fill="url(#pt-flesh-blush-{{@index}})" />
-                                                <path data-pt-role="flesh-cleavage-shade" d="{{breastGeometry.fleshCleavageLeftPath}}" fill="url(#pt-flesh-cleav-l-{{@index}})" />
+                                                <path data-pt-role="flesh-cleavage-shade" d="{{breastGeometry.fleshCleavageLeftPath}}" opacity="{{breastGeometry.fleshCleavageOpacity}}" fill="url(#pt-flesh-cleav-l-{{@index}})" />
                                                 <path data-pt-role="flesh-under-shade" d="{{breastGeometry.fleshUnderShadeLeftPath}}" fill="url(#pt-flesh-under-shade-{{@index}})" />
-                                                <ellipse data-pt-role="flesh-sheen" cx="{{breastGeometry.fleshSheenXLeft}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" fill="url(#pt-flesh-sheen-{{@index}})" />
+                                                <ellipse data-pt-role="flesh-sheen" cx="{{breastGeometry.fleshSheenXLeft}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" opacity="{{breastGeometry.fleshSheenOpacity}}" fill="url(#pt-flesh-sheen-{{@index}})" />
                                             </g>
                                         </g>
                                         <path data-pt-role="flesh-rim" d="{{breastGeometry.fleshRimLeftPath}}" fill="none" stroke="url(#pt-flesh-rim-grad-{{@index}})" stroke-width="1.2" stroke-linecap="round" pointer-events="none" />
@@ -7182,9 +7171,9 @@ var pulse_thread_tracker_default = {
                                                 <ellipse data-pt-role="flesh-dome" cx="{{breastGeometry.fleshDomeXRight}}" cy="{{breastGeometry.fleshDomeY}}" rx="{{breastGeometry.fleshDomeRX}}" ry="{{breastGeometry.fleshDomeRY}}" fill="url(#pt-flesh-dome-{{@index}})" />
                                                 <path class="pt-flesh-subcut-vein {{#if (or stats.lactating (gt stats.breast_fullness_pct 55))}}is-engorged{{/if}}" data-pt-role="flesh-vein" d="{{breastGeometry.fleshVeinRightPath}}" />
                                                 <ellipse class="pt-flesh-arousal-blush" data-pt-role="flesh-blush" cx="{{breastGeometry.fleshApexXRight}}" cy="{{breastGeometry.fleshAreolaY}}" rx="{{multiply breastGeometry.fleshAreolaRX 2.2}}" ry="{{multiply breastGeometry.fleshAreolaRY 2.1}}" fill="url(#pt-flesh-blush-{{@index}})" />
-                                                <path data-pt-role="flesh-cleavage-shade" d="{{breastGeometry.fleshCleavageRightPath}}" fill="url(#pt-flesh-cleav-r-{{@index}})" />
+                                                <path data-pt-role="flesh-cleavage-shade" d="{{breastGeometry.fleshCleavageRightPath}}" opacity="{{breastGeometry.fleshCleavageOpacity}}" fill="url(#pt-flesh-cleav-r-{{@index}})" />
                                                 <path data-pt-role="flesh-under-shade" d="{{breastGeometry.fleshUnderShadeRightPath}}" fill="url(#pt-flesh-under-shade-{{@index}})" />
-                                                <ellipse data-pt-role="flesh-sheen" cx="{{breastGeometry.fleshSheenXRight}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" fill="url(#pt-flesh-sheen-{{@index}})" />
+                                                <ellipse data-pt-role="flesh-sheen" cx="{{breastGeometry.fleshSheenXRight}}" cy="{{breastGeometry.fleshSheenY}}" rx="{{breastGeometry.fleshSheenRX}}" ry="{{breastGeometry.fleshSheenRY}}" opacity="{{breastGeometry.fleshSheenOpacity}}" fill="url(#pt-flesh-sheen-{{@index}})" />
                                             </g>
                                         </g>
                                         <path data-pt-role="flesh-rim" d="{{breastGeometry.fleshRimRightPath}}" fill="none" stroke="url(#pt-flesh-rim-grad-{{@index}})" stroke-width="1.2" stroke-linecap="round" pointer-events="none" />
@@ -8581,80 +8570,123 @@ var pulse_thread_tracker_default = {
                                         <stop offset="87%" stop-color="#ffffff" />
                                         <stop offset="100%" stop-color="#000000" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-anal-mask-{{@index}}" maskUnits="userSpaceOnUse" x="0" y="2" width="100" height="133">
-                                        <rect x="0" y="2" width="100" height="133" fill="url(#pt-flesh-anal-fade-{{@index}})" />
+                                    <mask id="pt-flesh-anal-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-6" y="2" width="112" height="134">
+                                        <rect x="-6" y="2" width="112" height="134" fill="url(#pt-flesh-anal-fade-{{@index}})" />
                                     </mask>
+                                    <!-- Dynamic Posterior Body Silhouette Clip (outer hips & subgluteal peach-notches deform at 60fps!) -->
                                     <clipPath id="pt-flesh-anal-body-clip-{{@index}}">
-                                        {{#if (isMascFrame stats)}}
-                                        <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2 Z" />
-                                        {{else}}
-                                        <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2 Z" />
-                                        {{/if}}
+                                        <path data-pt-role="glute-body-clip" d="{{glutesGeometry.bodySilhouettePath}}" />
                                     </clipPath>
-                                    <linearGradient id="pt-flesh-sacrum-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="{{skinPalette.deep}}" />
-                                        <stop offset="12%" stop-color="{{skinPalette.sub}}" />
+                                    <!-- Per-Cheek Closed 3D Foreground Volume Clips + Seamless Lumbar Feather Mask -->
+                                    <clipPath id="pt-flesh-glute-clip-l-{{@index}}">
+                                        <path data-pt-glute-clip="left" d="{{glutesGeometry.left.cheekBodyPath}}" />
+                                    </clipPath>
+                                    <clipPath id="pt-flesh-glute-clip-r-{{@index}}">
+                                        <path data-pt-glute-clip="right" d="{{glutesGeometry.right.cheekBodyPath}}" />
+                                    </clipPath>
+                                    <linearGradient id="pt-flesh-glute-top-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="31" x2="50" y2="46">
+                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="100%" stop-color="#ffffff" />
+                                    </linearGradient>
+                                    <mask id="pt-flesh-glute-top-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-6" y="30" width="112" height="88">
+                                        <rect x="-6" y="31" width="112" height="87" fill="url(#pt-flesh-glute-top-fade-{{@index}})" />
+                                    </mask>
+                                    <!-- World-Space Shared Pelvis & Glute Skin Gradients (100% seamless RGB across torso, cheeks & thighs!) -->
+                                    <linearGradient id="pt-flesh-sacrum-{{@index}}" gradientUnits="userSpaceOnUse" x1="-4" y1="0" x2="104" y2="0">
+                                        <stop offset="0%" stop-color="{{skinPalette.sub}}" />
+                                        <stop offset="12%" stop-color="{{skinPalette.warm}}" />
                                         <stop offset="28%" stop-color="{{skinPalette.base}}" />
                                         <stop offset="50%" stop-color="{{skinPalette.hi}}" />
                                         <stop offset="72%" stop-color="{{skinPalette.base}}" />
-                                        <stop offset="88%" stop-color="{{skinPalette.sub}}" />
-                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" />
+                                        <stop offset="88%" stop-color="{{skinPalette.warm}}" />
+                                        <stop offset="100%" stop-color="{{skinPalette.sub}}" />
                                     </linearGradient>
-                                    <linearGradient id="pt-flesh-sacrum-v-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.34" />
+                                    <linearGradient id="pt-flesh-sacrum-v-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="2" x2="50" y2="135">
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.30" />
                                         <stop offset="26%" stop-color="{{skinPalette.spec}}" stop-opacity="0.08" />
-                                        <stop offset="72%" stop-color="{{skinPalette.sub}}" stop-opacity="0.16" />
-                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0.62" />
+                                        <stop offset="72%" stop-color="{{skinPalette.sub}}" stop-opacity="0.14" />
+                                        <stop offset="100%" stop-color="{{skinPalette.crease}}" stop-opacity="0.58" />
                                     </linearGradient>
                                     <radialGradient id="pt-flesh-anal-hollow-{{@index}}" cx="50%" cy="50%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.52" />
-                                        <stop offset="50%" stop-color="{{skinPalette.deep}}" stop-opacity="0.24" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.46" />
+                                        <stop offset="52%" stop-color="{{skinPalette.sub}}" stop-opacity="0.22" />
                                         <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
                                     </radialGradient>
-                                    <radialGradient id="pt-flesh-glute-dome-l-{{@index}}" cx="46%" cy="40%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.46" />
-                                        <stop offset="36%" stop-color="{{skinPalette.hi}}" stop-opacity="0.52" />
-                                        <stop offset="72%" stop-color="{{skinPalette.base}}" stop-opacity="0.18" />
+                                    <radialGradient id="pt-flesh-glute-dome-l-{{@index}}" cx="46%" cy="42%" r="50%">
+                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" stop-opacity="0.72" />
+                                        <stop offset="42%" stop-color="{{skinPalette.hi}}" stop-opacity="0.42" />
+                                        <stop offset="76%" stop-color="{{skinPalette.base}}" stop-opacity="0.16" />
                                         <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
                                     </radialGradient>
-                                    <radialGradient id="pt-flesh-glute-dome-r-{{@index}}" cx="54%" cy="40%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.44" />
-                                        <stop offset="36%" stop-color="{{skinPalette.hi}}" stop-opacity="0.50" />
-                                        <stop offset="72%" stop-color="{{skinPalette.base}}" stop-opacity="0.18" />
+                                    <radialGradient id="pt-flesh-glute-dome-r-{{@index}}" cx="54%" cy="42%" r="50%">
+                                        <stop offset="0%" stop-color="{{skinPalette.hi}}" stop-opacity="0.70" />
+                                        <stop offset="42%" stop-color="{{skinPalette.hi}}" stop-opacity="0.40" />
+                                        <stop offset="76%" stop-color="{{skinPalette.base}}" stop-opacity="0.16" />
                                         <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
                                     </radialGradient>
+                                    <!-- Counter-Tilting Glossy Studio Specular Sheen -->
+                                    <radialGradient id="pt-flesh-glute-sheen-{{@index}}" cx="50%" cy="46%" r="50%">
+                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.52" />
+                                        <stop offset="38%" stop-color="{{skinPalette.spec}}" stop-opacity="0.22" />
+                                        <stop offset="74%" stop-color="{{skinPalette.hi}}" stop-opacity="0.06" />
+                                        <stop offset="100%" stop-color="{{skinPalette.hi}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <linearGradient id="pt-flesh-glute-rim-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0" />
+                                        <stop offset="50%" stop-color="{{skinPalette.spec}}" stop-opacity="0.32" />
+                                        <stop offset="100%" stop-color="{{skinPalette.hi}}" stop-opacity="0" />
+                                    </linearGradient>
+                                    <!-- Radial Medial Intergluteal Cushion Gradients (warm pillowy inner-cheek walls, zero dark slot!) -->
+                                    <radialGradient id="pt-flesh-glute-cleav-l-{{@index}}" cx="98%" cy="54%" r="76%">
+                                        <stop offset="0%" stop-color="{{skinPalette.sub}}" stop-opacity="0.44" />
+                                        <stop offset="40%" stop-color="{{skinPalette.warm}}" stop-opacity="0.20" />
+                                        <stop offset="76%" stop-color="{{skinPalette.warm}}" stop-opacity="0.05" />
+                                        <stop offset="100%" stop-color="{{skinPalette.warm}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <radialGradient id="pt-flesh-glute-cleav-r-{{@index}}" cx="2%" cy="54%" r="76%">
+                                        <stop offset="0%" stop-color="{{skinPalette.sub}}" stop-opacity="0.44" />
+                                        <stop offset="40%" stop-color="{{skinPalette.warm}}" stop-opacity="0.20" />
+                                        <stop offset="76%" stop-color="{{skinPalette.warm}}" stop-opacity="0.05" />
+                                        <stop offset="100%" stop-color="{{skinPalette.warm}}" stop-opacity="0" />
+                                    </radialGradient>
+                                    <!-- Receiver Upper-Hamstring Cast Shadow (soft penumbra on thigh below) -->
                                     <linearGradient id="pt-flesh-glute-under-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.52" />
-                                        <stop offset="44%" stop-color="{{skinPalette.deep}}" stop-opacity="0.22" />
-                                        <stop offset="82%" stop-color="{{skinPalette.deep}}" stop-opacity="0.04" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.50" />
+                                        <stop offset="40%" stop-color="{{skinPalette.deep}}" stop-opacity="0.24" />
+                                        <stop offset="80%" stop-color="{{skinPalette.sub}}" stop-opacity="0.06" />
                                         <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
                                     </linearGradient>
+                                    <!-- 5-Stop Subsurface Lower-Pole Form Shadow + Warm Reflected Thigh Bounce-Light Rim! -->
                                     <linearGradient id="pt-flesh-glute-crescent-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="{{skinPalette.warm}}" stop-opacity="0" />
+                                        <stop offset="54%" stop-color="{{skinPalette.warm}}" stop-opacity="0" />
+                                        <stop offset="74%" stop-color="{{skinPalette.sub}}" stop-opacity="0.26" />
+                                        <stop offset="92%" stop-color="{{skinPalette.deep}}" stop-opacity="0.48" />
+                                        <stop offset="100%" stop-color="{{skinPalette.warm}}" stop-opacity="0.24" />
+                                    </linearGradient>
+                                    <!-- Contact-Only Sulcus Whisper Gradients: 0% opacity across outer 38% IT-band transition (NO hard hip-to-leg stroke!) -->
+                                    <linearGradient id="pt-flesh-glute-crease-l-{{@index}}" gradientUnits="userSpaceOnUse" x1="6" y1="98" x2="48" y2="98">
                                         <stop offset="0%" stop-color="{{skinPalette.sub}}" stop-opacity="0" />
-                                        <stop offset="48%" stop-color="{{skinPalette.sub}}" stop-opacity="0.28" />
-                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.46" />
+                                        <stop offset="36%" stop-color="{{skinPalette.sub}}" stop-opacity="0" />
+                                        <stop offset="58%" stop-color="{{skinPalette.sub}}" stop-opacity="0.32" />
+                                        <stop offset="78%" stop-color="{{skinPalette.crease}}" stop-opacity="0.48" />
+                                        <stop offset="94%" stop-color="{{skinPalette.sub}}" stop-opacity="0.24" />
+                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
                                     </linearGradient>
-                                    <!-- Feathered Horizontal Infragluteal Sulcus Crease Gradients (0 opacity at outer hip -> soft plush crease -> tapered medial hollow!) -->
-                                    <linearGradient id="pt-flesh-glute-crease-l-{{@index}}" gradientUnits="userSpaceOnUse" x1="7" y1="98" x2="48" y2="98">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0" />
-                                        <stop offset="22%" stop-color="{{skinPalette.deep}}" stop-opacity="0.34" />
-                                        <stop offset="60%" stop-color="{{skinPalette.crease}}" stop-opacity="0.54" />
-                                        <stop offset="90%" stop-color="{{skinPalette.crease}}" stop-opacity="0.36" />
-                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.08" />
-                                    </linearGradient>
-                                    <linearGradient id="pt-flesh-glute-crease-r-{{@index}}" gradientUnits="userSpaceOnUse" x1="93" y1="98" x2="52" y2="98">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0" />
-                                        <stop offset="22%" stop-color="{{skinPalette.deep}}" stop-opacity="0.34" />
-                                        <stop offset="60%" stop-color="{{skinPalette.crease}}" stop-opacity="0.54" />
-                                        <stop offset="90%" stop-color="{{skinPalette.crease}}" stop-opacity="0.36" />
-                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.08" />
+                                    <linearGradient id="pt-flesh-glute-crease-r-{{@index}}" gradientUnits="userSpaceOnUse" x1="94" y1="98" x2="52" y2="98">
+                                        <stop offset="0%" stop-color="{{skinPalette.sub}}" stop-opacity="0" />
+                                        <stop offset="36%" stop-color="{{skinPalette.sub}}" stop-opacity="0" />
+                                        <stop offset="58%" stop-color="{{skinPalette.sub}}" stop-opacity="0.32" />
+                                        <stop offset="78%" stop-color="{{skinPalette.crease}}" stop-opacity="0.48" />
+                                        <stop offset="94%" stop-color="{{skinPalette.sub}}" stop-opacity="0.24" />
+                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
                                     </linearGradient>
                                     <!-- Soft Vertical Intergluteal Cleft Fade (dissolves cleanly into sacrum above and perianal hollow below!) -->
                                     <linearGradient id="pt-flesh-cleft-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="38" x2="50" y2="87">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.06" />
-                                        <stop offset="18%" stop-color="{{skinPalette.crease}}" stop-opacity="0.46" />
-                                        <stop offset="74%" stop-color="{{skinPalette.crease}}" stop-opacity="0.56" />
-                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.14" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.04" />
+                                        <stop offset="20%" stop-color="{{skinPalette.crease}}" stop-opacity="0.38" />
+                                        <stop offset="74%" stop-color="{{skinPalette.crease}}" stop-opacity="0.48" />
+                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.10" />
                                     </linearGradient>
                                     <radialGradient id="pt-flesh-anal-blush-{{@index}}" cx="50%" cy="50%" r="50%">
                                         <stop offset="0%" stop-color="{{skinPalette.blush}}" stop-opacity="0.32" />
@@ -8681,22 +8713,15 @@ var pulse_thread_tracker_default = {
                                 <ellipse cx="50" cy="68" rx="48" ry="60" fill="url(#pt-anal-aura-{{@index}})" />
                                 <g class="pt-xray-only pt-no-hit">
                                     <ellipse cx="50" cy="129" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
-                                    {{#if (isMascFrame stats)}}
-                                    <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2"
+                                    <path data-pt-role="glute-xray-body" d="{{glutesGeometry.xraySilhouettePath}}"
                                           fill="rgba(224, 184, 248, 0.024)" stroke="rgba(232, 196, 252, 0.13)" stroke-width="0.95" stroke-linejoin="round" />
-                                    {{else}}
-                                    <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2"
-                                          fill="rgba(224, 184, 248, 0.024)" stroke="rgba(232, 196, 252, 0.13)" stroke-width="0.95" stroke-linejoin="round" />
-                                    {{/if}}
                                 </g>
 
-                                <!-- FLESH MODE: Masc V-Taper Lumbar & Athletic Glutes vs Fem Pear-Glute Hourglass Silhouette -->
+                                <!-- FLESH MODE BACKGROUND: Dynamic Body-Clipped Lumbar, Sacrum & Stationary Thigh Cylinders -->
                                 <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})">
+                                    <path data-pt-role="glute-body-base" d="{{glutesGeometry.bodySilhouettePath}}" fill="url(#pt-flesh-sacrum-{{@index}})" />
+                                    <path data-pt-role="glute-body-vert" d="{{glutesGeometry.bodySilhouettePath}}" fill="url(#pt-flesh-sacrum-v-{{@index}})" />
                                     {{#if (isMascFrame stats)}}
-                                    <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2 Z"
-                                          fill="url(#pt-flesh-sacrum-{{@index}})" />
-                                    <path d="M 11.5 2 C 13.0 12 16.8 21 16.8 29 C 16.8 37 11.4 45 11.6 53 C 11.8 60 14.0 66 13.4 73 C 12.2 82 10.0 92 10.8 106 C 11.4 117 12.6 127 13.8 135 L 42.2 135 C 44.8 121 47.2 108 48.2 99.6 Q 50 98.0 51.8 99.6 C 52.8 108 55.2 121 57.8 135 L 86.2 135 C 87.4 127 88.6 117 89.2 106 C 90.0 92 87.8 82 86.6 73 C 86.0 66 88.2 60 88.4 53 C 88.6 45 83.2 37 83.2 29 C 83.2 21 87.0 12 88.5 2 Z"
-                                          fill="url(#pt-flesh-sacrum-v-{{@index}})" />
                                     <!-- Erector Spinae Ridges, Lumbar Groove & Sculpted Athletic Hamstrings -->
                                     <ellipse cx="40.5" cy="15" rx="5.5" ry="14" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.44" />
                                     <ellipse cx="59.5" cy="15" rx="5.5" ry="14" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.44" />
@@ -8708,10 +8733,6 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="43.0" cy="118" rx="5.2" ry="16" transform="rotate(8 43.0 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
                                     <ellipse cx="57.0" cy="118" rx="5.2" ry="16" transform="rotate(-8 57.0 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
                                     {{else}}
-                                    <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2 Z"
-                                          fill="url(#pt-flesh-sacrum-{{@index}})" />
-                                    <path d="M 25 2 C 25 12 24 20 21.5 28 C 12 44 2.5 60 1.8 80 C 1.2 97 2.4 116 4.8 135 L 42.8 135 C 46.2 121 48.0 109 48.4 101.8 Q 50 100.2 51.6 101.8 C 52.0 109 53.8 121 57.2 135 L 95.2 135 C 97.6 116 98.8 97 98.2 80 C 97.5 60 88 44 78.5 28 C 76 20 75 12 75 2 Z"
-                                          fill="url(#pt-flesh-sacrum-v-{{@index}})" />
                                     <!-- Plush 3D Cylindrical Posterior Hamstring Highlights on Left & Right Thighs -->
                                     <ellipse cx="24" cy="119" rx="17" ry="20" transform="rotate(3 24 119)" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.58" />
                                     <ellipse cx="76" cy="119" rx="17" ry="20" transform="rotate(-3 76 119)" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.58" />
@@ -8817,58 +8838,67 @@ var pulse_thread_tracker_default = {
                                     {{/if}}
                                 </g>
 
-                                <!-- FLESH MODE: Stationary Body-Clipped Pelvis-Anchored Dual Elastic Glutes & Grounded Rosette -->
+                                <!-- FLESH MODE FOREGROUND: True Overlapping 3D Volumetric Glute Cheeks, Unfolding Fold & Grounded Rosette -->
                                 <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})">
-                                    <!-- Layer 1: Unified Dynamic Upper-Hamstring Cast Shadows (exact top curve matches live infragluteal overhang!) -->
+                                    <!-- Layer 1: Receiver Upper-Hamstring Cast Shadows on Stationary Thighs (retract when cheek lifts; deepen on drop!) -->
                                     <g class="pt-no-hit">
                                         <path data-pt-role="glute-l-hamshadow" d="{{glutesGeometry.left.hamstringShadowPath}}" opacity="{{glutesGeometry.left.hamstringShadowOpacity}}" fill="url(#pt-flesh-glute-under-{{@index}})" />
                                         <path data-pt-role="glute-r-hamshadow" d="{{glutesGeometry.right.hamstringShadowPath}}" opacity="{{glutesGeometry.right.hamstringShadowOpacity}}" fill="url(#pt-flesh-glute-under-{{@index}})" />
                                     </g>
 
-                                    <!-- Layer 2A: LEFT GLUTE CHEEK INDEPENDENT CONTINUUM SOFT-BODY UNIT -->
-                                    <g class="pt-jiggle-part pt-glute-unit" data-pt-jiggle="glute-l" data-pt-origin="28 68" data-pt-mass="1.08" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
-                                        <path d="M 2 34 L 46 34 L 46 106 L 2 106 Z" fill="transparent" />
-                                        {{#if (isMascFrame stats)}}
-                                        <ellipse data-pt-role="glute-l-hipdip" cx="{{glutesGeometry.left.hipDipCX}}" cy="{{glutesGeometry.left.hipDipCY}}" rx="4.6" ry="13" transform="rotate(-6 {{glutesGeometry.left.hipDipCX}} {{glutesGeometry.left.hipDipCY}})" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
-                                        <ellipse data-pt-role="glute-l-dome" cx="{{glutesGeometry.left.domeCX}}" cy="{{glutesGeometry.left.domeCY}}" rx="{{glutesGeometry.left.domeRX}}" ry="{{glutesGeometry.left.domeRY}}" transform="rotate(-4 {{glutesGeometry.left.domeCX}} {{glutesGeometry.left.domeCY}})" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.92" />
-                                        <path data-pt-role="glute-l-under" d="{{glutesGeometry.left.underCheekPath}}" opacity="{{glutesGeometry.left.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
-                                        <path data-pt-role="glute-l-crease" d="{{glutesGeometry.left.creasePath}}" opacity="{{glutesGeometry.left.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-l-{{@index}})" stroke-width="1.08" stroke-linecap="round" pointer-events="none" />
-                                        {{else}}
-                                        <ellipse data-pt-role="glute-l-dome" cx="{{glutesGeometry.left.domeCX}}" cy="{{glutesGeometry.left.domeCY}}" rx="{{glutesGeometry.left.domeRX}}" ry="{{glutesGeometry.left.domeRY}}" transform="rotate(5 {{glutesGeometry.left.domeCX}} {{glutesGeometry.left.domeCY}})" fill="url(#pt-flesh-glute-dome-l-{{@index}})" />
-                                        <path data-pt-role="glute-l-under" d="{{glutesGeometry.left.underCheekPath}}" opacity="{{glutesGeometry.left.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
-                                        <path data-pt-role="glute-l-crease" d="{{glutesGeometry.left.creasePath}}" opacity="{{glutesGeometry.left.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-l-{{@index}})" stroke-width="1.15" stroke-linecap="round" pointer-events="none" />
-                                        {{/if}}
+                                    <!-- Layer 2A: LEFT GLUTE CHEEK CLOSED 3D VOLUMETRIC SOFT-BODY UNIT -->
+                                    <g class="pt-jiggle-part pt-glute-unit" data-pt-jiggle="glute-l" data-pt-origin="26 70" data-pt-mass="1.08" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <path d="M -2 32 L 48 32 L 48 108 L -2 108 Z" fill="transparent" />
+                                        <g mask="url(#pt-flesh-glute-top-mask-{{@index}})">
+                                            <path data-pt-role="glute-l-body" d="{{glutesGeometry.left.cheekBodyPath}}" fill="url(#pt-flesh-sacrum-{{@index}})" pointer-events="none" />
+                                            <path data-pt-role="glute-l-body-v" d="{{glutesGeometry.left.cheekBodyPath}}" fill="url(#pt-flesh-sacrum-v-{{@index}})" pointer-events="none" />
+                                            <g clip-path="url(#pt-flesh-glute-clip-l-{{@index}})" pointer-events="none">
+                                                {{#if (isMascFrame stats)}}
+                                                <ellipse data-pt-role="glute-l-hipdip" cx="{{glutesGeometry.left.hipDipCX}}" cy="{{glutesGeometry.left.hipDipCY}}" rx="4.6" ry="13" transform="rotate(-6 {{glutesGeometry.left.hipDipCX}} {{glutesGeometry.left.hipDipCY}})" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                                {{/if}}
+                                                <ellipse data-pt-role="glute-l-dome" cx="{{glutesGeometry.left.domeCX}}" cy="{{glutesGeometry.left.domeCY}}" rx="{{glutesGeometry.left.domeRX}}" ry="{{glutesGeometry.left.domeRY}}" transform="rotate({{glutesGeometry.left.domeTilt}} {{glutesGeometry.left.domeCX}} {{glutesGeometry.left.domeCY}})" fill="url(#pt-flesh-glute-dome-l-{{@index}})" />
+                                                <path data-pt-role="glute-l-cleft-shade" d="{{glutesGeometry.left.cleftShadePath}}" opacity="{{glutesGeometry.left.cleftShadeOpacity}}" fill="url(#pt-flesh-glute-cleav-l-{{@index}})" />
+                                                <path data-pt-role="glute-l-under" d="{{glutesGeometry.left.underCheekPath}}" opacity="{{glutesGeometry.left.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" />
+                                                <ellipse data-pt-role="glute-l-sheen" cx="{{glutesGeometry.left.sheenCX}}" cy="{{glutesGeometry.left.sheenCY}}" rx="{{glutesGeometry.left.sheenRX}}" ry="{{glutesGeometry.left.sheenRY}}" opacity="{{glutesGeometry.left.sheenOpacity}}" fill="url(#pt-flesh-glute-sheen-{{@index}})" />
+                                                <path data-pt-role="glute-l-rim-sheen" d="{{glutesGeometry.left.rimSheenPath}}" opacity="{{glutesGeometry.left.rimSheenOpacity}}" fill="none" stroke="url(#pt-flesh-glute-rim-{{@index}})" stroke-width="1.6" stroke-linecap="round" />
+                                            </g>
+                                        </g>
+                                        <path data-pt-role="glute-l-crease" d="{{glutesGeometry.left.creasePath}}" opacity="{{glutesGeometry.left.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-l-{{@index}})" stroke-width="{{glutesGeometry.left.creaseWidth}}" stroke-linecap="round" pointer-events="none" />
                                     </g>
 
-                                    <!-- Layer 2B: RIGHT GLUTE CHEEK INDEPENDENT CONTINUUM SOFT-BODY UNIT -->
-                                    <g class="pt-jiggle-part pt-glute-unit" data-pt-jiggle="glute-r" data-pt-origin="72 68" data-pt-mass="1.08" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
-                                        <path d="M 54 34 L 98 34 L 98 106 L 54 106 Z" fill="transparent" />
-                                        {{#if (isMascFrame stats)}}
-                                        <ellipse data-pt-role="glute-r-hipdip" cx="{{glutesGeometry.right.hipDipCX}}" cy="{{glutesGeometry.right.hipDipCY}}" rx="4.6" ry="13" transform="rotate(6 {{glutesGeometry.right.hipDipCX}} {{glutesGeometry.right.hipDipCY}})" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
-                                        <ellipse data-pt-role="glute-r-dome" cx="{{glutesGeometry.right.domeCX}}" cy="{{glutesGeometry.right.domeCY}}" rx="{{glutesGeometry.right.domeRX}}" ry="{{glutesGeometry.right.domeRY}}" transform="rotate(4 {{glutesGeometry.right.domeCX}} {{glutesGeometry.right.domeCY}})" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.92" />
-                                        <path data-pt-role="glute-r-under" d="{{glutesGeometry.right.underCheekPath}}" opacity="{{glutesGeometry.right.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
-                                        <path data-pt-role="glute-r-crease" d="{{glutesGeometry.right.creasePath}}" opacity="{{glutesGeometry.right.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-r-{{@index}})" stroke-width="1.08" stroke-linecap="round" pointer-events="none" />
-                                        {{else}}
-                                        <ellipse data-pt-role="glute-r-dome" cx="{{glutesGeometry.right.domeCX}}" cy="{{glutesGeometry.right.domeCY}}" rx="{{glutesGeometry.right.domeRX}}" ry="{{glutesGeometry.right.domeRY}}" transform="rotate(-5 {{glutesGeometry.right.domeCX}} {{glutesGeometry.right.domeCY}})" fill="url(#pt-flesh-glute-dome-r-{{@index}})" />
-                                        <path data-pt-role="glute-r-under" d="{{glutesGeometry.right.underCheekPath}}" opacity="{{glutesGeometry.right.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
-                                        <path data-pt-role="glute-r-crease" d="{{glutesGeometry.right.creasePath}}" opacity="{{glutesGeometry.right.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-r-{{@index}})" stroke-width="1.15" stroke-linecap="round" pointer-events="none" />
-                                        {{/if}}
+                                    <!-- Layer 2B: RIGHT GLUTE CHEEK CLOSED 3D VOLUMETRIC SOFT-BODY UNIT -->
+                                    <g class="pt-jiggle-part pt-glute-unit" data-pt-jiggle="glute-r" data-pt-origin="74 70" data-pt-mass="1.08" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <path d="M 52 32 L 102 32 L 102 108 L 52 108 Z" fill="transparent" />
+                                        <g mask="url(#pt-flesh-glute-top-mask-{{@index}})">
+                                            <path data-pt-role="glute-r-body" d="{{glutesGeometry.right.cheekBodyPath}}" fill="url(#pt-flesh-sacrum-{{@index}})" pointer-events="none" />
+                                            <path data-pt-role="glute-r-body-v" d="{{glutesGeometry.right.cheekBodyPath}}" fill="url(#pt-flesh-sacrum-v-{{@index}})" pointer-events="none" />
+                                            <g clip-path="url(#pt-flesh-glute-clip-r-{{@index}})" pointer-events="none">
+                                                {{#if (isMascFrame stats)}}
+                                                <ellipse data-pt-role="glute-r-hipdip" cx="{{glutesGeometry.right.hipDipCX}}" cy="{{glutesGeometry.right.hipDipCY}}" rx="4.6" ry="13" transform="rotate(6 {{glutesGeometry.right.hipDipCX}} {{glutesGeometry.right.hipDipCY}})" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                                {{/if}}
+                                                <ellipse data-pt-role="glute-r-dome" cx="{{glutesGeometry.right.domeCX}}" cy="{{glutesGeometry.right.domeCY}}" rx="{{glutesGeometry.right.domeRX}}" ry="{{glutesGeometry.right.domeRY}}" transform="rotate({{glutesGeometry.right.domeTilt}} {{glutesGeometry.right.domeCX}} {{glutesGeometry.right.domeCY}})" fill="url(#pt-flesh-glute-dome-r-{{@index}})" />
+                                                <path data-pt-role="glute-r-cleft-shade" d="{{glutesGeometry.right.cleftShadePath}}" opacity="{{glutesGeometry.right.cleftShadeOpacity}}" fill="url(#pt-flesh-glute-cleav-r-{{@index}})" />
+                                                <path data-pt-role="glute-r-under" d="{{glutesGeometry.right.underCheekPath}}" opacity="{{glutesGeometry.right.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" />
+                                                <ellipse data-pt-role="glute-r-sheen" cx="{{glutesGeometry.right.sheenCX}}" cy="{{glutesGeometry.right.sheenCY}}" rx="{{glutesGeometry.right.sheenRX}}" ry="{{glutesGeometry.right.sheenRY}}" opacity="{{glutesGeometry.right.sheenOpacity}}" fill="url(#pt-flesh-glute-sheen-{{@index}})" />
+                                                <path data-pt-role="glute-r-rim-sheen" d="{{glutesGeometry.right.rimSheenPath}}" opacity="{{glutesGeometry.right.rimSheenOpacity}}" fill="none" stroke="url(#pt-flesh-glute-rim-{{@index}})" stroke-width="1.6" stroke-linecap="round" />
+                                            </g>
+                                        </g>
+                                        <path data-pt-role="glute-r-crease" d="{{glutesGeometry.right.creasePath}}" opacity="{{glutesGeometry.right.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-r-{{@index}})" stroke-width="{{glutesGeometry.right.creaseWidth}}" stroke-linecap="round" pointer-events="none" />
                                     </g>
 
                                     <!-- Layer 3: Soft Sacral Y-Hollow & Dynamic Intergluteal Cleft Valley (tapered gradient, zero harsh stick!) -->
                                     <g class="pt-no-hit">
                                         {{#if (isMascFrame stats)}}
-                                        <ellipse cx="50" cy="39" rx="5.8" ry="6.8" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
-                                        <ellipse data-pt-role="glute-cleft-hollow" cx="{{glutesGeometry.cleftHollowX}}" cy="70" rx="{{glutesGeometry.cleftHollowRX}}" ry="28" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.92" />
-                                        <path d="M 47.2 35 Q 50 40.5 50 45 M 52.8 35 Q 50 40.5 50 45" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.24" stroke-width="1.0" stroke-linecap="round" />
+                                        <ellipse cx="50" cy="39" rx="5.2" ry="6.2" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.48" />
+                                        <ellipse data-pt-role="glute-cleft-hollow" cx="{{glutesGeometry.cleftHollowX}}" cy="70" rx="{{glutesGeometry.cleftHollowRX}}" ry="27" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.52" />
+                                        <path d="M 47.5 35.5 Q 50 40.5 50 44.5 M 52.5 35.5 Q 50 40.5 50 44.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.14" stroke-width="0.9" stroke-linecap="round" />
                                         {{else}}
-                                        <ellipse cx="50" cy="36" rx="6.5" ry="7.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
-                                        <ellipse data-pt-role="glute-cleft-hollow" cx="{{glutesGeometry.cleftHollowX}}" cy="68" rx="{{glutesGeometry.cleftHollowRX}}" ry="33" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.94" />
-                                        <path d="M 46.8 32 Q 50 38.5 50 44 M 53.2 32 Q 50 38.5 50 44" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.26" stroke-width="1.05" stroke-linecap="round" />
+                                        <ellipse cx="50" cy="36" rx="5.8" ry="6.8" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.50" />
+                                        <ellipse data-pt-role="glute-cleft-hollow" cx="{{glutesGeometry.cleftHollowX}}" cy="68" rx="{{glutesGeometry.cleftHollowRX}}" ry="31" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.56" />
+                                        <path d="M 47.2 32.5 Q 50 38.5 50 43.5 M 52.8 32.5 Q 50 38.5 50 43.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.15" stroke-width="0.95" stroke-linecap="round" />
                                         {{/if}}
-                                        <path data-pt-role="glute-cleft-line" d="{{glutesGeometry.cleftLinePath}}" fill="none" stroke="url(#pt-flesh-cleft-fade-{{@index}})" stroke-width="0.96" stroke-linecap="round" />
+                                        <path data-pt-role="glute-cleft-line" d="{{glutesGeometry.cleftLinePath}}" opacity="{{glutesGeometry.cleftLineOpacity}}" fill="none" stroke="url(#pt-flesh-cleft-fade-{{@index}})" stroke-width="0.82" stroke-linecap="round" />
                                     </g>
-
                                     <!-- Layer 4: Pelvic-Floor Anchored Perianal Hollow & Recessed Rosette (responds to cheek spread/clench, never slings sideways!) -->
                                     <g class="pt-jiggle-part pt-rosette-unit" data-pt-jiggle="rosette" data-pt-origin="50 91" data-pt-mass="0.76" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
                                         <ellipse cx="50" cy="91" rx="9" ry="9" fill="transparent" />

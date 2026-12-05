@@ -806,6 +806,8 @@ interface BreastGeometry {
   fleshCastLeftPath: string;
   fleshCastRightPath: string;
   fleshCastOpacity: number;
+  fleshCleavageOpacity: number;
+  fleshSheenOpacity: number;
   fleshVeinLeftPath: string;
   fleshVeinRightPath: string;
   fleshDomeXLeft: number;
@@ -905,6 +907,8 @@ function computeBreastGeometry(stats: unknown): BreastGeometry {
     fleshCastLeftPath: left.castPath,
     fleshCastRightPath: right.castPath,
     fleshCastOpacity: left.castOpacity,
+    fleshCleavageOpacity: left.cleavageOpacity,
+    fleshSheenOpacity: left.sheenOpacity,
     fleshVeinLeftPath: left.veinPath,
     fleshVeinRightPath: right.veinPath,
     fleshDomeXLeft: left.domeX,
@@ -1494,551 +1498,551 @@ interface JigglePreset {
 
 const JIGGLE_PRESETS: Record<string, JigglePreset> = {
   "breast-l": {
-    stiffness: 158,
-    damping: 5.9,
-    strainStiff: 0.92,
-    waveGain: 0.72,
-    waveStiff: 245,
-    waveDamp: 6.4,
-    rotStiffness: 154,
-    rotDamping: 6.2,
-    sqStiffness: 204,
-    sqDamping: 7.4,
-    maxX: 5.8,
-    maxY: 6.8,
-    maxRot: 9.5,
-    maxSq: 0.16,
-    maxSkew: 4.2,
-    rotFromX: -0.95,
-    rotFromY: -0.32,
-    sloshGain: 1.15,
-    tipGain: 1.0,
-    brushGain: 1.0,
+    stiffness: 98,
+    damping: 2.55,
+    strainStiff: 0.48,
+    waveGain: 0.96,
+    waveStiff: 186,
+    waveDamp: 3.3,
+    rotStiffness: 102,
+    rotDamping: 3.1,
+    sqStiffness: 148,
+    sqDamping: 3.8,
+    maxX: 10.5,
+    maxY: 12.2,
+    maxRot: 14.0,
+    maxSq: 0.24,
+    maxSkew: 5.8,
+    rotFromX: -1.05,
+    rotFromY: -0.36,
+    sloshGain: 1.45,
+    tipGain: 1.35,
+    brushGain: 1.25,
     shortName: "Left Breast",
     dragVerb: "Pull",
     hudLabel: "Recoil · Left Breast",
   },
   "breast-r": {
-    stiffness: 158,
-    damping: 5.9,
-    strainStiff: 0.92,
-    waveGain: 0.72,
-    waveStiff: 245,
-    waveDamp: 6.4,
-    rotStiffness: 154,
-    rotDamping: 6.2,
-    sqStiffness: 204,
-    sqDamping: 7.4,
-    maxX: 5.8,
-    maxY: 6.8,
-    maxRot: 9.5,
-    maxSq: 0.16,
-    maxSkew: 4.2,
-    rotFromX: -0.95,
-    rotFromY: 0.32,
-    sloshGain: 1.15,
-    tipGain: 1.0,
-    brushGain: 1.0,
+    stiffness: 98,
+    damping: 2.55,
+    strainStiff: 0.48,
+    waveGain: 0.96,
+    waveStiff: 186,
+    waveDamp: 3.3,
+    rotStiffness: 102,
+    rotDamping: 3.1,
+    sqStiffness: 148,
+    sqDamping: 3.8,
+    maxX: 10.5,
+    maxY: 12.2,
+    maxRot: 14.0,
+    maxSq: 0.24,
+    maxSkew: 5.8,
+    rotFromX: -1.05,
+    rotFromY: 0.36,
+    sloshGain: 1.45,
+    tipGain: 1.35,
+    brushGain: 1.25,
     shortName: "Right Breast",
     dragVerb: "Pull",
     hudLabel: "Recoil · Right Breast",
   },
   scrotum: {
-    stiffness: 116,
-    damping: 5.0,
-    strainStiff: 0.85,
-    waveGain: 0.62,
-    waveStiff: 210,
-    waveDamp: 5.8,
-    rotStiffness: 106,
-    rotDamping: 4.9,
-    sqStiffness: 186,
-    sqDamping: 6.8,
-    maxX: 5.8,
-    maxY: 6.8,
-    maxRot: 14.0,
-    maxSq: 0.15,
-    maxSkew: 4.2,
-    rotFromX: -1.8,
+    stiffness: 80,
+    damping: 2.25,
+    strainStiff: 0.44,
+    waveGain: 0.88,
+    waveStiff: 158,
+    waveDamp: 3.1,
+    rotStiffness: 82,
+    rotDamping: 2.6,
+    sqStiffness: 136,
+    sqDamping: 3.6,
+    maxX: 9.6,
+    maxY: 10.8,
+    maxRot: 18.0,
+    maxSq: 0.22,
+    maxSkew: 5.4,
+    rotFromX: -1.9,
     rotFromY: 0,
-    sloshGain: 0.45,
+    sloshGain: 0.65,
     tipGain: 0,
-    brushGain: 0.95,
+    brushGain: 1.2,
     shortName: "Scrotal Sac",
     dragVerb: "Swing",
     hudLabel: "Pendulum · Scrotum",
   },
   "testis-l": {
-    stiffness: 156,
-    damping: 5.8,
-    strainStiff: 1.05,
-    waveGain: 0.56,
-    waveStiff: 240,
-    waveDamp: 6.6,
-    rotStiffness: 142,
-    rotDamping: 5.6,
-    sqStiffness: 224,
-    sqDamping: 7.8,
-    maxX: 4.4,
-    maxY: 5.4,
-    maxRot: 12.0,
-    maxSq: 0.16,
-    maxSkew: 3.6,
-    rotFromX: -1.5,
-    rotFromY: -0.22,
-    sloshGain: 1.25,
+    stiffness: 92,
+    damping: 2.45,
+    strainStiff: 0.52,
+    waveGain: 0.80,
+    waveStiff: 176,
+    waveDamp: 3.4,
+    rotStiffness: 96,
+    rotDamping: 2.9,
+    sqStiffness: 152,
+    sqDamping: 3.9,
+    maxX: 7.6,
+    maxY: 8.8,
+    maxRot: 16.0,
+    maxSq: 0.22,
+    maxSkew: 4.6,
+    rotFromX: -1.6,
+    rotFromY: -0.25,
+    sloshGain: 1.55,
     tipGain: 0,
-    brushGain: 0.92,
+    brushGain: 1.15,
     shortName: "Left Testis",
     dragVerb: "Pull",
     hudLabel: "Bounce · Left Testis",
   },
   "testis-r": {
-    stiffness: 156,
-    damping: 5.8,
-    strainStiff: 1.05,
-    waveGain: 0.56,
-    waveStiff: 240,
-    waveDamp: 6.6,
-    rotStiffness: 142,
-    rotDamping: 5.6,
-    sqStiffness: 224,
-    sqDamping: 7.8,
-    maxX: 4.4,
-    maxY: 5.4,
-    maxRot: 12.0,
-    maxSq: 0.16,
-    maxSkew: 3.6,
-    rotFromX: -1.5,
-    rotFromY: 0.22,
-    sloshGain: 1.25,
+    stiffness: 108,
+    damping: 2.65,
+    strainStiff: 0.52,
+    waveGain: 0.80,
+    waveStiff: 192,
+    waveDamp: 3.5,
+    rotStiffness: 106,
+    rotDamping: 3.0,
+    sqStiffness: 162,
+    sqDamping: 4.0,
+    maxX: 7.6,
+    maxY: 8.8,
+    maxRot: 16.0,
+    maxSq: 0.22,
+    maxSkew: 4.6,
+    rotFromX: -1.6,
+    rotFromY: 0.25,
+    sloshGain: 1.55,
     tipGain: 0,
-    brushGain: 0.92,
+    brushGain: 1.15,
     shortName: "Right Testis",
     dragVerb: "Pull",
     hudLabel: "Bounce · Right Testis",
   },
   penis: {
-    stiffness: 228,
-    damping: 6.4,
-    strainStiff: 1.15,
-    waveGain: 0.48,
-    waveStiff: 295,
-    waveDamp: 7.2,
-    rotStiffness: 210,
-    rotDamping: 6.0,
-    sqStiffness: 260,
-    sqDamping: 8.2,
-    maxX: 5.4,
-    maxY: 7.4,
-    maxRot: 18.5,
-    maxSq: 0.17,
-    maxSkew: 4.6,
-    rotFromX: 2.1,
+    stiffness: 144,
+    damping: 3.05,
+    strainStiff: 0.56,
+    waveGain: 0.92,
+    waveStiff: 228,
+    waveDamp: 3.6,
+    rotStiffness: 138,
+    rotDamping: 3.2,
+    sqStiffness: 185,
+    sqDamping: 4.4,
+    maxX: 9.8,
+    maxY: 11.0,
+    maxRot: 28.0,
+    maxSq: 0.22,
+    maxSkew: 6.0,
+    rotFromX: 2.3,
     rotFromY: 0,
     sloshGain: 0,
-    tipGain: 1.05,
-    brushGain: 0.95,
+    tipGain: 1.45,
+    brushGain: 1.25,
     shortName: "Phallus",
     dragVerb: "Stroke",
     hudLabel: "Spring · Phallus",
   },
   "glute-l": {
-    stiffness: 146,
-    damping: 5.6,
-    strainStiff: 0.95,
-    waveGain: 0.78,
-    waveStiff: 232,
-    waveDamp: 6.0,
-    rotStiffness: 140,
-    rotDamping: 6.2,
-    sqStiffness: 196,
-    sqDamping: 7.0,
-    maxX: 5.2,
-    maxY: 6.4,
-    maxRot: 4.5,
-    maxSq: 0.17,
-    maxSkew: 2.6,
-    rotFromX: -0.45,
-    rotFromY: -0.25,
+    stiffness: 94,
+    damping: 2.48,
+    strainStiff: 0.46,
+    waveGain: 1.02,
+    waveStiff: 178,
+    waveDamp: 3.2,
+    rotStiffness: 98,
+    rotDamping: 3.1,
+    sqStiffness: 142,
+    sqDamping: 3.7,
+    maxX: 9.6,
+    maxY: 11.2,
+    maxRot: 7.5,
+    maxSq: 0.24,
+    maxSkew: 4.2,
+    rotFromX: -0.55,
+    rotFromY: -0.30,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 1.0,
+    brushGain: 1.30,
     shortName: "Left Glute",
     dragVerb: "Jiggle",
     hudLabel: "Wave · Left Glute",
   },
   "glute-r": {
-    stiffness: 146,
-    damping: 5.6,
-    strainStiff: 0.95,
-    waveGain: 0.78,
-    waveStiff: 232,
-    waveDamp: 6.0,
-    rotStiffness: 140,
-    rotDamping: 6.2,
-    sqStiffness: 196,
-    sqDamping: 7.0,
-    maxX: 5.2,
-    maxY: 6.4,
-    maxRot: 4.5,
-    maxSq: 0.17,
-    maxSkew: 2.6,
-    rotFromX: -0.45,
-    rotFromY: 0.25,
+    stiffness: 94,
+    damping: 2.48,
+    strainStiff: 0.46,
+    waveGain: 1.02,
+    waveStiff: 178,
+    waveDamp: 3.2,
+    rotStiffness: 98,
+    rotDamping: 3.1,
+    sqStiffness: 142,
+    sqDamping: 3.7,
+    maxX: 9.6,
+    maxY: 11.2,
+    maxRot: 7.5,
+    maxSq: 0.24,
+    maxSkew: 4.2,
+    rotFromX: -0.55,
+    rotFromY: 0.30,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 1.0,
+    brushGain: 1.30,
     shortName: "Right Glute",
     dragVerb: "Jiggle",
     hudLabel: "Wave · Right Glute",
   },
   rosette: {
-    stiffness: 235,
-    damping: 8.6,
-    strainStiff: 1.35,
-    waveGain: 0.22,
-    waveStiff: 280,
-    waveDamp: 9.2,
-    rotStiffness: 220,
-    rotDamping: 9.0,
-    sqStiffness: 248,
-    sqDamping: 8.8,
-    maxX: 2.2,
-    maxY: 2.4,
+    stiffness: 175,
+    damping: 4.8,
+    strainStiff: 0.85,
+    waveGain: 0.45,
+    waveStiff: 235,
+    waveDamp: 5.2,
+    rotStiffness: 180,
+    rotDamping: 5.4,
+    sqStiffness: 190,
+    sqDamping: 4.8,
+    maxX: 3.4,
+    maxY: 3.8,
     maxRot: 0,
-    maxSq: 0.16,
+    maxSq: 0.22,
     maxSkew: 0,
     rotFromX: 0,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.34,
+    brushGain: 0.55,
     shortName: "Rosette",
     dragVerb: "Clench",
     hudLabel: "Clench · Rosette",
   },
   vulva: {
-    stiffness: 224,
-    damping: 8.2,
-    strainStiff: 1.30,
-    waveGain: 0.34,
-    waveStiff: 268,
-    waveDamp: 8.4,
-    rotStiffness: 210,
-    rotDamping: 8.8,
-    sqStiffness: 232,
-    sqDamping: 8.2,
-    maxX: 3.6,
-    maxY: 3.4,
+    stiffness: 162,
+    damping: 4.4,
+    strainStiff: 0.80,
+    waveGain: 0.58,
+    waveStiff: 225,
+    waveDamp: 4.8,
+    rotStiffness: 175,
+    rotDamping: 5.2,
+    sqStiffness: 182,
+    sqDamping: 4.6,
+    maxX: 4.8,
+    maxY: 4.8,
     maxRot: 0,
-    maxSq: 0.15,
+    maxSq: 0.22,
     maxSkew: 0,
     rotFromX: 0,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.42,
+    brushGain: 0.65,
     shortName: "Vulva",
     dragVerb: "Cushion",
     hudLabel: "Yield · Vulva",
   },
   womb: {
-    stiffness: 162,
-    damping: 7.8,
-    strainStiff: 0.90,
-    waveGain: 0.35,
-    waveStiff: 220,
-    waveDamp: 7.6,
-    rotStiffness: 174,
-    rotDamping: 8.2,
-    sqStiffness: 210,
-    sqDamping: 8.4,
-    maxX: 3.4,
-    maxY: 4.4,
-    maxRot: 5.5,
-    maxSq: 0.13,
-    maxSkew: 2.6,
-    rotFromX: 0.72,
+    stiffness: 112,
+    damping: 3.6,
+    strainStiff: 0.55,
+    waveGain: 0.62,
+    waveStiff: 188,
+    waveDamp: 4.2,
+    rotStiffness: 124,
+    rotDamping: 3.9,
+    sqStiffness: 158,
+    sqDamping: 4.4,
+    maxX: 5.4,
+    maxY: 6.8,
+    maxRot: 8.5,
+    maxSq: 0.20,
+    maxSkew: 4.0,
+    rotFromX: 0.85,
     rotFromY: 0,
-    sloshGain: 1.35,
-    tipGain: 1.1,
-    brushGain: 0.78,
+    sloshGain: 1.75,
+    tipGain: 1.35,
+    brushGain: 1.05,
     shortName: "Uterus",
     dragVerb: "Stretch",
     hudLabel: "Ripple · Uterus",
   },
   "ovary-l": {
-    stiffness: 204,
-    damping: 6.8,
-    strainStiff: 0.90,
-    waveGain: 0.25,
-    waveStiff: 245,
-    waveDamp: 7.8,
-    rotStiffness: 174,
-    rotDamping: 6.2,
-    sqStiffness: 242,
-    sqDamping: 8.2,
-    maxX: 2.6,
-    maxY: 3.4,
-    maxRot: 9.5,
-    maxSq: 0.12,
-    maxSkew: 3.2,
-    rotFromX: 0.8,
-    rotFromY: -1.85,
+    stiffness: 138,
+    damping: 3.5,
+    strainStiff: 0.58,
+    waveGain: 0.48,
+    waveStiff: 205,
+    waveDamp: 4.4,
+    rotStiffness: 128,
+    rotDamping: 3.6,
+    sqStiffness: 178,
+    sqDamping: 4.6,
+    maxX: 4.2,
+    maxY: 5.4,
+    maxRot: 13.5,
+    maxSq: 0.18,
+    maxSkew: 4.4,
+    rotFromX: 0.95,
+    rotFromY: -1.95,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.85,
+    brushGain: 1.05,
     shortName: "Left Ovary",
     dragVerb: "Tug",
     hudLabel: "Flutter · Left Ovary",
   },
   "ovary-r": {
-    stiffness: 204,
-    damping: 6.8,
-    strainStiff: 0.90,
-    waveGain: 0.25,
-    waveStiff: 245,
-    waveDamp: 7.8,
-    rotStiffness: 174,
-    rotDamping: 6.2,
-    sqStiffness: 242,
-    sqDamping: 8.2,
-    maxX: 2.6,
-    maxY: 3.4,
-    maxRot: 9.5,
-    maxSq: 0.12,
-    maxSkew: 3.2,
-    rotFromX: 0.8,
-    rotFromY: 1.85,
+    stiffness: 138,
+    damping: 3.5,
+    strainStiff: 0.58,
+    waveGain: 0.48,
+    waveStiff: 205,
+    waveDamp: 4.4,
+    rotStiffness: 128,
+    rotDamping: 3.6,
+    sqStiffness: 178,
+    sqDamping: 4.6,
+    maxX: 4.2,
+    maxY: 5.4,
+    maxRot: 13.5,
+    maxSq: 0.18,
+    maxSkew: 4.4,
+    rotFromX: 0.95,
+    rotFromY: 1.95,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.85,
+    brushGain: 1.05,
     shortName: "Right Ovary",
     dragVerb: "Tug",
     hudLabel: "Flutter · Right Ovary",
   },
   vagina: {
-    stiffness: 210,
-    damping: 8.4,
-    strainStiff: 1.15,
-    waveGain: 0.28,
-    waveStiff: 255,
-    waveDamp: 8.2,
-    rotStiffness: 204,
-    rotDamping: 8.4,
-    sqStiffness: 234,
-    sqDamping: 8.4,
-    maxX: 2.0,
-    maxY: 3.6,
-    maxRot: 2.8,
-    maxSq: 0.13,
-    maxSkew: 1.6,
-    rotFromX: -0.45,
+    stiffness: 146,
+    damping: 4.2,
+    strainStiff: 0.68,
+    waveGain: 0.50,
+    waveStiff: 210,
+    waveDamp: 4.6,
+    rotStiffness: 148,
+    rotDamping: 4.4,
+    sqStiffness: 176,
+    sqDamping: 4.6,
+    maxX: 3.6,
+    maxY: 5.6,
+    maxRot: 4.8,
+    maxSq: 0.19,
+    maxSkew: 2.8,
+    rotFromX: -0.55,
     rotFromY: 0,
-    sloshGain: 0.45,
+    sloshGain: 0.75,
     tipGain: 0,
-    brushGain: 0.55,
+    brushGain: 0.85,
     shortName: "Vaginal Canal",
     dragVerb: "Stretch",
     hudLabel: "Clench · Vaginal Canal",
   },
   "vag-shaft": {
-    stiffness: 242,
-    damping: 7.6,
-    strainStiff: 1.10,
-    waveGain: 0.24,
-    waveStiff: 280,
-    waveDamp: 8.6,
-    rotStiffness: 226,
-    rotDamping: 8.2,
-    sqStiffness: 252,
-    sqDamping: 8.6,
-    maxX: 2.0,
-    maxY: 6.2,
-    maxRot: 3.6,
-    maxSq: 0.11,
-    maxSkew: 2.0,
-    rotFromX: 0.62,
+    stiffness: 164,
+    damping: 3.8,
+    strainStiff: 0.62,
+    waveGain: 0.48,
+    waveStiff: 230,
+    waveDamp: 4.6,
+    rotStiffness: 158,
+    rotDamping: 4.2,
+    sqStiffness: 192,
+    sqDamping: 4.8,
+    maxX: 3.4,
+    maxY: 9.2,
+    maxRot: 5.8,
+    maxSq: 0.16,
+    maxSkew: 3.2,
+    rotFromX: 0.75,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.85,
+    brushGain: 1.05,
     shortName: "Canal Shaft",
     dragVerb: "Thrust",
     hudLabel: "Thrust · Vaginal Canal",
   },
   prostate: {
-    stiffness: 232,
-    damping: 8.6,
-    strainStiff: 1.10,
-    waveGain: 0.22,
-    waveStiff: 275,
-    waveDamp: 8.8,
-    rotStiffness: 208,
-    rotDamping: 8.4,
-    sqStiffness: 256,
-    sqDamping: 9.0,
-    maxX: 3.0,
-    maxY: 3.4,
-    maxRot: 7.0,
-    maxSq: 0.16,
-    maxSkew: 2.8,
-    rotFromX: 0.55,
+    stiffness: 158,
+    damping: 4.0,
+    strainStiff: 0.65,
+    waveGain: 0.45,
+    waveStiff: 222,
+    waveDamp: 4.6,
+    rotStiffness: 150,
+    rotDamping: 4.2,
+    sqStiffness: 188,
+    sqDamping: 4.8,
+    maxX: 4.6,
+    maxY: 5.2,
+    maxRot: 10.5,
+    maxSq: 0.22,
+    maxSkew: 4.0,
+    rotFromX: 0.70,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.72,
+    brushGain: 0.95,
     shortName: "Prostate",
     dragVerb: "Press",
     hudLabel: "Throb · Prostate",
   },
   anal: {
-    stiffness: 210,
-    damping: 8.6,
-    strainStiff: 1.10,
-    waveGain: 0.30,
-    waveStiff: 255,
-    waveDamp: 8.4,
-    rotStiffness: 198,
-    rotDamping: 8.6,
-    sqStiffness: 238,
-    sqDamping: 8.8,
-    maxX: 2.8,
-    maxY: 3.8,
-    maxRot: 4.2,
-    maxSq: 0.13,
-    maxSkew: 2.4,
-    rotFromX: -0.48,
+    stiffness: 142,
+    damping: 4.1,
+    strainStiff: 0.65,
+    waveGain: 0.55,
+    waveStiff: 208,
+    waveDamp: 4.5,
+    rotStiffness: 144,
+    rotDamping: 4.4,
+    sqStiffness: 178,
+    sqDamping: 4.6,
+    maxX: 4.4,
+    maxY: 5.8,
+    maxRot: 6.5,
+    maxSq: 0.19,
+    maxSkew: 3.6,
+    rotFromX: -0.58,
     rotFromY: 0,
-    sloshGain: 1.2,
+    sloshGain: 1.6,
     tipGain: 0,
-    brushGain: 0.78,
+    brushGain: 1.0,
     shortName: "Rectal Canal",
     dragVerb: "Stretch",
     hudLabel: "Clamp · Rectal Canal",
   },
   "anal-shaft": {
-    stiffness: 242,
-    damping: 7.6,
-    strainStiff: 1.10,
-    waveGain: 0.24,
-    waveStiff: 280,
-    waveDamp: 8.6,
-    rotStiffness: 226,
-    rotDamping: 8.2,
-    sqStiffness: 252,
-    sqDamping: 8.6,
-    maxX: 2.0,
-    maxY: 5.8,
-    maxRot: 3.6,
-    maxSq: 0.11,
-    maxSkew: 2.0,
-    rotFromX: 0.62,
+    stiffness: 164,
+    damping: 3.8,
+    strainStiff: 0.62,
+    waveGain: 0.48,
+    waveStiff: 230,
+    waveDamp: 4.6,
+    rotStiffness: 158,
+    rotDamping: 4.2,
+    sqStiffness: 192,
+    sqDamping: 4.8,
+    maxX: 3.4,
+    maxY: 8.8,
+    maxRot: 5.8,
+    maxSq: 0.16,
+    maxSkew: 3.2,
+    rotFromX: 0.75,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.85,
+    brushGain: 1.05,
     shortName: "Rectal Shaft",
     dragVerb: "Thrust",
     hudLabel: "Thrust · Rectal Canal",
   },
   bladder: {
-    stiffness: 148,
-    damping: 6.2,
-    strainStiff: 0.90,
-    waveGain: 0.42,
-    waveStiff: 215,
-    waveDamp: 6.8,
-    rotStiffness: 148,
-    rotDamping: 6.8,
-    sqStiffness: 190,
-    sqDamping: 6.8,
-    maxX: 3.8,
-    maxY: 5.0,
-    maxRot: 6.0,
-    maxSq: 0.16,
-    maxSkew: 3.0,
-    rotFromX: 0.75,
+    stiffness: 96,
+    damping: 2.95,
+    strainStiff: 0.50,
+    waveGain: 0.78,
+    waveStiff: 172,
+    waveDamp: 3.6,
+    rotStiffness: 104,
+    rotDamping: 3.4,
+    sqStiffness: 144,
+    sqDamping: 3.9,
+    maxX: 5.8,
+    maxY: 7.4,
+    maxRot: 9.0,
+    maxSq: 0.22,
+    maxSkew: 4.4,
+    rotFromX: 0.90,
     rotFromY: 0,
-    sloshGain: 1.5,
+    sloshGain: 1.95,
     tipGain: 0,
-    brushGain: 0.82,
+    brushGain: 1.15,
     shortName: "Bladder",
     dragVerb: "Slosh",
     hudLabel: "Slosh · Bladder",
   },
   "bladder-phallus": {
-    stiffness: 168,
-    damping: 5.6,
-    strainStiff: 0.95,
-    waveGain: 0.54,
-    waveStiff: 245,
-    waveDamp: 6.4,
-    rotStiffness: 156,
-    rotDamping: 5.4,
-    sqStiffness: 224,
-    sqDamping: 7.6,
-    maxX: 5.4,
-    maxY: 6.0,
-    maxRot: 18.0,
-    maxSq: 0.15,
-    maxSkew: 4.5,
-    rotFromX: -2.0,
+    stiffness: 104,
+    damping: 2.55,
+    strainStiff: 0.48,
+    waveGain: 0.92,
+    waveStiff: 188,
+    waveDamp: 3.3,
+    rotStiffness: 108,
+    rotDamping: 2.9,
+    sqStiffness: 162,
+    sqDamping: 4.0,
+    maxX: 9.4,
+    maxY: 9.2,
+    maxRot: 26.0,
+    maxSq: 0.22,
+    maxSkew: 5.8,
+    rotFromX: -2.2,
     rotFromY: 0,
     sloshGain: 0,
-    tipGain: 1.05,
-    brushGain: 0.95,
+    tipGain: 1.38,
+    brushGain: 1.25,
     shortName: "Phallus",
     dragVerb: "Sway",
     hudLabel: "Pendulum · Urethral Shaft",
   },
   "kidney-l": {
-    stiffness: 214,
-    damping: 7.4,
-    strainStiff: 0.95,
-    waveGain: 0.22,
-    waveStiff: 255,
-    waveDamp: 8.0,
-    rotStiffness: 184,
-    rotDamping: 6.8,
-    sqStiffness: 248,
-    sqDamping: 8.6,
-    maxX: 2.2,
-    maxY: 2.8,
-    maxRot: 8.5,
-    maxSq: 0.12,
-    maxSkew: 2.8,
-    rotFromX: 0.9,
-    rotFromY: -1.4,
+    stiffness: 144,
+    damping: 3.8,
+    strainStiff: 0.58,
+    waveGain: 0.45,
+    waveStiff: 205,
+    waveDamp: 4.5,
+    rotStiffness: 132,
+    rotDamping: 3.8,
+    sqStiffness: 182,
+    sqDamping: 4.8,
+    maxX: 3.0,
+    maxY: 4.2,
+    maxRot: 11.0,
+    maxSq: 0.17,
+    maxSkew: 3.4,
+    rotFromX: 1.0,
+    rotFromY: -1.5,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.80,
+    brushGain: 1.0,
     shortName: "Left Kidney",
     dragVerb: "Cushion",
     hudLabel: "Bolus · Left Kidney",
   },
   "kidney-r": {
-    stiffness: 214,
-    damping: 7.4,
-    strainStiff: 0.95,
-    waveGain: 0.22,
-    waveStiff: 255,
-    waveDamp: 8.0,
-    rotStiffness: 184,
-    rotDamping: 6.8,
-    sqStiffness: 248,
-    sqDamping: 8.6,
-    maxX: 2.2,
-    maxY: 2.8,
-    maxRot: 8.5,
-    maxSq: 0.12,
-    maxSkew: 2.8,
-    rotFromX: 0.9,
-    rotFromY: 1.4,
+    stiffness: 144,
+    damping: 3.8,
+    strainStiff: 0.58,
+    waveGain: 0.45,
+    waveStiff: 205,
+    waveDamp: 4.5,
+    rotStiffness: 132,
+    rotDamping: 3.8,
+    sqStiffness: 182,
+    sqDamping: 4.8,
+    maxX: 3.0,
+    maxY: 4.2,
+    maxRot: 11.0,
+    maxSq: 0.17,
+    maxSkew: 3.4,
+    rotFromX: 1.0,
+    rotFromY: 1.5,
     sloshGain: 0,
     tipGain: 0,
-    brushGain: 0.80,
+    brushGain: 1.0,
     shortName: "Right Kidney",
     dragVerb: "Cushion",
     hudLabel: "Bolus · Right Kidney",
@@ -2121,8 +2125,14 @@ interface MaleGenitalElasticRig {
 }
 
 interface GluteCheekDomRefs {
+  cheekClip: SVGPathElement | null;
+  cheekBody: SVGPathElement | null;
+  cheekBodyVert: SVGPathElement | null;
   dome: SVGEllipseElement | null;
+  sheen: SVGEllipseElement | null;
+  rimSheen: SVGPathElement | null;
   hipDip: SVGEllipseElement | null;
+  cleftShade: SVGPathElement | null;
   underCheek: SVGPathElement | null;
   crease: SVGPathElement | null;
   hamstringShadow: SVGPathElement | null;
@@ -2135,6 +2145,10 @@ interface GlutesElasticRig {
   leftState: JiggleSpringState | null;
   rightState: JiggleSpringState | null;
   rosetteState: JiggleSpringState | null;
+  bodyClip: SVGPathElement | null;
+  bodyBase: SVGPathElement | null;
+  bodyVert: SVGPathElement | null;
+  xrayBody: SVGPathElement | null;
   left: GluteCheekDomRefs;
   right: GluteCheekDomRefs;
   cleftHollow: SVGEllipseElement | null;
@@ -2433,16 +2447,32 @@ function getOrCreateGlutesRig(el: SVGElement, kind: string): GlutesElasticRig | 
     leftState: null,
     rightState: null,
     rosetteState: null,
+    bodyClip: svg.querySelector<SVGPathElement>('[data-pt-role="glute-body-clip"]'),
+    bodyBase: svg.querySelector<SVGPathElement>('[data-pt-role="glute-body-base"]'),
+    bodyVert: svg.querySelector<SVGPathElement>('[data-pt-role="glute-body-vert"]'),
+    xrayBody: svg.querySelector<SVGPathElement>('[data-pt-role="glute-xray-body"]'),
     left: {
+      cheekClip: svg.querySelector<SVGPathElement>('[data-pt-glute-clip="left"]'),
+      cheekBody: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-body"]'),
+      cheekBodyVert: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-body-v"]'),
       dome: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-l-dome"]'),
+      sheen: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-l-sheen"]'),
+      rimSheen: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-rim-sheen"]'),
       hipDip: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-l-hipdip"]'),
+      cleftShade: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-cleft-shade"]'),
       underCheek: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-under"]'),
       crease: leftCrease,
       hamstringShadow: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-hamshadow"]'),
     },
     right: {
+      cheekClip: svg.querySelector<SVGPathElement>('[data-pt-glute-clip="right"]'),
+      cheekBody: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-body"]'),
+      cheekBodyVert: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-body-v"]'),
       dome: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-r-dome"]'),
+      sheen: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-r-sheen"]'),
+      rimSheen: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-rim-sheen"]'),
       hipDip: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-r-hipdip"]'),
+      cleftShade: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-cleft-shade"]'),
       underCheek: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-under"]'),
       crease: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-crease"]'),
       hamstringShadow: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-hamshadow"]'),
@@ -2556,8 +2586,17 @@ function applyElasticBreastDeform(s: JiggleSpringState, refs: BreastElasticRefs,
     refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
     refs.fleshBodyVert?.setAttribute("d", st.bodyPath);
     refs.fleshUnderShade?.setAttribute("d", st.underShadePath);
+    if (refs.fleshUnderShade) {
+      refs.fleshUnderShade.style.opacity = reset ? "" : String(st.underShadeOpacity);
+    }
     refs.fleshCleavageShade?.setAttribute("d", st.cleavageShadePath);
+    if (refs.fleshCleavageShade) {
+      refs.fleshCleavageShade.style.opacity = reset ? "" : String(st.cleavageOpacity);
+    }
     refs.fleshRim?.setAttribute("d", st.rimPath);
+    if (refs.fleshRim) {
+      refs.fleshRim.style.opacity = reset ? "" : String(st.rimOpacity);
+    }
     refs.fleshAxilla?.setAttribute("d", st.axillaPath);
     refs.fleshCast?.setAttribute("d", st.castPath);
     if (refs.fleshCast) {
@@ -2566,6 +2605,9 @@ function applyElasticBreastDeform(s: JiggleSpringState, refs: BreastElasticRefs,
     refs.fleshVein?.setAttribute("d", st.veinPath);
     setEllipseCoords(refs.fleshDome, st.domeX, st.domeY, st.domeRX, st.domeRY);
     setEllipseCoords(refs.fleshSheen, st.sheenX, st.sheenY, st.sheenRX, st.sheenRY);
+    if (refs.fleshSheen) {
+      refs.fleshSheen.style.opacity = reset ? "" : String(st.sheenOpacity);
+    }
     setEllipseCoords(refs.fleshBlush, st.apexX, st.areolaY);
 
     refs.xrayClipPath?.setAttribute("d", st.bodyPath);
@@ -2584,12 +2626,12 @@ function applyElasticBreastDeform(s: JiggleSpringState, refs: BreastElasticRefs,
       refs.tipGroup.style.transform = "";
       refs.tipGroup.style.transformOrigin = "";
     } else {
-      const dApexX = st.apexX - refs.restApexX + s.tipX * 0.52;
-      const dApexY = st.areolaY - refs.restAreolaY + s.tipY * 0.52;
-      const perspX = Math.max(0.86, 1 - Math.abs(dx) * 0.015);
-      const perspY = Math.max(0.86, 1 - Math.abs(dy) * 0.013);
+      const dApexX = st.apexX - refs.restApexX + s.tipX * 0.65;
+      const dApexY = st.areolaY - refs.restAreolaY + s.tipY * 0.65;
+      const perspX = Math.max(0.84, 1 - Math.abs(dx) * 0.012);
+      const perspY = Math.max(0.84, 1 - Math.abs(dy) * 0.011);
       refs.tipGroup.style.transformOrigin = `${refs.restApexX}px ${refs.restAreolaY}px`;
-      refs.tipGroup.style.transform = `translate3d(${dApexX.toFixed(2)}px, ${dApexY.toFixed(2)}px, 0) scale(${perspX.toFixed(3)}, ${perspY.toFixed(3)})`;
+      refs.tipGroup.style.transform = `translate3d(${dApexX.toFixed(2)}px, ${dApexY.toFixed(2)}px, 0) rotate(${st.nippleTiltDeg.toFixed(2)}deg) scale(${perspX.toFixed(3)}, ${perspY.toFixed(3)})`;
     }
   }
 }
@@ -2688,23 +2730,43 @@ function flushGlutesRig(rig: GlutesElasticRig, forceReset = false): void {
   const baseR = deflectionOf(rig.rightState, forceReset);
   const ros = deflectionOf(rig.rosetteState, forceReset);
   // Rosette squeeze/parting couples symmetrically into inner cheeks
-  const rosSpread = ros.sq * -4.2;
+  const rosSpread = ros.sq * -6.5;
   const leftIn: SoftBodyDeflection = rosSpread === 0 && ros.dy === 0
     ? baseL
-    : { dx: baseL.dx - rosSpread, dy: baseL.dy + ros.dy * 0.25, wx: baseL.wx, wy: baseL.wy, sq: baseL.sq + ros.sq * 0.35 };
+    : { dx: baseL.dx - rosSpread, dy: baseL.dy + ros.dy * 0.35, wx: baseL.wx, wy: baseL.wy, sq: baseL.sq + ros.sq * 0.45 };
   const rightIn: SoftBodyDeflection = rosSpread === 0 && ros.dy === 0
     ? baseR
-    : { dx: baseR.dx + rosSpread, dy: baseR.dy + ros.dy * 0.25, wx: baseR.wx, wy: baseR.wy, sq: baseR.sq + ros.sq * 0.35 };
+    : { dx: baseR.dx + rosSpread, dy: baseR.dy + ros.dy * 0.35, wx: baseR.wx, wy: baseR.wy, sq: baseR.sq + ros.sq * 0.45 };
 
   const st = computeGlutesElastic(rig.frame, leftIn, rightIn, rig.penetrated);
 
-  const applyCheek = (dom: GluteCheekDomRefs, cheek: typeof st.left, tilt: number) => {
+  rig.bodyClip?.setAttribute("d", st.bodySilhouettePath);
+  rig.bodyBase?.setAttribute("d", st.bodySilhouettePath);
+  rig.bodyVert?.setAttribute("d", st.bodySilhouettePath);
+  rig.xrayBody?.setAttribute("d", st.xraySilhouettePath);
+
+  const applyCheek = (dom: GluteCheekDomRefs, cheek: typeof st.left) => {
+    dom.cheekClip?.setAttribute("d", cheek.cheekBodyPath);
+    dom.cheekBody?.setAttribute("d", cheek.cheekBodyPath);
+    dom.cheekBodyVert?.setAttribute("d", cheek.cheekBodyPath);
     if (dom.dome) {
       setEllipseCoords(dom.dome, cheek.domeCX, cheek.domeCY, cheek.domeRX, cheek.domeRY);
-      dom.dome.setAttribute("transform", `rotate(${tilt} ${fmtCoord(cheek.domeCX)} ${fmtCoord(cheek.domeCY)})`);
+      dom.dome.setAttribute("transform", `rotate(${fmtCoord(cheek.domeTilt)} ${fmtCoord(cheek.domeCX)} ${fmtCoord(cheek.domeCY)})`);
+    }
+    if (dom.sheen) {
+      setEllipseCoords(dom.sheen, cheek.sheenCX, cheek.sheenCY, cheek.sheenRX, cheek.sheenRY);
+      dom.sheen.style.opacity = forceReset ? "" : String(cheek.sheenOpacity);
+    }
+    if (dom.rimSheen) {
+      dom.rimSheen.setAttribute("d", cheek.rimSheenPath);
+      dom.rimSheen.style.opacity = forceReset ? "" : String(cheek.rimSheenOpacity);
     }
     if (dom.hipDip) {
       setEllipseCoords(dom.hipDip, cheek.hipDipCX, cheek.hipDipCY);
+    }
+    if (dom.cleftShade) {
+      dom.cleftShade.setAttribute("d", cheek.cleftShadePath);
+      dom.cleftShade.style.opacity = forceReset ? "" : String(cheek.cleftShadeOpacity);
     }
     if (dom.underCheek) {
       dom.underCheek.setAttribute("d", cheek.underCheekPath);
@@ -2713,6 +2775,7 @@ function flushGlutesRig(rig: GlutesElasticRig, forceReset = false): void {
     if (dom.crease) {
       dom.crease.setAttribute("d", cheek.creasePath);
       dom.crease.style.opacity = forceReset ? "" : String(cheek.creaseOpacity);
+      dom.crease.setAttribute("stroke-width", fmtCoord(cheek.creaseWidth));
     }
     if (dom.hamstringShadow) {
       dom.hamstringShadow.setAttribute("d", cheek.hamstringShadowPath);
@@ -2720,16 +2783,17 @@ function flushGlutesRig(rig: GlutesElasticRig, forceReset = false): void {
     }
   };
 
-  const tiltL = rig.frame === "fem" ? 5 : -4;
-  const tiltR = rig.frame === "fem" ? -5 : 4;
-  applyCheek(rig.left, st.left, tiltL);
-  applyCheek(rig.right, st.right, tiltR);
+  applyCheek(rig.left, st.left);
+  applyCheek(rig.right, st.right);
 
   if (rig.cleftHollow) {
     rig.cleftHollow.setAttribute("cx", fmtCoord(st.cleftHollowX));
     rig.cleftHollow.setAttribute("rx", fmtCoord(st.cleftHollowRX));
   }
-  rig.cleftLine?.setAttribute("d", st.cleftLinePath);
+  if (rig.cleftLine) {
+    rig.cleftLine.setAttribute("d", st.cleftLinePath);
+    rig.cleftLine.style.opacity = forceReset ? "" : String(st.cleftLineOpacity);
+  }
 
   setEllipseCoords(rig.rosetteBlush, st.rosetteX, st.rosetteY, st.rosetteBlushRX, st.rosetteBlushRY);
   setEllipseCoords(rig.rosetteHalo, st.rosetteX, st.rosetteY, st.rosetteHaloRX, st.rosetteHaloRY);
@@ -3077,7 +3141,8 @@ function stepJiggleLoop(now: number): void {
   const rawDt = jiggleLastTs ? (now - jiggleLastTs) / 1000 : 1 / 60;
   jiggleLastTs = now;
   const dt = Math.min(0.032, Math.max(0.004, rawDt));
-  const subSteps = dt > 0.016 ? 2 : 1;
+  // Always 2 symplectic substeps so low-damping lush oscillations conserve crisp phase & amplitude
+  const subSteps = 2;
   const h = dt / subSteps;
 
   DIRTY_MALE_RIGS.clear();
@@ -3111,31 +3176,33 @@ function stepJiggleLoop(now: number): void {
       let aSkew: number;
 
       if (s.grabbed) {
-        // Critically-damped spring cursor tether for velvety drag tracking & true release momentum
-        ax = (s.targetX - s.x) * 540 - s.vx * 44;
-        ay = (s.targetY - s.y) * 540 - s.vy * 44;
-        aRot = (s.targetRot - s.rot) * 490 - s.vRot * 42;
-        aSq = (s.targetSq - s.sq) * 520 - s.vSq * 42;
-        aSkew = (s.targetSkew - s.skew) * 490 - s.vSkew * 42;
+        // High-response critically-damped cursor tether (~38ms settle) for instant finger/mouse tracking
+        ax = (s.targetX - s.x) * 1180 - s.vx * 64;
+        ay = (s.targetY - s.y) * 1180 - s.vy * 64;
+        aRot = (s.targetRot - s.rot) * 920 - s.vRot * 58;
+        aSq = (s.targetSq - s.sq) * 960 - s.vSq * 58;
+        aSkew = (s.targetSkew - s.skew) * 920 - s.vSkew * 58;
       } else {
         const dispX = s.x - s.tugX;
         const dispY = s.y - s.tugY;
-        // Hyperelastic Fung strain-stiffening: lush & supple near rest, smooth collagen resistance near max stretch
+        // Gentle hyperelastic collagen stiffening: plush & free across normal bounce, smooth resistance at peak stretch
         const nx = dispX / Math.max(1, p.maxX);
         const ny = dispY / Math.max(1, p.maxY);
-        const r2 = Math.min(2.2, nx * nx + ny * ny);
+        const r2 = Math.min(2.0, nx * nx + ny * ny);
         const hyperK = k * (1 + p.strainStiff * r2);
-        // Velocity-adaptive viscoelastic damping: tames hard impacts while preserving soft fleshy after-shimmer
-        const speedNorm = Math.hypot(s.vx, s.vy) / 140;
-        const viscC = c * (1 + Math.min(0.65, speedNorm * 0.44));
+        // Light velocity-adaptive damping preserves 3.5-5 lush oscillations after flick/release
+        const speedNorm = Math.hypot(s.vx, s.vy) / 220;
+        const viscC = c * (1 + Math.min(0.35, speedNorm * 0.25));
 
-        const eqRot = s.tugX * p.rotFromX * 0.55 + s.tugY * p.rotFromY * 0.55;
-        const eqSkew = softClamp(s.tugX * 0.5, p.maxSkew * 0.6);
+        const eqRot = s.tugX * p.rotFromX * 0.62 + s.tugY * p.rotFromY * 0.62;
+        const eqSkew = softClamp(s.tugX * 0.55, p.maxSkew * 0.65);
         ax = -hyperK * dispX - viscC * s.vx;
         ay = -hyperK * dispY - viscC * s.vy;
         aRot = -rk * (s.rot - eqRot) - rc * s.vRot;
-        aSq = -sk * s.sq - sc * s.vSq;
-        aSkew = -rk * 1.15 * (s.skew - eqSkew) - rc * 1.1 * s.vSkew;
+        // Poisson volume-conserving squash-and-stretch coupled continuously to vertical bounce acceleration!
+        const poissonDrive = -ay * 0.0024 - s.vy * 0.008;
+        aSq = -sk * s.sq - sc * s.vSq + poissonDrive;
+        aSkew = -rk * 1.12 * (s.skew - eqSkew) - rc * 1.05 * s.vSkew;
       }
 
       s.vx += ax * h;
@@ -3150,41 +3217,42 @@ function stepJiggleLoop(now: number): void {
       s.sq += s.vSq * h;
       s.skew += s.vSkew * h;
 
-      // 2nd-mode surface wave / elastic ripple oscillator coupled to bulk acceleration
+      // Expressive 2nd-mode surface wave / jelly ripple oscillator coupled to bulk acceleration
       if (p.waveGain > 0) {
-        const aWaveX = -p.waveStiff * s.waveX - p.waveDamp * s.vWaveX - ax * 0.14 * p.waveGain;
-        const aWaveY = -p.waveStiff * s.waveY - p.waveDamp * s.vWaveY - ay * 0.14 * p.waveGain;
+        const driveScale = s.grabbed ? 0.24 : 0.60;
+        const aWaveX = -p.waveStiff * s.waveX - p.waveDamp * s.vWaveX - ax * driveScale * p.waveGain;
+        const aWaveY = -p.waveStiff * s.waveY - p.waveDamp * s.vWaveY - ay * driveScale * p.waveGain;
         s.vWaveX += aWaveX * h;
         s.vWaveY += aWaveY * h;
-        s.waveX = softClamp(s.waveX + s.vWaveX * h, p.maxX * 0.54);
-        s.waveY = softClamp(s.waveY + s.vWaveY * h, p.maxY * 0.54);
+        s.waveX = softClamp(s.waveX + s.vWaveX * h, p.maxX * 0.68);
+        s.waveY = softClamp(s.waveY + s.vWaveY * h, p.maxY * 0.68);
       }
 
       // Secondary internal liquid pendulum (sloshes during drag AND free bounce)
       if (p.sloshGain > 0) {
-        const sloshDrive = (-ax * 0.26 - s.rot * 56) * p.sloshGain;
-        const aSlosh = -92 * s.slosh - 2.9 * s.vSlosh + sloshDrive;
+        const sloshDrive = (-ax * 0.34 - s.rot * 64) * p.sloshGain;
+        const aSlosh = -86 * s.slosh - 2.3 * s.vSlosh + sloshDrive;
         s.vSlosh += aSlosh * h;
-        s.slosh = softClamp(s.slosh + s.vSlosh * h, 14);
+        s.slosh = softClamp(s.slosh + s.vSlosh * h, 17);
       }
 
       // Secondary lagging apex/tip/seed follow-through whip
       if (p.tipGain > 0) {
-        const aTipX = -175 * s.tipX - 5.8 * s.vTipX - ax * 0.56 * p.tipGain;
-        const aTipY = -175 * s.tipY - 5.8 * s.vTipY - ay * 0.58 * p.tipGain;
+        const aTipX = -152 * s.tipX - 4.2 * s.vTipX - ax * 0.68 * p.tipGain;
+        const aTipY = -152 * s.tipY - 4.2 * s.vTipY - ay * 0.70 * p.tipGain;
         s.vTipX += aTipX * h;
         s.vTipY += aTipY * h;
-        s.tipX = softClamp(s.tipX + s.vTipX * h, 3.2);
-        s.tipY = softClamp(s.tipY + s.vTipY * h, 3.6);
+        s.tipX = softClamp(s.tipX + s.vTipX * h, 4.8);
+        s.tipY = softClamp(s.tipY + s.vTipY * h, 5.2);
       }
     }
 
     if (!s.grabbed) {
-      s.x = softClamp(s.x, p.maxX * 1.45);
-      s.y = softClamp(s.y, p.maxY * 1.45);
-      s.rot = softClamp(s.rot, p.maxRot * 1.45);
-      s.sq = softClamp(s.sq, p.maxSq * 1.35);
-      s.skew = softClamp(s.skew, p.maxSkew * 1.35);
+      s.x = softClamp(s.x, p.maxX * 1.55);
+      s.y = softClamp(s.y, p.maxY * 1.55);
+      s.rot = softClamp(s.rot, p.maxRot * 1.55);
+      s.sq = softClamp(s.sq, p.maxSq * 1.45);
+      s.skew = softClamp(s.skew, p.maxSkew * 1.45);
     }
 
     if (s.grabbed) {
@@ -3253,19 +3321,19 @@ function impulseJigglePart(
   const s = getOrCreateJiggleState(el);
   if (!s) return;
   const p = s.preset;
-  s.vx = Math.max(-185, Math.min(185, s.vx + ivx));
-  s.vy = Math.max(-185, Math.min(185, s.vy + ivy));
-  const rotKick = iRot !== undefined ? iRot : ivx * p.rotFromX * 0.9 + ivy * p.rotFromY * 0.8;
-  s.vRot = Math.max(-360, Math.min(360, s.vRot + rotKick));
-  s.vSkew = Math.max(-140, Math.min(140, s.vSkew + ivx * 0.42));
-  const sqKick = isq || (-ivy * 0.013 + Math.abs(ivx) * 0.006);
-  s.vSq = Math.max(-4.8, Math.min(4.8, s.vSq + sqKick));
+  s.vx = Math.max(-265, Math.min(265, s.vx + ivx));
+  s.vy = Math.max(-265, Math.min(265, s.vy + ivy));
+  const rotKick = iRot !== undefined ? iRot : ivx * p.rotFromX * 1.05 + ivy * p.rotFromY * 0.95;
+  s.vRot = Math.max(-440, Math.min(440, s.vRot + rotKick));
+  s.vSkew = Math.max(-180, Math.min(180, s.vSkew + ivx * 0.52));
+  const sqKick = isq || (-ivy * 0.018 + Math.abs(ivx) * 0.009);
+  s.vSq = Math.max(-6.4, Math.min(6.4, s.vSq + sqKick));
   if (p.waveGain > 0) {
-    s.vWaveX = Math.max(-110, Math.min(110, s.vWaveX - ivx * 0.24 * p.waveGain));
-    s.vWaveY = Math.max(-110, Math.min(110, s.vWaveY - ivy * 0.24 * p.waveGain));
+    s.vWaveX = Math.max(-180, Math.min(180, s.vWaveX - ivx * 0.52 * p.waveGain));
+    s.vWaveY = Math.max(-180, Math.min(180, s.vWaveY - ivy * 0.52 * p.waveGain));
   }
   if (p.sloshGain > 0) {
-    s.vSlosh = Math.max(-240, Math.min(240, s.vSlosh - ivx * 1.6 * p.sloshGain));
+    s.vSlosh = Math.max(-280, Math.min(280, s.vSlosh - ivx * 2.1 * p.sloshGain));
   }
   if (!isContinuumSkinned(s)) s.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(s);
@@ -3281,8 +3349,8 @@ function setNeighborTug(
   if (!el || prefersReducedMotion()) return;
   const n = getOrCreateJiggleState(el);
   if (!n || n.grabbed) return;
-  n.tugX = softClamp(tx, n.preset.maxX * 0.55);
-  n.tugY = softClamp(ty, n.preset.maxY * 0.55);
+  n.tugX = softClamp(tx, n.preset.maxX * 0.68);
+  n.tugY = softClamp(ty, n.preset.maxY * 0.68);
   bucket.add(n);
   if (!isContinuumSkinned(n)) n.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(n);
@@ -3299,45 +3367,47 @@ function applySympatheticDragTension(
 
   switch (kind) {
     case "breast-l":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), tx * 0.16, ty * 0.20, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), tx * 0.24, ty * 0.28, bucket);
       break;
     case "breast-r":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), tx * 0.16, ty * 0.20, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), tx * 0.24, ty * 0.28, bucket);
       break;
     case "glute-l":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), tx * 0.22, ty * 0.28, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), tx * 0.16, ty * 0.18, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), tx * 0.30, ty * 0.36, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), tx * 0.20, ty * 0.22, bucket);
       break;
     case "glute-r":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), tx * 0.22, ty * 0.28, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), tx * 0.16, ty * 0.18, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), tx * 0.30, ty * 0.36, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), tx * 0.20, ty * 0.22, bucket);
       break;
     case "rosette":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), -Math.abs(ty) * 0.24 + tx * 0.20, ty * 0.22, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), Math.abs(ty) * 0.24 + tx * 0.20, ty * 0.22, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), tx * 0.22, ty * 0.22, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), -Math.abs(ty) * 0.34 + tx * 0.26, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), Math.abs(ty) * 0.34 + tx * 0.26, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), tx * 0.26, ty * 0.26, bucket);
       break;
     case "penis":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), tx * 0.24, ty * 0.30, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), tx * 0.32, ty * 0.38, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), tx * 0.20, ty * 0.24, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), tx * 0.20, ty * 0.24, bucket);
       break;
     case "scrotum":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), tx * 0.12, ty * 0.16, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), tx * 0.18, ty * 0.22, bucket);
       break;
     case "testis-l":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), tx * 0.24, ty * 0.22, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), tx * 0.22, ty * 0.26, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), tx * 0.10, ty * 0.14, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), tx * 0.32, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), tx * 0.32, ty * 0.34, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), tx * 0.14, ty * 0.18, bucket);
       break;
     case "testis-r":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), tx * 0.24, ty * 0.22, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), tx * 0.22, ty * 0.26, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), tx * 0.10, ty * 0.14, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), tx * 0.32, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), tx * 0.32, ty * 0.34, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), tx * 0.14, ty * 0.18, bucket);
       break;
     case "womb":
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="ovary-l"]'), tx * 0.34, ty * 0.38, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="ovary-r"]'), tx * 0.34, ty * 0.38, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="vagina"]'), tx * 0.14, ty * 0.20, bucket);
-      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="vulva"]'), 0, ty * 0.18, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="ovary-l"]'), tx * 0.42, ty * 0.46, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="ovary-r"]'), tx * 0.42, ty * 0.46, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="vagina"]'), tx * 0.20, ty * 0.26, bucket);
+      setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="vulva"]'), 0, ty * 0.24, bucket);
       break;
     case "ovary-l":
       setNeighborTug(svg.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), tx * 0.24, ty * 0.26, bucket);
@@ -3407,45 +3477,45 @@ function triggerSympatheticJiggle(
 
   switch (kind) {
     case "breast-l":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), ivx * 0.26, ivy * 0.30, isq * 0.24);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), ivx * 0.38, ivy * 0.44, isq * 0.36);
       break;
     case "breast-r":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), ivx * 0.26, ivy * 0.30, isq * 0.24);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), ivx * 0.38, ivy * 0.44, isq * 0.36);
       break;
     case "glute-l":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), ivx * 0.32, ivy * 0.36, isq * 0.28);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), ivx * 0.18, ivy * 0.20, isq * 0.18);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), ivx * 0.44, ivy * 0.48, isq * 0.38);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), ivx * 0.24, ivy * 0.26, isq * 0.24);
       break;
     case "glute-r":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), ivx * 0.32, ivy * 0.36, isq * 0.28);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), ivx * 0.18, ivy * 0.20, isq * 0.18);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), ivx * 0.44, ivy * 0.48, isq * 0.38);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), ivx * 0.24, ivy * 0.26, isq * 0.24);
       break;
     case "rosette": {
-      const squeeze = Math.max(22, Math.abs(ivy) * 0.55);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), squeeze, ivy * 0.38, 0.72);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), -squeeze, ivy * 0.38, 0.72);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), ivx * 0.22, ivy * 0.22, isq * 0.24);
+      const squeeze = Math.max(34, Math.abs(ivy) * 0.72);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), squeeze, ivy * 0.48, 1.05);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), -squeeze, ivy * 0.48, 1.05);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), ivx * 0.28, ivy * 0.28, isq * 0.30);
       break;
     }
     case "testis-l":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.34, ivy * 0.30, isq * 0.26);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.36, ivy * 0.32, isq * 0.22);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.14);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.42, ivy * 0.38, isq * 0.34);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.46, ivy * 0.42, isq * 0.30);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.24, ivy * 0.26, isq * 0.20);
       break;
     case "testis-r":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.34, ivy * 0.30, isq * 0.26);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.36, ivy * 0.32, isq * 0.22);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.14);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.42, ivy * 0.38, isq * 0.34);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.46, ivy * 0.42, isq * 0.30);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.24, ivy * 0.26, isq * 0.20);
       break;
     case "scrotum":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.28, ivy * 0.32, isq * 0.26);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.28, ivy * 0.32, isq * 0.26);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.22, ivy * 0.22, isq * 0.18);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.38, ivy * 0.44, isq * 0.36);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.38, ivy * 0.44, isq * 0.36);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), ivx * 0.30, ivy * 0.30, isq * 0.24);
       break;
     case "penis":
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.34, ivy * 0.34, isq * 0.24);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.20, ivy * 0.24, isq * 0.18);
-      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.20, ivy * 0.24, isq * 0.18);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), ivx * 0.46, ivy * 0.46, isq * 0.34);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), ivx * 0.30, ivy * 0.34, isq * 0.26);
+      impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), ivx * 0.30, ivy * 0.34, isq * 0.26);
       break;
     case "womb":
       impulseJigglePart(svg.querySelector<SVGElement>('[data-pt-jiggle="ovary-l"]'), ivx * 0.34, ivy * 0.36, isq * 0.24);
@@ -3509,6 +3579,95 @@ function triggerSympatheticJiggle(
       break;
     default:
       break;
+  }
+}
+const AWAKENED_PT_ROOTS = new WeakSet<Element>();
+
+function isPulseMotionLive(root: Element | null): boolean {
+  if (!root || prefersReducedMotion()) return false;
+  if (root.classList.contains("is-offscreen") || root.classList.contains("is-older-card")) return false;
+  const rootToggle = root.querySelector<HTMLInputElement>(".pt-root-toggle");
+  if (rootToggle && !rootToggle.checked) return false;
+  const motionToggle = root.querySelector<HTMLInputElement>(".pt-motion-toggle");
+  if (motionToggle && !motionToggle.checked) return false;
+  return true;
+}
+
+function awakenPulsePageSettle(page: Element | null, gain = 1): void {
+  if (!page) return;
+  const root = page.closest(".pulse-tabbed-root");
+  if (!isPulseMotionLive(root)) return;
+
+  const breastL = page.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]');
+  const breastR = page.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]');
+  if (breastL || breastR) {
+    impulseJigglePart(breastL, -10 * gain, 46 * gain, 1.15 * gain);
+    impulseJigglePart(breastR, 10 * gain, 48 * gain, 1.15 * gain);
+  }
+  const gluteL = page.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]');
+  const gluteR = page.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]');
+  if (gluteL || gluteR) {
+    impulseJigglePart(gluteL, -12 * gain, 48 * gain, 1.2 * gain);
+    impulseJigglePart(gluteR, 12 * gain, 44 * gain, 1.2 * gain);
+  }
+  const penis = page.querySelector<SVGElement>('[data-pt-jiggle="penis"]');
+  const scrotum = page.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]');
+  if (penis || scrotum) {
+    impulseJigglePart(penis, 14 * gain, -42 * gain, -0.95 * gain);
+    impulseJigglePart(scrotum, -10 * gain, 44 * gain, 1.05 * gain);
+    impulseJigglePart(page.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), -12 * gain, 38 * gain, 0.9 * gain);
+    impulseJigglePart(page.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), 12 * gain, 34 * gain, 0.9 * gain);
+  }
+  const bPhallus = page.querySelector<SVGElement>('[data-pt-jiggle="bladder-phallus"]');
+  if (bPhallus) {
+    impulseJigglePart(bPhallus, 22 * gain, 30 * gain, 0.85 * gain);
+  }
+}
+
+function awakenPulseTurnEvents(host: Element): void {
+  const roots = host.matches?.(".pulse-tabbed-root")
+    ? [host]
+    : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
+  for (const root of roots) {
+    if (AWAKENED_PT_ROOTS.has(root)) continue;
+    AWAKENED_PT_ROOTS.add(root);
+    if (!isPulseMotionLive(root)) continue;
+
+    // Trigger real viscoelastic soft-body jiggle when physiological turn-delta events arrive!
+    for (const wombZone of Array.from(root.querySelectorAll(".pt-zone-womb.evt-thrust-in, .pt-zone-womb.evt-fill-surge, .pt-zone-womb.evt-conceived-now"))) {
+      const page = wombZone.closest(".pt-page");
+      impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), 0, -56, 1.45);
+      impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="vag-shaft"]'), 0, -68, -1.1);
+      impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="vulva"]'), 0, 34, 1.35);
+      if (page) {
+        impulseJigglePart(page.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), -18, -54, 1.35);
+        impulseJigglePart(page.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), 18, -54, 1.35);
+      }
+    }
+    for (const analZone of Array.from(root.querySelectorAll(".pt-zone-anal.evt-thrust-in, .pt-zone-anal.evt-fill-surge, .pt-zone-anal.evt-prostate-spike"))) {
+      const page = analZone.closest(".pt-page");
+      impulseJigglePart(analZone.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), -38, 62, 1.65);
+      impulseJigglePart(analZone.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), 38, 56, 1.65);
+      impulseJigglePart(analZone.querySelector<SVGElement>('[data-pt-jiggle="anal"]'), 0, -48, 1.2);
+      impulseJigglePart(analZone.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), -22, -36, 1.1);
+      if (page) {
+        impulseJigglePart(page.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), 22, -58, -1.25);
+      }
+    }
+    for (const breastZone of Array.from(root.querySelectorAll(".pt-zone-breast.evt-letdown"))) {
+      impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), -16, 64, 1.55);
+      impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), 16, 60, 1.55);
+    }
+    for (const maleZone of Array.from(root.querySelectorAll(".pt-zone-male.evt-ejaculated"))) {
+      impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), 20, -72, -1.55);
+      impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), -14, -48, 1.35);
+      impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="testis-l"]'), -18, -42, 1.2);
+      impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="testis-r"]'), 18, -38, 1.2);
+    }
+    for (const bladZone of Array.from(root.querySelectorAll(".pt-zone-bladder.evt-bladder-surge"))) {
+      impulseJigglePart(bladZone.querySelector<SVGElement>('[data-pt-jiggle="bladder"]'), 0, 56, 1.5);
+      impulseJigglePart(bladZone.querySelector<SVGElement>('[data-pt-jiggle="bladder-phallus"]'), 28, 38, 1.1);
+    }
   }
 }
 function svgMetricsFor(el: Element): {
@@ -3796,8 +3955,33 @@ function bindPulseThreadInteractions(host: Element | null): void {
   bindHorizontalTabBars(host);
   syncOrganSfxCheckboxes(host);
   observePulseRoots(host);
+  awakenPulseTurnEvents(host);
   if (BOUND_PT_INTERACTION_HOSTS.has(host)) return;
   BOUND_PT_INTERACTION_HOSTS.add(host);
+
+  host.addEventListener("change", (event) => {
+    const input = event.target as HTMLInputElement | null;
+    if (!input || !host.contains(input)) return;
+    if (input.classList.contains("pt-tab-radio") && input.checked) {
+      const root = input.closest(".pulse-tabbed-root");
+      if (!root) return;
+      const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-tab-radio"));
+      const idx = radios.indexOf(input);
+      const pages = Array.from(root.querySelectorAll(".pt-page"));
+      if (idx >= 0 && pages[idx]) {
+        awakenPulsePageSettle(pages[idx], 0.85);
+      }
+    } else if (input.classList.contains("pt-xray-toggle")) {
+      const root = input.closest(".pulse-tabbed-root");
+      if (!root) return;
+      const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-tab-radio"));
+      const idx = Math.max(0, radios.findIndex((r) => r.checked));
+      const pages = Array.from(root.querySelectorAll(".pt-page"));
+      if (pages[idx]) {
+        awakenPulsePageSettle(pages[idx], 0.72);
+      }
+    }
+  });
 
   interface MaleStrokeState {
     charge: number;
@@ -4349,12 +4533,18 @@ function bindPulseThreadInteractions(host: Element | null): void {
       // Time-decay pointer velocity since last move so hold-then-release snaps cleanly
       // from stretched potential energy while active flicks transfer full momentum.
       const idleMs = Math.max(0, performance.now() - drag.lastTs);
-      const velDecay = Math.exp(-idleMs / 55);
-      const fvx = Math.max(-145, Math.min(145, drag.velX * velDecay * drag.scaleX * 0.56));
-      const fvy = Math.max(-145, Math.min(145, drag.velY * velDecay * drag.scaleY * 0.56));
-      const fsq = Math.max(-2.8, Math.min(2.8, -fvy * 0.014 + Math.abs(fvx) * 0.008));
+      const velDecay = Math.exp(-idleMs / 75);
+      const fvx = Math.max(-245, Math.min(245, drag.velX * velDecay * drag.scaleX * 0.84));
+      const fvy = Math.max(-245, Math.min(245, drag.velY * velDecay * drag.scaleY * 0.84));
+      // Add elastic snap-back squash & surface-wave kick proportional to held stretch!
+      const stretchMag = Math.hypot(state.x, state.y);
+      const fsq = Math.max(-4.6, Math.min(4.6, -fvy * 0.018 + Math.abs(fvx) * 0.010 + stretchMag * 0.16));
       impulseJigglePart(state.el, fvx, fvy, fsq);
-      triggerSympatheticJiggle(state.el, state.kind, fvx - state.x * 11, fvy - state.y * 11, fsq);
+      if (state.preset.waveGain > 0 && stretchMag > 0.6) {
+        state.vWaveX = Math.max(-180, Math.min(180, state.vWaveX + state.x * 9.5 * state.preset.waveGain));
+        state.vWaveY = Math.max(-180, Math.min(180, state.vWaveY + state.y * 9.5 * state.preset.waveGain));
+      }
+      triggerSympatheticJiggle(state.el, state.kind, fvx - state.x * 16, fvy - state.y * 16, fsq);
       triggerSvgTouchRipple(svg, pointer.clientX, pointer.clientY);
 
       const flickSpeed = Math.hypot(fvx, fvy);
@@ -4407,17 +4597,17 @@ function bindPulseThreadInteractions(host: Element | null): void {
       const isUpwardOrgan = state.kind === "penis" || state.kind === "vag-shaft" || state.kind === "anal-shaft";
       const isGroundedPad = state.kind === "vulva" || state.kind === "rosette";
       const pokeX = isGroundedPad
-        ? -relX * 14
-        : -relX * 44 + (Math.random() - 0.5) * 12;
+        ? -relX * 22
+        : -relX * 76 + (Math.random() - 0.5) * 20;
       const pokeY = isUpwardOrgan
-        ? (-54 - relY * 18)
+        ? (-92 - relY * 28)
         : isGroundedPad
-          ? (24 - relY * 10)
-          : (58 - relY * 22);
-      const pokeSq = isUpwardOrgan ? -1.45 : isGroundedPad ? 1.65 : 1.85;
+          ? (38 - relY * 14)
+          : (96 - relY * 32);
+      const pokeSq = isUpwardOrgan ? -2.2 : isGroundedPad ? 2.4 : 2.8;
       impulseJigglePart(state.el, pokeX, pokeY, pokeSq);
       triggerSympatheticJiggle(state.el, state.kind, pokeX, pokeY, pokeSq);
-      playOrganReleaseSlapFoley(state.el, state.kind, zone, 0.42, 48, false);
+      playOrganReleaseSlapFoley(state.el, state.kind, zone, 0.52, 62, false);
     }
   };
 
@@ -4478,36 +4668,48 @@ function bindPulseThreadInteractions(host: Element | null): void {
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
         showZoneHud(zone, "Reflex · Peristaltic Clench", 1150);
         if (zone) {
-          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="vulva"]'), 0, 14, 0.95);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="vulva"]'), 0, 26, 1.45);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="vagina"]'), 0, -34, 1.25);
         }
         break;
       }
       case "pulse-cervix":
         triggerZoneTransientClass(zone, "pt-fx-cervix", 820);
         showZoneHud(zone, "Reflex · Cervical Spasm", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), 0, -48, 1.35);
+        }
         if (page) {
           const breastZone = page.querySelector(".pt-zone-breast");
           if (breastZone) {
             triggerZoneTransientClass(breastZone, "pt-fx-oxytocin", 900);
             showZoneHud(breastZone, "Coupled · Oxytocin Surge", 1100);
-            impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), -10, -28, 0.8);
-            impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), 10, -28, 0.8);
+            impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), -18, -48, 1.3);
+            impulseJigglePart(breastZone.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), 18, -48, 1.3);
           }
         }
         break;
       case "pulse-ovary":
         triggerZoneTransientClass(zone, "pt-fx-ovary", 860);
         showZoneHud(zone, "Reflex · Follicular Pulse", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="ovary-l"]'), -24, 34, 1.1);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="ovary-r"]'), 24, 34, 1.1);
+        }
         break;
       case "pulse-breast":
         triggerZoneTransientClass(zone, "pt-fx-letdown", 880);
         showZoneHud(zone, "Reflex · Letdown Wave", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="breast-l"]'), -20, 62, 1.55);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="breast-r"]'), 20, 58, 1.55);
+        }
         if (page) {
           const wombZone = page.querySelector(".pt-zone-womb");
           if (wombZone) {
             triggerZoneTransientClass(wombZone, "pt-fx-oxytocin", 920);
             showZoneHud(wombZone, "Coupled · Oxytocin Pulse", 1100);
-            impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), 0, -24, 0.9);
+            impulseJigglePart(wombZone.querySelector<SVGElement>('[data-pt-jiggle="womb"]'), 0, -42, 1.3);
           }
         }
         break;
@@ -4515,31 +4717,45 @@ function bindPulseThreadInteractions(host: Element | null): void {
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
         showZoneHud(zone, "Reflex · Sphincter Clamp", 1150);
         if (zone) {
-          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), 24, 14, 0.72);
-          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), -24, 14, 0.72);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), 44, 28, 1.45);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), -44, 28, 1.45);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="rosette"]'), 0, -18, -1.3);
         }
         break;
       }
       case "pulse-prostate":
         triggerZoneTransientClass(zone, "pt-fx-prostate", 880);
         showZoneHud(zone, "Reflex · Prostate Shockwave", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="prostate"]'), -32, -28, 1.35);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="glute-l"]'), 28, 22, 0.95);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="glute-r"]'), -28, 22, 0.95);
+        }
         if (page) {
           const maleZone = page.querySelector(".pt-zone-male");
           if (maleZone) {
             triggerZoneTransientClass(maleZone, "pt-fx-twitch", 880);
             showZoneHud(maleZone, "Coupled · Arousal Twitch", 1100);
-            impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), 16, -42, -1.1);
-            impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), -10, -22, 0.7);
+            impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), 28, -68, -1.6);
+            impulseJigglePart(maleZone.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), -18, -38, 1.15);
           }
         }
         break;
       case "pulse-male":
         triggerZoneTransientClass(zone, "pt-fx-twitch", 780);
         showZoneHud(zone, "Reflex · Vascular Throb", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="penis"]'), 22, -66, -1.5);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="scrotum"]'), -14, 48, 1.25);
+        }
         break;
       case "pulse-bladder":
         triggerZoneTransientClass(zone, "pt-fx-strain", 800);
         showZoneHud(zone, "Reflex · Detrusor Spasm", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="bladder"]'), 0, 52, 1.45);
+          impulseJigglePart(zone.querySelector<SVGElement>('[data-pt-jiggle="bladder-phallus"]'), 28, 34, 1.1);
+        }
         break;
       default:
         break;
@@ -4581,16 +4797,16 @@ function bindPulseThreadInteractions(host: Element | null): void {
         const p = state.preset;
         const svgDx = dxPx * activeDrag.scaleX;
         const svgDy = dyPx * activeDrag.scaleY;
-        state.targetX = softClamp(svgDx * 0.80, p.maxX);
-        state.targetY = softClamp(svgDy * 0.80, p.maxY);
+        state.targetX = softClamp(svgDx * 0.96, p.maxX);
+        state.targetY = softClamp(svgDy * 0.96, p.maxY);
 
         // Blend organ preset rotational coupling with true 2D grab-point lever torque
         const leverLen = Math.max(14, Math.hypot(leverX, leverY));
-        const torqueDeg = ((leverX * state.targetY - leverY * state.targetX) / leverLen) * 1.65;
+        const torqueDeg = ((leverX * state.targetY - leverY * state.targetX) / leverLen) * 1.85;
         const presetDeg = state.targetX * p.rotFromX + state.targetY * p.rotFromY;
         state.targetRot = softClamp(presetDeg * 0.62 + torqueDeg * 0.38, p.maxRot);
-        state.targetSkew = softClamp((state.targetX / Math.max(1, p.maxX)) * p.maxSkew * 0.72, p.maxSkew);
-        state.targetSq = softClamp(-state.targetY * 0.015 + Math.abs(state.targetX) * 0.009, p.maxSq);
+        state.targetSkew = softClamp((state.targetX / Math.max(1, p.maxX)) * p.maxSkew * 0.78, p.maxSkew);
+        state.targetSq = softClamp(-state.targetY * 0.019 + Math.abs(state.targetX) * 0.012, p.maxSq);
 
         applySympatheticDragTension(state, activeDrag.tugged);
 
@@ -4746,21 +4962,21 @@ function bindPulseThreadInteractions(host: Element | null): void {
       lastBrushTs = now;
 
       const speed = Math.hypot(bvx, bvy);
-      if (speed > 240 && dt < 0.14) {
+      if (speed > 130 && dt < 0.16) {
         const jiggleEl = target.closest?.("[data-pt-jiggle]") as SVGElement | null;
         const motionToggle = jiggleEl?.closest?.(".pulse-tabbed-root")?.querySelector<HTMLInputElement>(".pt-motion-toggle");
         if (jiggleEl && host.contains(jiggleEl) && (!motionToggle || motionToggle.checked)) {
           const prevAt = lastPartBrushAt.get(jiggleEl) || 0;
-          if (now - prevAt > 105) {
+          if (now - prevAt > 65) {
             lastPartBrushAt.set(jiggleEl, now);
             const kind = jiggleEl.getAttribute("data-pt-jiggle") || "";
-            const gain = JIGGLE_PRESETS[kind]?.brushGain ?? 0.85;
+            const gain = JIGGLE_PRESETS[kind]?.brushGain ?? 1.0;
             const { sx, sy } = svgMetricsFor(jiggleEl);
-            const ivx = Math.max(-72, Math.min(72, bvx * sx * 0.10 * gain));
-            const ivy = Math.max(-72, Math.min(72, bvy * sy * 0.10 * gain));
-            const isq = Math.max(-1.3, Math.min(1.3, -ivy * 0.012 * gain));
+            const ivx = Math.max(-128, Math.min(128, bvx * sx * 0.22 * gain));
+            const ivy = Math.max(-128, Math.min(128, bvy * sy * 0.22 * gain));
+            const isq = Math.max(-2.4, Math.min(2.4, (-ivy * 0.016 + Math.abs(ivx) * 0.008) * gain));
             impulseJigglePart(jiggleEl, ivx, ivy, isq);
-            triggerSympatheticJiggle(jiggleEl, kind, ivx * 0.65, ivy * 0.65, isq * 0.55);
+            triggerSympatheticJiggle(jiggleEl, kind, ivx * 0.72, ivy * 0.72, isq * 0.62);
           }
         }
       }
