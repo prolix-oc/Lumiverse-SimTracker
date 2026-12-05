@@ -759,8 +759,8 @@ let dragAudioRafId: number | null = null;
 let reusableHtmlDragEl: HTMLAudioElement | null = null;
 
 function organStereoPan(kind: string): number {
-  if (kind === "breast-l" || kind === "ovary-l" || kind === "kidney-l") return -0.34;
-  if (kind === "breast-r" || kind === "ovary-r" || kind === "kidney-r") return 0.34;
+  if (kind === "breast-l" || kind === "glute-l" || kind === "ovary-l" || kind === "kidney-l") return -0.34;
+  if (kind === "breast-r" || kind === "glute-r" || kind === "ovary-r" || kind === "kidney-r") return 0.34;
   if (kind === "testis-l") return -0.24;
   if (kind === "testis-r") return 0.24;
   return 0;
@@ -805,6 +805,7 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
 
   switch (kind) {
     case "vagina":
+    case "vulva":
     case "vag-shaft":
       return {
         primaryLoop: "loop-schlick",
@@ -832,6 +833,7 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
       };
 
     case "anal":
+    case "rosette":
     case "anal-shaft":
     case "prostate":
       return {
@@ -843,6 +845,20 @@ function buildDragProfile(el: Element, kind: string, zone: Element | null): Drag
         minCutoffHz: 520,
         maxCutoffHz: 6400,
         gainScale: 0.94,
+        pan,
+      };
+
+    case "glute-l":
+    case "glute-r":
+      return {
+        primaryLoop: "loop-flesh",
+        secondaryLoop: cl?.contains("is-penetrated") ? "loop-squelch" : null,
+        baseRate: 0.62,
+        rateRange: 0.42,
+        tensionPitchGain: 0.22,
+        minCutoffHz: 440,
+        maxCutoffHz: 5800,
+        gainScale: 0.90,
         pan,
       };
 
@@ -1327,7 +1343,7 @@ export function playOrganTouchFoley(el: Element, kind: string, zone: Element | n
   const pan = organStereoPan(kind);
   const wet = zoneWetnessBoost(zone);
 
-  if (kind === "vagina" || kind === "vag-shaft") {
+  if (kind === "vagina" || kind === "vulva" || kind === "vag-shaft") {
     playOrganSound("schlick-in", el, { gain: 0.30 * wet, rate: 1.0, pan, brightness: 1.08 });
     return;
   }
@@ -1335,8 +1351,12 @@ export function playOrganTouchFoley(el: Element, kind: string, zone: Element | n
     playOrganSound("schlick-in", el, { gain: 0.34 * wet, rate: 1.04, pan, brightness: 1.15 });
     return;
   }
-  if (kind === "anal" || kind === "anal-shaft" || kind === "prostate") {
+  if (kind === "anal" || kind === "rosette" || kind === "anal-shaft" || kind === "prostate") {
     playOrganSound("squelch-tight", el, { gain: 0.28, rate: kind === "prostate" ? 1.06 : 0.95, pan, brightness: 0.96 });
+    return;
+  }
+  if (kind === "glute-l" || kind === "glute-r") {
+    playOrganSound("grab-squish", el, { gain: 0.30, rate: 0.86, pan, brightness: 0.94 });
     return;
   }
   if (kind === "breast-l" || kind === "breast-r") {
@@ -1377,9 +1397,9 @@ export function playOrganReleaseSlapFoley(
   // If user barely nudged an organ and gently let go (`power < 0.30`), play a soft plush settle instead of a hard slap!
   if (wasMoved && power < 0.32) {
     const gentleKind: OrganSoundKind =
-      kind === "vagina" || kind === "vag-shaft" || kind === "penis"
+      kind === "vagina" || kind === "vulva" || kind === "vag-shaft" || kind === "penis"
         ? "schlick-out"
-        : kind === "anal" || kind === "anal-shaft" || kind === "prostate"
+        : kind === "anal" || kind === "rosette" || kind === "anal-shaft" || kind === "prostate"
           ? "squelch-tight"
           : kind === "womb" || kind === "bladder"
             ? "fluid-slosh"
@@ -1388,7 +1408,7 @@ export function playOrganReleaseSlapFoley(
       gain: 0.24 + power * 0.50,
       rate: kind === "penis" ? 1.02 : 0.95,
       pan,
-      brightness: kind === "penis" || kind === "vagina" || kind === "vag-shaft" ? 1.12 : 0.95,
+      brightness: kind === "penis" || kind === "vagina" || kind === "vulva" || kind === "vag-shaft" ? 1.12 : 0.95,
     });
     return;
   }
@@ -1478,6 +1498,7 @@ export function playOrganReleaseSlapFoley(
     }
 
     case "vagina":
+    case "vulva":
     case "vag-shaft": {
       playOrganSound("schlick-out", el, {
         gain: Math.min(1.12, (0.44 + power * 0.54) * wet),
@@ -1507,6 +1528,7 @@ export function playOrganReleaseSlapFoley(
     }
 
     case "anal":
+    case "rosette":
     case "anal-shaft":
     case "prostate": {
       playOrganSound("squelch-tight", el, {
@@ -1527,6 +1549,25 @@ export function playOrganReleaseSlapFoley(
       break;
     }
 
+    case "glute-l":
+    case "glute-r": {
+      playOrganSound("slap-heavy", el, {
+        gain: (0.42 + power * 0.56) * wet,
+        rate: 0.86 + power * 0.10,
+        pan,
+        brightness: 1.02 + power * 0.22,
+      });
+      if (zone?.classList.contains("is-penetrated") && power >= 0.44) {
+        playOrganSound("squelch-tight", el, {
+          gain: (power - 0.20) * 0.58,
+          rate: 0.92,
+          pan: 0,
+          brightness: 1.02,
+          delayMs: 18,
+        });
+      }
+      break;
+    }
     case "womb": {
       playOrganSound("slap-heavy", el, {
         gain: 0.34 + power * 0.48,

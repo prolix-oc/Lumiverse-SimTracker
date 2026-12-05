@@ -10655,9 +10655,6 @@ var pulse_thread_tracker_default = {
         transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .pt-xray-toggle:not(:checked) ~ .pt-root-body .pt-easter-semen {
-        transform: translate(50px, 26.8px) scale(0.68);
-    }
 
     .pt-flesh-bladder-dome {
         transform-box: view-box;
@@ -11075,33 +11072,33 @@ var pulse_thread_tracker_default = {
         100% { transform: scaleX(1) scaleY(1); }
     }
 
-    /* Labial cushions hug shaft when penetrated & squeeze on clench */
-    .pt-labia-left, .pt-labia-right {
+    /* X-Ray Labial cushions hug shaft when penetrated & squeeze on clench (Flesh labia use pelvic-pinned elastic skinning) */
+    .pt-xray-only .pt-labia-left, .pt-xray-only .pt-labia-right {
         transform-box: fill-box;
         transform-origin: center;
         transition: transform 240ms ease;
     }
 
-    .pt-zone-womb.is-penetrated .pt-labia-left {
+    .pt-zone-womb.is-penetrated .pt-xray-only .pt-labia-left {
         animation: ptLabiaLeftFlex var(--pt-clench-rate, 1.5s) ease-in-out infinite;
     }
-    .pt-zone-womb.is-penetrated .pt-labia-right {
+    .pt-zone-womb.is-penetrated .pt-xray-only .pt-labia-right {
         animation: ptLabiaRightFlex var(--pt-clench-rate, 1.5s) ease-in-out infinite;
     }
-    .pt-zone-womb.pt-fx-clench .pt-labia-left {
+    .pt-zone-womb.pt-fx-clench .pt-xray-only .pt-labia-left {
         animation: ptLabiaLeftFlex 520ms ease-in-out 1;
     }
-    .pt-zone-womb.pt-fx-clench .pt-labia-right {
+    .pt-zone-womb.pt-fx-clench .pt-xray-only .pt-labia-right {
         animation: ptLabiaRightFlex 520ms ease-in-out 1;
     }
 
     @keyframes ptLabiaLeftFlex {
-        0%, 100% { transform: translateX(-1px) scale(1); }
-        45% { transform: translateX(0.8px) scale(0.96); }
+        0%, 100% { transform: translateX(-0.7px) scale(1); }
+        45% { transform: translateX(0.6px) scale(0.96); }
     }
     @keyframes ptLabiaRightFlex {
-        0%, 100% { transform: translateX(1px) scale(1); }
-        45% { transform: translateX(-0.8px) scale(0.96); }
+        0%, 100% { transform: translateX(0.7px) scale(1); }
+        45% { transform: translateX(-0.6px) scale(0.96); }
     }
 
     /* Cervical Breathing, Kissed/Breach Clamp & Click Spasm */
@@ -11562,8 +11559,8 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-male-shaft-group {
-        transform-box: fill-box;
-        transform-origin: center bottom;
+        transform-box: view-box;
+        transform-origin: 50px 86px;
     }
 
     .pt-zone-male.is-loaded .pt-male-shaft-group,
@@ -11583,17 +11580,18 @@ var pulse_thread_tracker_default = {
         animation: ptMaleTwitch 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
     }
 
+    /* Root-anchored vascular throb (zero translateY detachment from scrotal neck!) */
     @keyframes ptMaleBreathe {
-        0%, 100% { transform: translateY(0) scaleY(1); }
-        45% { transform: translateY(-1.2px) scaleY(1.012); }
+        0%, 100% { transform: scale(1, 1); }
+        45% { transform: scale(1.008, 1.018); }
     }
 
     @keyframes ptMaleTwitch {
-        0% { transform: translateY(0) scaleY(1); }
-        28% { transform: translateY(-3.2px) scaleY(1.032); }
-        56% { transform: translateY(0.5px) scaleY(0.992); }
-        80% { transform: translateY(-1.5px) scaleY(1.015); }
-        100% { transform: translateY(0) scaleY(1); }
+        0% { transform: scale(1, 1); }
+        28% { transform: scale(1.020, 1.044); }
+        56% { transform: scale(0.992, 0.990); }
+        80% { transform: scale(1.010, 1.020); }
+        100% { transform: scale(1, 1); }
     }
 
     /* --- MALE GENITALS EASTER EGG: Up/Down Stroke Semen Leak & Ballistic Semen Shoot --- */
@@ -11830,17 +11828,17 @@ var pulse_thread_tracker_default = {
         100% { transform: scaleX(1); }
     }
 
-    .pt-sphincter-left, .pt-sphincter-right {
+    .pt-xray-only .pt-sphincter-left, .pt-xray-only .pt-sphincter-right {
         transform-box: fill-box;
         transform-origin: center;
     }
 
-    .pt-zone-anal.is-penetrated .pt-sphincter-left,
-    .pt-zone-anal.pt-fx-clench .pt-sphincter-left {
+    .pt-zone-anal.is-penetrated .pt-xray-only .pt-sphincter-left,
+    .pt-zone-anal.pt-fx-clench .pt-xray-only .pt-sphincter-left {
         animation: ptSphincterL var(--pt-clench-rate, 1.5s) ease-in-out infinite;
     }
-    .pt-zone-anal.is-penetrated .pt-sphincter-right,
-    .pt-zone-anal.pt-fx-clench .pt-sphincter-right {
+    .pt-zone-anal.is-penetrated .pt-xray-only .pt-sphincter-right,
+    .pt-zone-anal.pt-fx-clench .pt-xray-only .pt-sphincter-right {
         animation: ptSphincterR var(--pt-clench-rate, 1.5s) ease-in-out infinite;
     }
 
@@ -13190,107 +13188,6 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
 
-                                    <!-- FLESH MODE: Crotch-Apex Mons Pubis, Clitoral Hood & Sculpted Labia (y=111..131.2, 36 units of plush thighs below!) -->
-                                    <g class="pt-flesh-only" data-pt-action="clench-vag" data-pt-tip="{{physiology.fleshVagTip}}">
-                                        <ellipse cx="50" cy="122" rx="19" ry="18" fill="transparent" />
-                                        <ellipse cx="50" cy="110" rx="15" ry="9.5" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.64" />
-                                        <ellipse class="pt-flesh-arousal-blush" cx="50" cy="122" rx="12" ry="10.5" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
-                                        <ellipse cx="50" cy="122.5" rx="7.2" ry="9.5" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.86" />
-
-                                        {{#if (gt stats.vag_depth_pct 0)}}
-                                        <g class="pt-labia-left">
-                                            <path d="M 49.6 112.8 C 44.0 114.4 39.8 119.8 40.2 126.0 C 40.6 129.8 43.4 131.8 46.4 131.0 C 47.6 128.2 48.3 120.2 49.6 112.8 Z"
-                                                  fill="url(#pt-flesh-labia-maj-l-{{@index}})" />
-                                        </g>
-                                        <g class="pt-labia-right">
-                                            <path d="M 50.4 112.8 C 56.0 114.4 60.2 119.8 59.8 126.0 C 59.4 129.8 56.6 131.8 53.6 131.0 C 52.4 128.2 51.7 120.2 50.4 112.8 Z"
-                                                  fill="url(#pt-flesh-labia-maj-r-{{@index}})" />
-                                        </g>
-                                        <ellipse cx="50" cy="126.2" rx="6.6" ry="3.6" fill="{{skinPalette.crease}}" />
-                                        <path d="M 49.6 115.2 C 46.8 117.2 43.4 121.6 42.8 126.0 C 44.0 127.1 45.4 126.2 46.7 124.0 C 48.0 121.8 49.0 118.2 49.6 115.2 Z"
-                                              fill="url(#pt-flesh-labia-min-{{@index}})" />
-                                        <path d="M 50.4 115.2 C 53.2 117.2 56.6 121.6 57.2 126.0 C 56.0 127.1 54.6 126.2 53.3 124.0 C 52.0 121.8 51.0 118.2 50.4 115.2 Z"
-                                              fill="url(#pt-flesh-labia-min-{{@index}})" />
-                                        <path d="M 48.1 117.0 Q 50 113.8 51.9 117.0" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.54" stroke-width="0.92" stroke-linecap="round" />
-                                        <ellipse cx="50" cy="116.8" rx="1.0" ry="1.25" fill="{{skinPalette.mucosaHi}}" />
-                                        <circle cx="49.75" cy="116.4" r="0.34" fill="{{skinPalette.spec}}" opacity="0.82" />
-                                        {{else}}
-                                        <g class="pt-labia-left">
-                                            <path d="M 49.8 112.5 C 45.0 114.0 42.0 119.2 42.6 125.6 C 43.1 129.5 46.0 131.6 48.9 131.2 C 49.6 130.8 49.9 128.2 49.8 112.5 Z"
-                                                  fill="url(#pt-flesh-labia-maj-l-{{@index}})" />
-                                        </g>
-                                        <g class="pt-labia-right">
-                                            <path d="M 50.2 112.5 C 55.0 114.0 58.0 119.2 57.4 125.6 C 56.9 129.5 54.0 131.6 51.1 131.2 C 50.4 130.8 50.1 128.2 50.2 112.5 Z"
-                                                  fill="url(#pt-flesh-labia-maj-r-{{@index}})" />
-                                        </g>
-                                        <path d="M 50 115.2 C 48.0 117.0 47.6 121.8 48.3 127.4 C 48.7 129.4 49.3 130.5 50 130.8 C 50.7 130.5 51.3 129.4 51.7 127.4 C 52.4 121.8 52.0 117.0 50 115.2 Z"
-                                              fill="url(#pt-flesh-labia-min-{{@index}})" />
-                                        <path d="M 48.2 117.4 Q 50 114.4 51.8 117.4" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.52" stroke-width="0.88" stroke-linecap="round" />
-                                        <ellipse cx="50" cy="117.2" rx="0.85" ry="1.1" fill="{{skinPalette.mucosaHi}}" />
-                                        <path d="M 50 118.2 C 49.8 122.4 50.2 126.8 50 130.9" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.76" stroke-width="0.95" stroke-linecap="round" />
-                                        <path d="M 49.25 119.5 C 49.05 123.0 49.3 126.6 49.5 129.5" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.32" stroke-width="0.48" stroke-linecap="round" />
-                                        {{/if}}
-                                    </g>
-                                    {{#if (gt stats.vag_depth_pct 0)}}
-                                    <!-- Sculpted 3D Penetrating Phallus (internal cutaway in X-Ray; foreshortened external entry in Flesh) -->
-                                    <g class="pt-jiggle-part" data-pt-jiggle="vag-shaft" data-pt-origin="50 134" data-pt-mass="0.95" data-pt-action="clench-vag" data-pt-tip="{{physiology.vagTip}}">
-                                        <!-- X-Ray internal shaft + glans -->
-                                        <g class="pt-xray-only" clip-path="url(#pt-vag-shaft-clip-{{@index}})">
-                                            <g transform="translate(0, {{vagShaftTopY stats}})">
-                                                <g class="pt-vag-shaft-motion">
-                                                    <path d="M 52 10 C 60 11 60.5 22 59.5 168 L 44 168 C 43 22 44 11 52 10 Z" fill="rgba(8,1,6,0.42)" />
-                                                    <path class="pt-shaft-body" fill="url(#pt-shaft-skin-{{@index}})"
-                                                          d="M 43.2 13 C 42.4 36 42.2 76 42.6 170 L 57.4 170 C 57.8 76 57.6 36 56.8 13 Z" />
-                                                    <path class="pt-jiggle-gleam" d="M 46.2 16 L 45.8 165" fill="none" stroke="rgba(255,244,236,0.42)" stroke-width="2.1" stroke-linecap="round" />
-                                                    <path class="pt-shaft-vein" d="M 52.8 19 C 54.6 34 51.2 49 53.5 67 C 55 82 51.8 98 53.6 142" />
-                                                    <path class="pt-shaft-vein-gloss" d="M 52.2 19 C 54 34 50.6 49 52.9 67 C 54.4 82 51.2 98 53 142" />
-                                                    <path class="pt-shaft-sulcus" d="M 42.4 13.6 Q 50 17.8 57.6 13.6" />
-                                                    <path fill="url(#pt-corona-skin-{{@index}})" stroke="rgba(90,26,38,0.48)" stroke-width="0.6"
-                                                          d="M 41.2 11.4 C 41.2 14.8 45.2 16.4 50 16.4 C 54.8 16.4 58.8 14.8 58.8 11.4 C 58.8 9.2 55 8.2 50 8.2 C 45 8.2 41.2 9.2 41.2 11.4 Z" />
-                                                    <path class="pt-shaft-glans" fill="url(#pt-glans-skin-{{@index}})"
-                                                          d="M 50 0 C 55.6 0 58.8 5.2 58.4 11.2 C 58.1 13.8 54.6 15.2 50 15.2 C 45.4 15.2 41.9 13.8 41.6 11.2 C 41.2 5.2 44.4 0 50 0 Z" />
-                                                    <path class="pt-jiggle-gleam" d="M 44.8 4.4 C 45.8 2.2 48.2 1.6 49.4 2.4 C 47.4 4.2 46.2 7.2 45.6 10.2 C 44.2 9.4 44.1 6.4 44.8 4.4 Z" fill="rgba(255,248,250,0.58)" />
-                                                    <path d="M 43.2 12.2 Q 49.5 14.5 55.6 12.4" fill="none" stroke="rgba(255,235,240,0.45)" stroke-width="0.85" stroke-linecap="round" />
-                                                    <path class="pt-shaft-meatus" d="M 50 1.4 L 50 4.3" />
-                                                </g>
-                                            </g>
-                                        </g>
-                                        <!-- Flesh Mode foreshortened external shaft emerging between full parted thighs into crotch apex -->
-                                        <g class="pt-flesh-only" mask="url(#pt-flesh-pelvis-mask-{{@index}})" data-pt-tip="{{physiology.fleshVagTip}}">
-                                            <g clip-path="url(#pt-vag-flesh-shaft-clip-{{@index}})">
-                                                <g class="pt-vag-shaft-motion">
-                                                    <path d="M 44.0 122.5 C 43.3 136 42.6 151 41.8 167 L 58.2 167 C 57.4 151 56.7 136 56.0 122.5 Z"
-                                                          fill="url(#pt-flesh-entry-shaft-{{@index}})" />
-                                                    <ellipse cx="50" cy="125.6" rx="7.6" ry="4.4" fill="rgba(28, 6, 12, 0.56)" />
-                                                    <path d="M 47.0 128 C 46.5 140 46.0 153 45.5 166" fill="none" stroke="rgba(255,244,236,0.34)" stroke-width="2.0" stroke-linecap="round" />
-                                                    <path d="M 52.2 128 C 53.0 140 51.6 152 52.6 166" fill="none" stroke="rgba(128,60,52,0.28)" stroke-width="0.85" stroke-linecap="round" />
-                                                </g>
-                                            </g>
-                                        </g>
-                                    </g>
-                                    <!-- Flesh Mode stretched mucosal introitus cuff & glistening lubrication ring -->
-                                    <g class="pt-flesh-only pt-no-hit">
-                                        <path d="M 43.0 126.4 C 45.5 122.9 54.5 122.9 57.0 126.4" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.82" stroke-width="1.75" stroke-linecap="round" />
-                                        <path d="M 43.4 125.6 C 45.9 122.4 54.1 122.4 56.6 125.6" fill="none" stroke="{{skinPalette.mucosaBase}}" stroke-width="1.15" stroke-linecap="round" />
-                                        <path d="M 44.9 125.8 C 46.9 123.4 53.1 123.4 55.1 125.8" fill="none" stroke="rgba(255, 246, 250, 0.72)" stroke-width="0.58" stroke-linecap="round" />
-                                    </g>
-                                    {{#if (gt stats.vag_depth_pct 100)}}
-                                    <g class="pt-xray-only pt-no-hit">
-                                        {{#if (gt stats.womb_fullness_pct 0)}}
-                                        <g clip-path="url(#pt-womb-clip-{{@index}})">
-                                            <g class="pt-fluid-surge-group">
-                                                <rect class="pt-womb-liquid" fill="url(#pt-womb-semen-grad-{{@index}})" opacity="0.34" x="0" y="{{wombFillTop stats.womb_fullness_pct}}" width="100" height="{{wombFillHeight stats.womb_fullness_pct}}" />
-                                                <g class="pt-meniscus-slosh">
-                                                    <ellipse class="pt-meniscus-top" cx="50" cy="{{wombFillTop stats.womb_fullness_pct}}" rx="24" ry="3.2" opacity="0.86" />
-                                                </g>
-                                            </g>
-                                        </g>
-                                        {{/if}}
-                                        <path d="M 40.5 92.4 Q 50 96.4 59.5 92.4" fill="none" stroke="rgba(255,175,204,0.68)" stroke-width="1.6" stroke-linecap="round" />
-                                    </g>
-                                    {{/if}}
-                                    {{/if}}
-
                                     <!-- X-Ray Introitus Spinnbarkeit Mucus Drip & Overflow (at y=155) -->
                                     <g class="pt-xray-only">
                                         <g class="pt-mucus-introitus-drip">
@@ -13321,9 +13218,36 @@ var pulse_thread_tracker_default = {
                                         </g>
                                         {{/if}}
                                     </g>
+                                </g>
+
+                                <!-- FLESH MODE: Pelvic-Arch-Pinned Elastic Mons Pubis, Clitoral Hood & Cushioned Labia Majora -->
+                                <g class="pt-jiggle-part pt-vulva-unit pt-flesh-only" data-pt-jiggle="vulva" data-pt-variant="womb" data-pt-penetrated="{{#if (gt stats.vag_depth_pct 0)}}1{{else}}0{{/if}}" data-pt-origin="50 122" data-pt-mass="0.78" data-pt-action="clench-vag" data-pt-tip="{{physiology.fleshVagTip}}">
+                                    <ellipse cx="50" cy="122" rx="18" ry="17" fill="transparent" />
+                                    <ellipse data-pt-role="vulva-mons" cx="{{vulvaGeometry.monsCX}}" cy="{{vulvaGeometry.monsCY}}" rx="{{vulvaGeometry.monsRX}}" ry="{{vulvaGeometry.monsRY}}" fill="url(#pt-flesh-belly-dome-{{@index}})" opacity="0.64" />
+                                    <ellipse class="pt-flesh-arousal-blush" cx="50" cy="122" rx="12" ry="10.5" fill="url(#pt-flesh-pelvis-blush-{{@index}})" />
+                                    <ellipse data-pt-role="vulva-hollow" cx="{{vulvaGeometry.hollowCX}}" cy="{{vulvaGeometry.hollowCY}}" rx="{{vulvaGeometry.hollowRX}}" ry="9.5" fill="url(#pt-flesh-pelvis-hollow-{{@index}})" opacity="0.86" />
+
+                                    {{#if (gt stats.vag_depth_pct 0)}}
+                                    <path data-pt-role="vulva-labia-maj-l" d="{{vulvaGeometry.labiaMajLeftPath}}" fill="url(#pt-flesh-labia-maj-l-{{@index}})" />
+                                    <path data-pt-role="vulva-labia-maj-r" d="{{vulvaGeometry.labiaMajRightPath}}" fill="url(#pt-flesh-labia-maj-r-{{@index}})" />
+                                    <ellipse data-pt-role="vulva-entry-cavity" cx="{{vulvaGeometry.entryCavityCX}}" cy="{{vulvaGeometry.entryCavityCY}}" rx="{{vulvaGeometry.entryCavityRX}}" ry="3.6" fill="{{skinPalette.crease}}" />
+                                    <path data-pt-role="vulva-labia-min-l" d="{{vulvaGeometry.labiaMinLeftPath}}" fill="url(#pt-flesh-labia-min-{{@index}})" />
+                                    <path data-pt-role="vulva-labia-min-r" d="{{vulvaGeometry.labiaMinRightPath}}" fill="url(#pt-flesh-labia-min-{{@index}})" />
+                                    <path data-pt-role="vulva-hood" d="{{vulvaGeometry.hoodPath}}" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.54" stroke-width="0.92" stroke-linecap="round" />
+                                    <ellipse data-pt-role="vulva-clit" cx="{{vulvaGeometry.clitCX}}" cy="{{vulvaGeometry.clitCY}}" rx="1.0" ry="1.25" fill="{{skinPalette.mucosaHi}}" />
+                                    <circle data-pt-role="vulva-clit-hi" cx="{{vulvaGeometry.clitHiCX}}" cy="{{vulvaGeometry.clitHiCY}}" r="0.34" fill="{{skinPalette.spec}}" opacity="0.82" />
+                                    {{else}}
+                                    <path data-pt-role="vulva-labia-maj-l" d="{{vulvaGeometry.labiaMajLeftPath}}" fill="url(#pt-flesh-labia-maj-l-{{@index}})" />
+                                    <path data-pt-role="vulva-labia-maj-r" d="{{vulvaGeometry.labiaMajRightPath}}" fill="url(#pt-flesh-labia-maj-r-{{@index}})" />
+                                    <path data-pt-role="vulva-labia-min-closed" d="{{vulvaGeometry.labiaMinClosedPath}}" fill="url(#pt-flesh-labia-min-{{@index}})" />
+                                    <path data-pt-role="vulva-hood" d="{{vulvaGeometry.hoodPath}}" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.52" stroke-width="0.88" stroke-linecap="round" />
+                                    <ellipse data-pt-role="vulva-clit" cx="{{vulvaGeometry.clitCX}}" cy="{{vulvaGeometry.clitCY}}" rx="0.85" ry="1.1" fill="{{skinPalette.mucosaHi}}" />
+                                    <path data-pt-role="vulva-cleft-line" d="{{vulvaGeometry.cleftLinePath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.76" stroke-width="0.95" stroke-linecap="round" />
+                                    <path data-pt-role="vulva-cleft-sheen" d="{{vulvaGeometry.cleftSheenPath}}" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.32" stroke-width="0.48" stroke-linecap="round" />
+                                    {{/if}}
 
                                     <!-- Flesh Mode Labial Dew & Overflow Droplet (anchored to Crotch Apex y=130.8) -->
-                                    <g class="pt-flesh-only" pointer-events="none">
+                                    <g pointer-events="none">
                                         <g class="pt-mucus-introitus-drip" transform="translate(0, -25.0)">
                                             <path d="M 47.4 155.6 Q 50 157.8 52.6 155.6 Q 50 156.6 47.4 155.6 Z" fill="url(#pt-mucus-drop-grad-{{@index}})" />
                                             <g class="pt-mucus-viscous-thread">
@@ -13343,6 +13267,66 @@ var pulse_thread_tracker_default = {
                                         {{/if}}
                                     </g>
                                 </g>
+
+                                {{#if (gt stats.vag_depth_pct 0)}}
+                                <!-- Sculpted 3D Penetrating Phallus (internal cutaway in X-Ray; foreshortened external entry in Flesh) -->
+                                <g class="pt-jiggle-part" data-pt-jiggle="vag-shaft" data-pt-origin="50 134" data-pt-mass="0.95" data-pt-action="clench-vag" data-pt-tip="{{physiology.vagTip}}">
+                                    <!-- X-Ray internal shaft + glans -->
+                                    <g class="pt-xray-only" clip-path="url(#pt-vag-shaft-clip-{{@index}})">
+                                        <g transform="translate(0, {{vagShaftTopY stats}})">
+                                            <g class="pt-vag-shaft-motion">
+                                                <path d="M 52 10 C 60 11 60.5 22 59.5 168 L 44 168 C 43 22 44 11 52 10 Z" fill="rgba(8,1,6,0.42)" />
+                                                <path class="pt-shaft-body" fill="url(#pt-shaft-skin-{{@index}})"
+                                                      d="M 43.2 13 C 42.4 36 42.2 76 42.6 170 L 57.4 170 C 57.8 76 57.6 36 56.8 13 Z" />
+                                                <path class="pt-jiggle-gleam" d="M 46.2 16 L 45.8 165" fill="none" stroke="rgba(255,244,236,0.42)" stroke-width="2.1" stroke-linecap="round" />
+                                                <path class="pt-shaft-vein" d="M 52.8 19 C 54.6 34 51.2 49 53.5 67 C 55 82 51.8 98 53.6 142" />
+                                                <path class="pt-shaft-vein-gloss" d="M 52.2 19 C 54 34 50.6 49 52.9 67 C 54.4 82 51.2 98 53 142" />
+                                                <path class="pt-shaft-sulcus" d="M 42.4 13.6 Q 50 17.8 57.6 13.6" />
+                                                <path fill="url(#pt-corona-skin-{{@index}})" stroke="rgba(90,26,38,0.48)" stroke-width="0.6"
+                                                      d="M 41.2 11.4 C 41.2 14.8 45.2 16.4 50 16.4 C 54.8 16.4 58.8 14.8 58.8 11.4 C 58.8 9.2 55 8.2 50 8.2 C 45 8.2 41.2 9.2 41.2 11.4 Z" />
+                                                <path class="pt-shaft-glans" fill="url(#pt-glans-skin-{{@index}})"
+                                                      d="M 50 0 C 55.6 0 58.8 5.2 58.4 11.2 C 58.1 13.8 54.6 15.2 50 15.2 C 45.4 15.2 41.9 13.8 41.6 11.2 C 41.2 5.2 44.4 0 50 0 Z" />
+                                                <path class="pt-jiggle-gleam" d="M 44.8 4.4 C 45.8 2.2 48.2 1.6 49.4 2.4 C 47.4 4.2 46.2 7.2 45.6 10.2 C 44.2 9.4 44.1 6.4 44.8 4.4 Z" fill="rgba(255,248,250,0.58)" />
+                                                <path d="M 43.2 12.2 Q 49.5 14.5 55.6 12.4" fill="none" stroke="rgba(255,235,240,0.45)" stroke-width="0.85" stroke-linecap="round" />
+                                                <path class="pt-shaft-meatus" d="M 50 1.4 L 50 4.3" />
+                                            </g>
+                                        </g>
+                                    </g>
+                                    <!-- Flesh Mode foreshortened external shaft emerging between full parted thighs into crotch apex -->
+                                    <g class="pt-flesh-only" mask="url(#pt-flesh-pelvis-mask-{{@index}})" data-pt-tip="{{physiology.fleshVagTip}}">
+                                        <g clip-path="url(#pt-vag-flesh-shaft-clip-{{@index}})">
+                                            <g class="pt-vag-shaft-motion">
+                                                <path d="M 44.0 122.5 C 43.3 136 42.6 151 41.8 167 L 58.2 167 C 57.4 151 56.7 136 56.0 122.5 Z"
+                                                      fill="url(#pt-flesh-entry-shaft-{{@index}})" />
+                                                <ellipse cx="50" cy="125.6" rx="7.6" ry="4.4" fill="rgba(28, 6, 12, 0.56)" />
+                                                <path d="M 47.0 128 C 46.5 140 46.0 153 45.5 166" fill="none" stroke="rgba(255,244,236,0.34)" stroke-width="2.0" stroke-linecap="round" />
+                                                <path d="M 52.2 128 C 53.0 140 51.6 152 52.6 166" fill="none" stroke="rgba(128,60,52,0.28)" stroke-width="0.85" stroke-linecap="round" />
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                                <!-- Flesh Mode stretched mucosal introitus cuff & glistening lubrication ring -->
+                                <g class="pt-flesh-only pt-no-hit">
+                                    <path data-pt-role="vulva-cuff-outer" d="{{vulvaGeometry.cuffOuterPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.82" stroke-width="1.75" stroke-linecap="round" />
+                                    <path data-pt-role="vulva-cuff-mid" d="{{vulvaGeometry.cuffMidPath}}" fill="none" stroke="{{skinPalette.mucosaBase}}" stroke-width="1.15" stroke-linecap="round" />
+                                    <path data-pt-role="vulva-cuff-hi" d="{{vulvaGeometry.cuffHiPath}}" fill="none" stroke="rgba(255, 246, 250, 0.72)" stroke-width="0.58" stroke-linecap="round" />
+                                </g>
+                                {{#if (gt stats.vag_depth_pct 100)}}
+                                <g class="pt-xray-only pt-no-hit">
+                                    {{#if (gt stats.womb_fullness_pct 0)}}
+                                    <g clip-path="url(#pt-womb-clip-{{@index}})">
+                                        <g class="pt-fluid-surge-group">
+                                            <rect class="pt-womb-liquid" fill="url(#pt-womb-semen-grad-{{@index}})" opacity="0.34" x="0" y="{{wombFillTop stats.womb_fullness_pct}}" width="100" height="{{wombFillHeight stats.womb_fullness_pct}}" />
+                                            <g class="pt-meniscus-slosh">
+                                                <ellipse class="pt-meniscus-top" cx="50" cy="{{wombFillTop stats.womb_fullness_pct}}" rx="24" ry="3.2" opacity="0.86" />
+                                            </g>
+                                        </g>
+                                    </g>
+                                    {{/if}}
+                                    <path d="M 40.5 92.4 Q 50 96.4 59.5 92.4" fill="none" stroke="rgba(255,175,204,0.68)" stroke-width="1.6" stroke-linecap="round" />
+                                </g>
+                                {{/if}}
+                                {{/if}}
 
                                 <!-- X-Ray diagnostic axis & pelvic nerve telemetry lines -->
                                 <g class="pt-xray-layer">
@@ -13401,7 +13385,7 @@ var pulse_thread_tracker_default = {
                         <div class="pt-part-hud" aria-hidden="true"></div>
                         <div class="pt-male-visuals {{#if (eq stats.sex "futanari")}}pt-futa-accent{{/if}}" style="--delta-semen-y: {{physiology.semenDeltaY}}px;">
                             <div class="pt-penis-container">
-                                <svg class="pt-penis-svg" viewBox="-6 -18 112 162" aria-hidden="true" focusable="false">
+                                <svg class="pt-penis-svg" viewBox="-6 -18 112 162" data-pt-semen-pct="{{semenPercent stats}}" aria-hidden="true" focusable="false">
                                     <defs>
                                         <clipPath id="pt-testis-clip-l-{{@index}}">
                                             <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" />
@@ -13531,6 +13515,17 @@ var pulse_thread_tracker_default = {
                                             <stop offset="64%" stop-color="{{skinPalette.mucosaBase}}" />
                                             <stop offset="100%" stop-color="{{skinPalette.mucosaDeep}}" />
                                         </linearGradient>
+                                        <linearGradient id="pt-flesh-root-bridge-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                            <stop offset="0%" stop-color="{{skinPalette.genitalBase}}" stop-opacity="0.96" />
+                                            <stop offset="55%" stop-color="{{skinPalette.genitalSub}}" stop-opacity="0.86" />
+                                            <stop offset="100%" stop-color="{{skinPalette.genitalDeep}}" stop-opacity="0" />
+                                        </linearGradient>
+                                        <linearGradient id="pt-flesh-shaft-gleam-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                            <stop offset="0%" stop-color="{{skinPalette.spec}}" stop-opacity="0.06" />
+                                            <stop offset="28%" stop-color="{{skinPalette.spec}}" stop-opacity="0.34" />
+                                            <stop offset="72%" stop-color="{{skinPalette.genitalHi}}" stop-opacity="0.24" />
+                                            <stop offset="100%" stop-color="{{skinPalette.genitalHi}}" stop-opacity="0" />
+                                        </linearGradient>
                                     </defs>
 
                                     <!-- Ambient backdrop & floor shadow -->
@@ -13566,7 +13561,7 @@ var pulse_thread_tracker_default = {
                                         <ellipse cx="50" cy="14.5" rx="2.4" ry="3.0" fill="url(#pt-flesh-male-hollow-{{@index}})" />
                                         <ellipse cx="50" cy="14.4" rx="1.2" ry="1.65" fill="{{skinPalette.crease}}" opacity="0.58" />
                                         <!-- Soft Diffused Cast Shadow of Scaled Phallus & Scrotum Against Abdomen/Thighs -->
-                                        <ellipse cx="50" cy="58" rx="11.5" ry="28" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.92" />
+                                        <ellipse data-pt-role="male-flesh-shaft-shadow" cx="{{maleGeometry.fleshShaftShadowX}}" cy="{{maleGeometry.fleshShaftShadowY}}" rx="11.5" ry="28" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.92" />
                                         <ellipse cx="38" cy="114" rx="8.5" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.90" />
                                         <ellipse cx="62" cy="114" rx="8.5" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.90" />
                                         {{else}}
@@ -13586,34 +13581,33 @@ var pulse_thread_tracker_default = {
                                         <!-- Soft Feminine Bikini-Line Creases & Inner-Thigh Cradling Shadows -->
                                         <ellipse cx="29.5" cy="76" rx="3.8" ry="19" transform="rotate(-34 29.5 76)" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.66" />
                                         <ellipse cx="70.5" cy="76" rx="3.8" ry="19" transform="rotate(34 70.5 76)" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.66" />
-                                        <ellipse cx="50" cy="58" rx="11.0" ry="27" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.88" />
+                                        <ellipse data-pt-role="male-flesh-shaft-shadow" cx="{{maleGeometry.fleshShaftShadowX}}" cy="{{maleGeometry.fleshShaftShadowY}}" rx="11.0" ry="27" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.88" />
                                         <ellipse cx="40" cy="115" rx="7.8" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
                                         <ellipse cx="60" cy="115" rx="7.8" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
                                         {{/if}}
                                     </g>
 
-                                    <!-- Sculpted Bilobed Scrotal Sac + Independent Left/Right Testes (pendulum & soft-body jiggle) -->
-                                    <g class="pt-jiggle-part pt-scrotum-unit" data-pt-jiggle="scrotum" data-pt-origin="50 78" data-pt-mass="{{physiology.scrotumMass}}">
-                                        <!-- X-RAY CUTAWAY SCROTAL SAC & VAS DEFERENS -->
+                                    <!-- Root-Welded Elastic Bilobed Scrotal Sac + Independent Left/Right Testes -->
+                                    <g class="pt-jiggle-part pt-scrotum-unit" data-pt-jiggle="scrotum" data-pt-origin="50 84" data-pt-mass="{{physiology.scrotumMass}}">
+                                        <!-- X-RAY CUTAWAY SCROTAL SAC & DYNAMIC VAS DEFERENS -->
                                         <g class="pt-xray-only" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
-                                            <path class="pt-scrotum-sac" fill="url(#pt-scrotum-grad-{{@index}})"
-                                                  d="M 34 78 C 20 82 10 96 12 113 C 14 128 24 136 37 135 C 44 134.5 48 130.5 50 127.5 C 52 130.5 56 134.5 63 135 C 76 136 86 128 88 113 C 90 96 80 82 66 78 Z" />
-                                            <path d="M 50 86 C 49.6 102 50.4 114 50 127" fill="none" stroke="rgba(16,4,12,0.45)" stroke-width="1.6" stroke-linecap="round" />
-                                            <path class="pt-jiggle-gleam" d="M 16.5 103 C 15.5 113 18.5 123 25 129" fill="none" stroke="rgba(255,235,244,0.22)" stroke-width="1.3" stroke-linecap="round" />
-                                            <path class="pt-vas-deferens" d="M 27 89 C 30 78 39 74 44 64 M 73 89 C 70 78 61 74 56 64" />
-                                            <path class="pt-vas-pulse" d="M 27 89 C 30 78 39 74 44 64 M 73 89 C 70 78 61 74 56 64" />
+                                            <path data-pt-role="male-xray-sac" class="pt-scrotum-sac" fill="url(#pt-scrotum-grad-{{@index}})" d="{{maleGeometry.xraySacPath}}" />
+                                            <path data-pt-role="male-xray-raphe" d="{{maleGeometry.xrayRaphePath}}" fill="none" stroke="rgba(16,4,12,0.45)" stroke-width="1.6" stroke-linecap="round" />
+                                            <path data-pt-role="male-xray-sac-gleam" d="{{maleGeometry.xraySacGleamPath}}" fill="none" stroke="rgba(255,235,244,0.22)" stroke-width="1.3" stroke-linecap="round" />
+                                            <path data-pt-role="male-xray-vas" class="pt-vas-deferens" d="{{maleGeometry.xrayVasPath}}" />
+                                            <path data-pt-role="male-xray-vas-pulse" class="pt-vas-pulse" d="{{maleGeometry.xrayVasPath}}" />
                                         </g>
 
-                                        <!-- FLESH MODE: Naturally Proportioned Pendulous Asymmetrical Scrotal Sac (x=31..69, y=83..118.5) -->
+                                        <!-- FLESH MODE: Root-Welded Pendulous Asymmetrical Scrotal Sac -->
                                         <g class="pt-flesh-only" data-pt-action="pulse-male" data-pt-tip="{{physiology.fleshTestesTip}}">
                                             <ellipse cx="50" cy="103" rx="24" ry="22" fill="transparent" />
-                                            <path d="M 41.5 82.5 C 34.5 85.8 30.8 94.2 31.4 105.2 C 32.0 114.2 37.5 119.2 44.2 118.6 C 47.6 118.2 49.4 115.8 50.2 113.8 C 51.4 115.4 53.6 117.2 57.2 116.9 C 63.8 116.4 68.4 111.2 68.6 102.8 C 68.8 93.2 64.2 85.4 58.5 82.5 Z"
-                                                  fill="url(#pt-flesh-scrotum-sac-{{@index}})" />
-                                            <ellipse cx="50.2" cy="103" rx="3.8" ry="13.5" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
+                                            <path data-pt-role="male-flesh-sac" d="{{maleGeometry.fleshSacPath}}" fill="url(#pt-flesh-scrotum-sac-{{@index}})" />
+                                            <ellipse data-pt-role="male-flesh-sac-cleft" cx="{{maleGeometry.fleshSacCleftX}}" cy="{{maleGeometry.fleshSacCleftY}}" rx="3.8" ry="{{maleGeometry.fleshSacCleftRY}}" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.84" />
                                         </g>
-                                        <!-- LEFT TESTIS SOFT-BODY JIGGLE UNIT -->
-                                        <g class="pt-jiggle-part pt-testis-unit" data-pt-jiggle="testis-l" data-pt-origin="34 86" data-pt-mass="{{physiology.scrotumMass}}">
-                                            <g class="pt-xray-only" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
+
+                                        <!-- LEFT TESTIS CONTINUUM SOFT-BODY UNIT -->
+                                        <g class="pt-jiggle-part pt-testis-unit" data-pt-jiggle="testis-l" data-pt-origin="38 90" data-pt-mass="{{physiology.scrotumMass}}">
+                                            <g class="pt-xray-only" data-pt-role="male-xray-testis-l" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
                                                 <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="url(#pt-testicle-cav-{{@index}})" />
                                                 <path class="pt-epididymis" d="M 20 100 C 21 90 28 85 36 87" />
                                                 <g clip-path="url(#pt-testis-clip-l-{{@index}})" pointer-events="none">
@@ -13630,19 +13624,17 @@ var pulse_thread_tracker_default = {
                                                     <rect x="40" y="84" width="10" height="48" fill="rgba(20,6,18,0.22)" />
                                                 </g>
                                                 <ellipse class="pt-testicle-wall" cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="none" />
-                                                <path class="pt-jiggle-gleam" d="M 23.5 96 C 21.5 102 21.5 109 23.8 115" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6" stroke-linecap="round" pointer-events="none" />
+                                                <path d="M 23.5 96 C 21.5 102 21.5 109 23.8 115" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6" stroke-linecap="round" pointer-events="none" />
                                             </g>
-                                            <!-- FLESH MODE: Naturally Scaled Left Scrotal Lobe Volume -->
+                                            <!-- FLESH MODE: Left Scrotal Lobe Volume (constrained smoothly inside elastic sac) -->
                                             <g class="pt-flesh-only" data-pt-action="pulse-male" data-pt-tip="{{physiology.fleshTestesTip}}">
-                                                <g class="pt-flesh-scrotum-lobe">
-                                                    <ellipse cx="40.6" cy="104.2" rx="9.2" ry="12.2" transform="rotate(5 40.6 104.2)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" />
-                                                </g>
+                                                <ellipse data-pt-role="male-flesh-lobe-l" cx="{{maleGeometry.fleshLobeLX}}" cy="{{maleGeometry.fleshLobeLY}}" rx="{{maleGeometry.fleshLobeLRX}}" ry="{{maleGeometry.fleshLobeLRY}}" transform="rotate({{maleGeometry.fleshLobeLRot}} {{maleGeometry.fleshLobeLX}} {{maleGeometry.fleshLobeLY}})" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" />
                                             </g>
                                         </g>
 
-                                        <!-- RIGHT TESTIS SOFT-BODY JIGGLE UNIT -->
-                                        <g class="pt-jiggle-part pt-testis-unit" data-pt-jiggle="testis-r" data-pt-origin="66 86" data-pt-mass="{{physiology.scrotumMass}}">
-                                            <g class="pt-xray-only" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
+                                        <!-- RIGHT TESTIS CONTINUUM SOFT-BODY UNIT -->
+                                        <g class="pt-jiggle-part pt-testis-unit" data-pt-jiggle="testis-r" data-pt-origin="62 90" data-pt-mass="{{physiology.scrotumMass}}">
+                                            <g class="pt-xray-only" data-pt-role="male-xray-testis-r" data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
                                                 <ellipse cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="url(#pt-testicle-cav-{{@index}})" />
                                                 <path class="pt-epididymis" d="M 80 100 C 79 90 72 85 64 87" />
                                                 <g clip-path="url(#pt-testis-clip-r-{{@index}})" pointer-events="none">
@@ -13659,90 +13651,132 @@ var pulse_thread_tracker_default = {
                                                     <rect x="77" y="84" width="10" height="48" fill="rgba(20,6,18,0.24)" />
                                                 </g>
                                                 <ellipse class="pt-testicle-wall" cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="none" />
-                                                <path class="pt-jiggle-gleam" d="M 59.5 96 C 57.8 102 58 109 60.2 115" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round" pointer-events="none" />
+                                                <path d="M 59.5 96 C 57.8 102 58 109 60.2 115" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round" pointer-events="none" />
                                             </g>
-                                            <!-- FLESH MODE: Naturally Scaled Right Scrotal Lobe Volume (subtly higher natural hang) -->
+                                            <!-- FLESH MODE: Right Scrotal Lobe Volume (subtly higher natural hang) -->
                                             <g class="pt-flesh-only" data-pt-action="pulse-male" data-pt-tip="{{physiology.fleshTestesTip}}">
-                                                <g class="pt-flesh-scrotum-lobe">
-                                                    <ellipse cx="59.4" cy="102.2" rx="8.8" ry="11.4" transform="rotate(-5 59.4 102.2)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" />
-                                                </g>
+                                                <ellipse data-pt-role="male-flesh-lobe-r" cx="{{maleGeometry.fleshLobeRX}}" cy="{{maleGeometry.fleshLobeRY}}" rx="{{maleGeometry.fleshLobeRRX}}" ry="{{maleGeometry.fleshLobeRRY}}" transform="rotate({{maleGeometry.fleshLobeRRot}} {{maleGeometry.fleshLobeRX}} {{maleGeometry.fleshLobeRY}})" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" />
                                             </g>
                                         </g>
 
-                                        <!-- FLESH MODE: Subtle Anatomical Median Scrotal Raphe -->
+                                        <!-- FLESH MODE: Seamless Anatomical Median Scrotal Raphe -->
                                         <g class="pt-flesh-only pt-no-hit">
-                                            <path d="M 50 88.5 C 49.7 98.5 50.3 106.5 50.2 113.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.44" stroke-width="0.95" stroke-linecap="round" />
+                                            <path data-pt-role="male-flesh-raphe" d="{{maleGeometry.fleshRaphePath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.44" stroke-width="0.95" stroke-linecap="round" />
                                         </g>
                                     </g>
 
-                                    <!-- Cast shadow of shaft base onto upper scrotum (mode-sized) -->
-                                    <ellipse class="pt-xray-only" cx="50" cy="84" rx="16.5" ry="5.8" fill="rgba(24,6,12,0.48)" pointer-events="none" />
-                                    <ellipse class="pt-flesh-only" cx="50" cy="86.5" rx="10.2" ry="3.8" fill="rgba(24,6,12,0.46)" pointer-events="none" />
+                                    <!-- Seamless Penoscrotal Root Bridge & Dynamic Underside Shadow (moves 1:1 with live shaft root) -->
+                                    <ellipse data-pt-role="male-xray-root-shadow" class="pt-xray-only" cx="{{maleGeometry.xrayRootShadowX}}" cy="{{maleGeometry.xrayRootShadowY}}" rx="16.5" ry="5.8" fill="rgba(24,6,12,0.48)" pointer-events="none" />
+                                    <g class="pt-flesh-only pt-no-hit">
+                                        <path data-pt-role="male-flesh-root-bridge" d="{{maleGeometry.fleshRootBridgePath}}" fill="url(#pt-flesh-root-bridge-{{@index}})" />
+                                        <path data-pt-role="male-flesh-root-shadow" d="{{maleGeometry.fleshRootShadowPath}}" fill="{{skinPalette.crease}}" opacity="0.34" />
+                                    </g>
 
-                                    <!-- Erect 3D Shaft & Glans (outer cantilever spring-jiggle + secondary glans follow-through) -->
-                                    <g class="pt-jiggle-part pt-penis-unit" data-pt-jiggle="penis" data-pt-origin="50 85" data-pt-mass="1.0">
+                                    <!-- Erect 3D Shaft & Glans (Root-Pinned Elastic Cantilever Beam + Tangent Glans Follow-Through) -->
+                                    <g class="pt-jiggle-part pt-penis-unit" data-pt-jiggle="penis" data-pt-origin="50 86" data-pt-mass="1.0">
                                         <g class="pt-male-shaft-group" data-pt-action="pulse-male" data-pt-tip="{{physiology.maleTip}}">
                                             <!-- X-RAY CUTAWAY SHAFT & URETHRA -->
                                             <g class="pt-xray-only">
-                                                <path class="pt-penis-shaft-body" fill="url(#pt-male-shaft-grad-{{@index}})"
-                                                      d="M 35.8 84 C 34.8 66 34.5 46 36.2 28 L 63.8 28 C 65.5 46 65.2 66 64.2 84 C 60 88.5 40 88.5 35.8 84 Z" />
-                                                <path class="pt-penis-urethra pt-no-hit" d="M 50 18 L 50 82" />
-                                                <path class="pt-vas-pulse pt-no-hit" d="M 50 82 L 50 12" />
-                                                <path class="pt-jiggle-gleam" d="M 41.2 31 C 40.4 49 40.6 66 41.4 81" fill="none" stroke="rgba(255,244,238,0.42)" stroke-width="2.7" stroke-linecap="round" />
-                                                <path class="pt-shaft-vein" d="M 55.2 33 C 58 45 52.8 58 56.2 71 C 57.4 76 55.2 81 53.5 84" />
-                                                <path class="pt-shaft-vein-gloss" d="M 54.5 33 C 57.3 45 52.1 58 55.5 71" />
-                                                <path class="pt-shaft-sulcus" d="M 35.6 29.2 Q 50 36.2 64.4 29.2" />
+                                                <path data-pt-role="male-xray-shaft" class="pt-penis-shaft-body" fill="url(#pt-male-shaft-grad-{{@index}})" d="{{maleGeometry.xrayShaftPath}}" />
+                                                <path data-pt-role="male-xray-urethra" class="pt-penis-urethra pt-no-hit" d="{{maleGeometry.xrayUrethraPath}}" />
+                                                <path data-pt-role="male-xray-vas-pulse-shaft" class="pt-vas-pulse pt-no-hit" d="{{maleGeometry.xrayVasPulseShaftPath}}" />
+                                                <path data-pt-role="male-xray-shaft-gleam" d="{{maleGeometry.xrayShaftGleamPath}}" fill="none" stroke="rgba(255,244,238,0.42)" stroke-width="2.7" stroke-linecap="round" />
+                                                <path data-pt-role="male-xray-shaft-vein" class="pt-shaft-vein" d="{{maleGeometry.xrayShaftVeinPath}}" />
+                                                <path data-pt-role="male-xray-shaft-vein-gloss" class="pt-shaft-vein-gloss" d="{{maleGeometry.xrayShaftVeinGlossPath}}" />
+                                                <path data-pt-role="male-xray-sulcus" class="pt-shaft-sulcus" d="{{maleGeometry.xraySulcusPath}}" />
                                             </g>
 
-                                            <!-- FLESH MODE: Naturally Proportioned Skin-Matched Erect Shaft (x=41.8..58.2, root y=86.5 -> neck y=42.5) -->
+                                            <!-- FLESH MODE: Root-Welded Skin-Matched Erect Shaft -->
                                             <g class="pt-flesh-only">
                                                 <rect x="36" y="24" width="28" height="65" rx="12" fill="transparent" />
-                                                <ellipse cx="50" cy="86.5" rx="10.5" ry="4.4" fill="{{skinPalette.genitalSub}}" opacity="0.58" />
-                                                <path d="M 41.4 86.5 C 41.7 73 42.2 57 42.8 42.2 L 57.2 42.2 C 57.8 57 58.3 73 58.6 86.5 C 55.6 89.2 44.4 89.2 41.4 86.5 Z"
-                                                      fill="url(#pt-flesh-shaft-cyl-{{@index}})" />
-                                                <ellipse cx="47.8" cy="64" rx="3.5" ry="18" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" opacity="0.84" />
-                                                <!-- Subtle Subsurface Dorsal Vein & Prepuce Transition Fold -->
-                                                <path d="M 52.0 45 C 53.2 55 51.0 65 52.5 76 C 53.0 80 52.2 83.5 51.4 86" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.32" stroke-width="1.15" stroke-linecap="round" />
-                                                <path d="M 51.7 45 C 52.9 55 50.7 65 52.2 76" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.72" stroke-linecap="round" />
-                                                <path d="M 42.5 47.4 Q 50 49.8 57.5 47.4" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.34" stroke-width="0.9" stroke-linecap="round" />
-                                                <path d="M 42.2 43.0 C 45.2 46.6 54.8 46.6 57.8 43.0" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.66" stroke-width="1.65" stroke-linecap="round" />
+                                                <path data-pt-role="male-flesh-shaft" d="{{maleGeometry.fleshShaftPath}}" fill="url(#pt-flesh-shaft-cyl-{{@index}})" />
+                                                <path data-pt-role="male-flesh-shaft-gleam" d="{{maleGeometry.fleshShaftGleamPath}}" fill="none" stroke="url(#pt-flesh-shaft-gleam-{{@index}})" stroke-width="3.6" stroke-linecap="round" />
+                                                <path data-pt-role="male-flesh-shaft-vein" d="{{maleGeometry.fleshShaftVeinPath}}" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.21" stroke-width="0.92" stroke-linecap="round" />
+                                                <path data-pt-role="male-flesh-shaft-vein-tint" d="{{maleGeometry.fleshShaftVeinTintPath}}" fill="none" stroke="{{skinPalette.vein}}" stroke-opacity="0.72" stroke-width="0.62" stroke-linecap="round" />
+                                                <path data-pt-role="male-flesh-prepuce" d="{{maleGeometry.fleshPrepucePath}}" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.34" stroke-width="0.9" stroke-linecap="round" />
+                                                <path data-pt-role="male-flesh-sulcus" d="{{maleGeometry.fleshSulcusPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.66" stroke-width="1.65" stroke-linecap="round" />
                                             </g>
 
-                                            <g class="pt-jiggle-tip">
-                                                <!-- X-RAY GLANS -->
-                                                <g class="pt-xray-only">
-                                                    <path fill="url(#pt-male-corona-grad-{{@index}})" stroke="rgba(85,24,38,0.45)" stroke-width="0.7"
-                                                          d="M 33.4 25.4 C 33.4 30.8 40.5 33.6 50 33.6 C 59.5 33.6 66.6 30.8 66.6 25.4 C 66.6 21.8 59.5 20.4 50 20.4 C 40.5 20.4 33.4 21.8 33.4 25.4 Z" />
-                                                    <path class="pt-penis-glans-body" fill="url(#pt-male-glans-grad-{{@index}})"
-                                                          d="M 50 2.5 C 59.2 2.5 66.2 12 65.8 24.4 C 65.4 29.4 58.6 31.6 50 31.6 C 41.4 31.6 34.6 29.4 34.2 24.4 C 33.8 12 40.8 2.5 50 2.5 Z" />
-                                                    <path class="pt-jiggle-gleam" d="M 40.5 11.4 C 42.4 7.2 46.2 5.4 48.6 6.8 C 45.2 10.2 43.2 15.8 42.4 21.4 C 39.8 20.2 39.2 14.8 40.5 11.4 Z" fill="rgba(255,248,252,0.58)" />
-                                                    <path d="M 37.5 27.6 Q 50 31.2 61.5 27.6" fill="none" stroke="rgba(255,235,242,0.44)" stroke-width="1.15" stroke-linecap="round" />
-                                                    <path class="pt-shaft-meatus" d="M 50 5.5 L 50 11" />
-                                                </g>
-                                                <!-- FLESH MODE: Naturally Scaled Heart-Contoured Glans & Coronal Ridge (tip at y=26.2) -->
-                                                <g class="pt-flesh-only">
-                                                    <path d="M 40.9 41.2 C 40.9 44.2 45.0 45.6 50 44.4 C 55.0 45.6 59.1 44.2 59.1 41.2 C 59.1 39.0 55.1 38.0 50 38.0 C 44.9 38.0 40.9 39.0 40.9 41.2 Z"
-                                                          fill="url(#pt-flesh-corona-rim-{{@index}})" />
-                                                    <path d="M 50 26.2 C 55.2 26.2 58.9 32.2 58.7 40.2 C 58.6 43.0 54.9 44.4 50 43.3 C 45.1 44.4 41.4 43.0 41.3 40.2 C 41.1 32.2 44.8 26.2 50 26.2 Z"
-                                                          fill="url(#pt-flesh-glans-dome-{{@index}})" />
-                                                    <ellipse cx="47.0" cy="33.8" rx="3.8" ry="5.6" transform="rotate(-14 47.0 33.8)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" opacity="0.92" />
-                                                    <path d="M 42.8 42.0 C 45.5 43.6 48.0 43.3 49.5 42.7 M 57.2 42.0 C 54.5 43.6 52.0 43.3 50.5 42.7"
-                                                          fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.28" stroke-width="0.72" stroke-linecap="round" />
-                                                    <path d="M 50 27.6 L 50 31.2" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.72" stroke-width="0.92" stroke-linecap="round" />
-                                                    <path d="M 49.45 28.0 L 49.45 30.6" fill="none" stroke="{{skinPalette.mucosaHi}}" stroke-opacity="0.45" stroke-width="0.42" stroke-linecap="round" />
-                                                </g>
+                                            <!-- X-RAY GLANS + EASTER EGG SEMEN EMITTER -->
+                                            <g class="pt-xray-only" data-pt-role="male-xray-glans">
+                                                <path fill="url(#pt-male-corona-grad-{{@index}})" stroke="rgba(85,24,38,0.45)" stroke-width="0.7"
+                                                      d="M 33.4 25.4 C 33.4 30.8 40.5 33.6 50 33.6 C 59.5 33.6 66.6 30.8 66.6 25.4 C 66.6 21.8 59.5 20.4 50 20.4 C 40.5 20.4 33.4 21.8 33.4 25.4 Z" />
+                                                <path class="pt-penis-glans-body" fill="url(#pt-male-glans-grad-{{@index}})"
+                                                      d="M 50 2.5 C 59.2 2.5 66.2 12 65.8 24.4 C 65.4 29.4 58.6 31.6 50 31.6 C 41.4 31.6 34.6 29.4 34.2 24.4 C 33.8 12 40.8 2.5 50 2.5 Z" />
+                                                <path d="M 40.5 11.4 C 42.4 7.2 46.2 5.4 48.6 6.8 C 45.2 10.2 43.2 15.8 42.4 21.4 C 39.8 20.2 39.2 14.8 40.5 11.4 Z" fill="rgba(255,248,252,0.58)" />
+                                                <path d="M 37.5 27.6 Q 50 31.2 61.5 27.6" fill="none" stroke="rgba(255,235,242,0.44)" stroke-width="1.15" stroke-linecap="round" />
+                                                <path class="pt-shaft-meatus" d="M 50 5.5 L 50 11" />
                                                 {{#if (gt (semenPercent stats) 55)}}
-                                                <g class="pt-xray-only">
-                                                    <circle class="pt-penis-precum" cx="50" cy="4.4" r="2.1" />
-                                                    <circle cx="49.3" cy="3.8" r="0.65" fill="#ffffff" />
+                                                <circle class="pt-penis-precum" cx="50" cy="4.4" r="2.1" />
+                                                <circle cx="49.3" cy="3.8" r="0.65" fill="#ffffff" />
+                                                {{/if}}
+                                                <g class="pt-easter-semen" transform="translate(50, 5.2)" pointer-events="none">
+                                                    <g class="pt-semen-leak-group">
+                                                        <g class="pt-semen-glans-trail">
+                                                            <path d="M 0 -0.2 C -1.2 5.8 -2.9 13.2 -3.5 21.8" fill="none" stroke="rgba(248,242,255,0.68)" stroke-width="2.2" stroke-linecap="round" />
+                                                            <path d="M -0.35 -0.2 C -1.5 5.8 -3.2 13.2 -3.8 21.8" fill="none" stroke="#ffffff" stroke-width="0.75" stroke-linecap="round" />
+                                                            <path d="M -6.4 21.3 Q -3.5 23.8 -0.6 21.8 Q -3.5 22.6 -6.4 21.3 Z" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                        </g>
+                                                        <g class="pt-semen-meatus-bead">
+                                                            <ellipse cx="0" cy="-0.85" rx="2.9" ry="2.15" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-0.85" cy="-1.45" r="0.72" fill="#ffffff" />
+                                                        </g>
+                                                        <path class="pt-semen-leak-thread" d="M -4.1 22.1 Q -3.5 26.8 -3.5 31.4 Q -3.5 26.8 -2.9 22.1 Z" fill="rgba(250,246,255,0.88)" />
+                                                        <g class="pt-semen-leak-drop-a">
+                                                            <path d="M -3.5 22.2 C -3.5 22.2 -1.25 25.6 -1.25 27.1 C -1.25 28.4 -2.26 29.35 -3.5 29.35 C -4.74 29.35 -5.75 28.4 -5.75 27.1 C -5.75 25.6 -3.5 22.2 -3.5 22.2 Z" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-4.2" cy="26.5" r="0.62" fill="#ffffff" />
+                                                        </g>
+                                                        <g class="pt-semen-leak-drop-b">
+                                                            <path d="M -3.5 22.4 C -3.5 22.4 -1.75 25.1 -1.75 26.3 C -1.75 27.35 -2.53 28.1 -3.5 28.1 C -4.47 28.1 -5.25 27.35 -5.25 26.3 C -5.25 25.1 -3.5 22.4 -3.5 22.4 Z" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-4.05" cy="25.8" r="0.5" fill="#ffffff" />
+                                                        </g>
+                                                        <g class="pt-semen-tip-ooze">
+                                                            <ellipse cx="2.4" cy="3.8" rx="1.35" ry="2.0" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="1.95" cy="3.1" r="0.46" fill="#ffffff" />
+                                                        </g>
+                                                    </g>
+                                                    <g class="pt-semen-shoot-group">
+                                                        <circle class="pt-semen-meatus-flash" cx="0" cy="-1.2" r="3.4" fill="rgba(255,255,255,0.88)" />
+                                                        <path class="pt-semen-rope-outer pt-spurt-1" pathLength="100" stroke-width="3.1" d="M 0 -1.0 C -3.2 -19.5 -13.8 -22.0 -23.5 -5.5" />
+                                                        <path class="pt-semen-rope-core pt-spurt-1" pathLength="100" stroke-width="1.25" d="M 0 -1.0 C -3.2 -19.5 -13.8 -22.0 -23.5 -5.5" />
+                                                        <path class="pt-semen-rope-outer pt-spurt-2" pathLength="100" stroke-width="2.7" d="M 0 -1.0 C 3.0 -18.0 12.8 -20.2 21.8 -4.0" />
+                                                        <path class="pt-semen-rope-core pt-spurt-2" pathLength="100" stroke-width="1.1" d="M 0 -1.0 C 3.0 -18.0 12.8 -20.2 21.8 -4.0" />
+                                                        <path class="pt-semen-rope-outer pt-spurt-3" pathLength="100" stroke-width="2.35" d="M 0 -1.0 C -1.6 -13.5 -7.8 -15.0 -13.2 -1.5" />
+                                                        <path class="pt-semen-rope-core pt-spurt-3" pathLength="100" stroke-width="0.95" d="M 0 -1.0 C -1.6 -13.5 -7.8 -15.0 -13.2 -1.5" />
+                                                        <path class="pt-semen-rope-outer pt-spurt-4" pathLength="100" stroke-width="2.15" d="M 0 -1.0 C 1.5 -8.2 6.2 -9.0 9.6 4.5" />
+                                                        <path class="pt-semen-rope-core pt-spurt-4" pathLength="100" stroke-width="0.85" d="M 0 -1.0 C 1.5 -8.2 6.2 -9.0 9.6 4.5" />
+                                                        <g class="pt-semen-glob pt-glob-1a">
+                                                            <ellipse cx="0" cy="-1" rx="2.1" ry="1.55" transform="rotate(-28)" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-0.6" cy="-1.4" r="0.55" fill="#ffffff" />
+                                                        </g>
+                                                        <circle class="pt-semen-glob pt-glob-1b" cx="0" cy="-1" r="1.35" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                        <g class="pt-semen-glob pt-glob-2a">
+                                                            <ellipse cx="0" cy="-1" rx="1.95" ry="1.45" transform="rotate(26)" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                            <circle cx="-0.5" cy="-1.35" r="0.5" fill="#ffffff" />
+                                                        </g>
+                                                        <circle class="pt-semen-glob pt-glob-2b" cx="0" cy="-1" r="1.25" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                        <circle class="pt-semen-glob pt-glob-3" cx="0" cy="-1" r="1.55" fill="url(#pt-semen-drop-grad-{{@index}})" />
+                                                    </g>
                                                 </g>
-                                                <g class="pt-flesh-only">
-                                                    <circle class="pt-penis-precum" cx="50" cy="26.0" r="1.4" />
-                                                    <circle cx="49.5" cy="25.6" r="0.45" fill="#ffffff" />
-                                                </g>
+                                            </g>
+
+                                            <!-- FLESH MODE GLANS + TANGENT-MOUNTED EASTER EGG SEMEN EMITTER -->
+                                            <g class="pt-flesh-only" data-pt-role="male-flesh-glans">
+                                                <path d="M 40.9 41.2 C 40.9 44.2 45.0 45.6 50 44.4 C 55.0 45.6 59.1 44.2 59.1 41.2 C 59.1 39.0 55.1 38.0 50 38.0 C 44.9 38.0 40.9 39.0 40.9 41.2 Z"
+                                                      fill="url(#pt-flesh-corona-rim-{{@index}})" />
+                                                <path d="M 50 26.2 C 55.2 26.2 58.9 32.2 58.7 40.2 C 58.6 43.0 54.9 44.4 50 43.3 C 45.1 44.4 41.4 43.0 41.3 40.2 C 41.1 32.2 44.8 26.2 50 26.2 Z"
+                                                      fill="url(#pt-flesh-glans-dome-{{@index}})" />
+                                                <ellipse cx="47.0" cy="33.8" rx="3.8" ry="5.6" transform="rotate(-14 47.0 33.8)" fill="url(#pt-flesh-scrotum-lobe-{{@index}})" opacity="0.92" />
+                                                <path d="M 42.8 42.0 C 45.5 43.6 48.0 43.3 49.5 42.7 M 57.2 42.0 C 54.5 43.6 52.0 43.3 50.5 42.7"
+                                                      fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.28" stroke-width="0.72" stroke-linecap="round" />
+                                                <path d="M 50 27.6 L 50 31.2" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.72" stroke-width="0.92" stroke-linecap="round" />
+                                                <path d="M 49.45 28.0 L 49.45 30.6" fill="none" stroke="{{skinPalette.mucosaHi}}" stroke-opacity="0.45" stroke-width="0.42" stroke-linecap="round" />
+                                                {{#if (gt (semenPercent stats) 55)}}
+                                                <circle class="pt-penis-precum" cx="50" cy="26.0" r="1.4" />
+                                                <circle cx="49.5" cy="25.6" r="0.45" fill="#ffffff" />
                                                 {{/if}}
                                                 <!-- Easter Egg: Up/Down Stroke Semen Leak & Multi-Rope Ballistic Semen Shoot -->
-                                                <g class="pt-easter-semen" transform="translate(50, 5.2)" pointer-events="none">
+                                                <g class="pt-easter-semen" transform="translate(50, 26.8) scale(0.68)" pointer-events="none">
                                                     <!-- Stage 1: Gentle/Moderate Stroke Leak (meatus bead + glans rivulet + corona drip) -->
                                                     <g class="pt-semen-leak-group">
                                                         <g class="pt-semen-glans-trail">
@@ -13854,7 +13888,7 @@ var pulse_thread_tracker_default = {
                 <div class="pt-bio-zone pt-zone-anal {{#if physiology.isAnalPenetrated}}is-penetrated{{/if}} {{#if physiology.isProstateHit}}is-prostate-hit{{/if}} {{#if physiology.evtAnalFillSurge}}evt-fill-surge{{/if}} {{#if physiology.evtAnalThrustIn}}evt-thrust-in{{/if}} {{#if physiology.evtProstateSpike}}evt-prostate-spike{{/if}}">
                         <div class="pt-part-hud" aria-hidden="true"></div>
                         <div class="pt-anal-vessel" style="--delta-fill-y: {{physiology.analFillDeltaY}}px; --delta-thrust-y: {{physiology.analThrustDeltaY}}px;">
-                            <svg class="pt-anal-svg" viewBox="-4 0 108 136" aria-hidden="true" focusable="false">
+                            <svg class="pt-anal-svg" viewBox="-4 0 108 136" data-pt-frame="{{#if (isMascFrame stats)}}masc{{else}}fem{{/if}}" data-pt-penetrated="{{#if (gt stats.anal_depth_pct 0)}}1{{else}}0{{/if}}" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-anal-clip-{{@index}}">
                                         <path d="M 40 15 C 32 30 24 50 28 80 C 30 95 42 105 45 106 C 48 107 52 107 55 106 C 58 105 70 95 72 80 C 76 50 68 30 60 15 C 55 20 45 20 40 15 Z" />
@@ -13976,9 +14010,37 @@ var pulse_thread_tracker_default = {
                                         <stop offset="100%" stop-color="{{skinPalette.base}}" stop-opacity="0" />
                                     </radialGradient>
                                     <linearGradient id="pt-flesh-glute-under-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.64" />
-                                        <stop offset="50%" stop-color="{{skinPalette.deep}}" stop-opacity="0.30" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.52" />
+                                        <stop offset="44%" stop-color="{{skinPalette.deep}}" stop-opacity="0.22" />
+                                        <stop offset="82%" stop-color="{{skinPalette.deep}}" stop-opacity="0.04" />
                                         <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0" />
+                                    </linearGradient>
+                                    <linearGradient id="pt-flesh-glute-crescent-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="{{skinPalette.sub}}" stop-opacity="0" />
+                                        <stop offset="48%" stop-color="{{skinPalette.sub}}" stop-opacity="0.28" />
+                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.46" />
+                                    </linearGradient>
+                                    <!-- Feathered Horizontal Infragluteal Sulcus Crease Gradients (0 opacity at outer hip -> soft plush crease -> tapered medial hollow!) -->
+                                    <linearGradient id="pt-flesh-glute-crease-l-{{@index}}" gradientUnits="userSpaceOnUse" x1="7" y1="98" x2="48" y2="98">
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0" />
+                                        <stop offset="22%" stop-color="{{skinPalette.deep}}" stop-opacity="0.34" />
+                                        <stop offset="60%" stop-color="{{skinPalette.crease}}" stop-opacity="0.54" />
+                                        <stop offset="90%" stop-color="{{skinPalette.crease}}" stop-opacity="0.36" />
+                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.08" />
+                                    </linearGradient>
+                                    <linearGradient id="pt-flesh-glute-crease-r-{{@index}}" gradientUnits="userSpaceOnUse" x1="93" y1="98" x2="52" y2="98">
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0" />
+                                        <stop offset="22%" stop-color="{{skinPalette.deep}}" stop-opacity="0.34" />
+                                        <stop offset="60%" stop-color="{{skinPalette.crease}}" stop-opacity="0.54" />
+                                        <stop offset="90%" stop-color="{{skinPalette.crease}}" stop-opacity="0.36" />
+                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.08" />
+                                    </linearGradient>
+                                    <!-- Soft Vertical Intergluteal Cleft Fade (dissolves cleanly into sacrum above and perianal hollow below!) -->
+                                    <linearGradient id="pt-flesh-cleft-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="38" x2="50" y2="87">
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.06" />
+                                        <stop offset="18%" stop-color="{{skinPalette.crease}}" stop-opacity="0.46" />
+                                        <stop offset="74%" stop-color="{{skinPalette.crease}}" stop-opacity="0.56" />
+                                        <stop offset="100%" stop-color="{{skinPalette.deep}}" stop-opacity="0.14" />
                                     </linearGradient>
                                     <radialGradient id="pt-flesh-anal-blush-{{@index}}" cx="50%" cy="50%" r="50%">
                                         <stop offset="0%" stop-color="{{skinPalette.blush}}" stop-opacity="0.32" />
@@ -13986,9 +14048,9 @@ var pulse_thread_tracker_default = {
                                         <stop offset="100%" stop-color="{{skinPalette.blush}}" stop-opacity="0" />
                                     </radialGradient>
                                     <radialGradient id="pt-flesh-rosette-{{@index}}" cx="50%" cy="48%" r="50%">
-                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.88" />
-                                        <stop offset="42%" stop-color="{{skinPalette.mucosaDeep}}" stop-opacity="0.72" />
-                                        <stop offset="76%" stop-color="{{skinPalette.genitalDeep}}" stop-opacity="0.38" />
+                                        <stop offset="0%" stop-color="{{skinPalette.crease}}" stop-opacity="0.74" />
+                                        <stop offset="40%" stop-color="{{skinPalette.mucosaDeep}}" stop-opacity="0.54" />
+                                        <stop offset="74%" stop-color="{{skinPalette.genitalDeep}}" stop-opacity="0.22" />
                                         <stop offset="100%" stop-color="{{skinPalette.genitalDeep}}" stop-opacity="0" />
                                     </radialGradient>
                                     <linearGradient id="pt-flesh-anal-entry-shaft-{{@index}}" x1="0" y1="0" x2="1" y2="0">
@@ -14027,8 +14089,6 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="50" cy="17" rx="3.4" ry="15" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
                                     <ellipse cx="41" cy="27" rx="2.8" ry="2.0" transform="rotate(14 41 27)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.56" />
                                     <ellipse cx="59" cy="27" rx="2.8" ry="2.0" transform="rotate(-14 59 27)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.56" />
-                                    <path d="M 12 92 Q 30 103.5 48.2 98.8 L 45.0 113 L 11 113 Z" fill="url(#pt-flesh-glute-under-{{@index}})" />
-                                    <path d="M 88 92 Q 70 103.5 51.8 98.8 L 55.0 113 L 89 113 Z" fill="url(#pt-flesh-glute-under-{{@index}})" />
                                     <ellipse cx="26.5" cy="118" rx="12.5" ry="20" transform="rotate(3 26.5 118)" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.58" />
                                     <ellipse cx="73.5" cy="118" rx="12.5" ry="20" transform="rotate(-3 73.5 118)" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.58" />
                                     <ellipse cx="43.0" cy="118" rx="5.2" ry="16" transform="rotate(8 43.0 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
@@ -14045,9 +14105,6 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="50" cy="17" rx="3.8" ry="14" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
                                     <ellipse cx="39" cy="24.5" rx="3.4" ry="2.2" transform="rotate(14 39 24.5)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
                                     <ellipse cx="61" cy="24.5" rx="3.4" ry="2.2" transform="rotate(-14 61 24.5)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
-                                    <!-- Upper-Hamstring Cast Shadow Below Gluteal Overhang -->
-                                    <path d="M 6 96 Q 26 109 48.0 101.5 L 44.5 117 L 5.5 117 Z" fill="url(#pt-flesh-glute-under-{{@index}})" />
-                                    <path d="M 94 96 Q 74 109 52.0 101.5 L 55.5 117 L 94.5 117 Z" fill="url(#pt-flesh-glute-under-{{@index}})" />
                                     <!-- Soft Inner-Thigh Adductor Warm Shading -->
                                     <ellipse cx="43.5" cy="118" rx="5.2" ry="16" transform="rotate(10 43.5 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
                                     <ellipse cx="56.5" cy="118" rx="5.2" ry="16" transform="rotate(-10 56.5 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
@@ -14128,112 +14185,6 @@ var pulse_thread_tracker_default = {
                                         </g>
                                     </g>
 
-                                    <!-- FLESH MODE: Seamless Pear-Shaped Glute Volumes, Y-Tapered Cleft & Nestled Anal Rim -->
-                                    <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
-                                        <ellipse cx="50" cy="74" rx="40" ry="34" fill="transparent" />
-                                        {{#if (isMascFrame stats)}}
-                                        <!-- Compact High Muscular Glutes & Lateral Trochanteric Hip-Dip Hollows -->
-                                        <g class="pt-sphincter-left">
-                                            <ellipse cx="18.5" cy="68" rx="4.6" ry="13" transform="rotate(-6 18.5 68)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
-                                            <ellipse cx="33.5" cy="70" rx="15.5" ry="22" transform="rotate(-4 33.5 70)" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.92" />
-                                            <path d="M 14.5 92.8 C 23 102.4 36 102.4 47.6 98.2" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.54" stroke-width="1.28" stroke-linecap="round" />
-                                        </g>
-                                        <g class="pt-sphincter-right">
-                                            <ellipse cx="81.5" cy="68" rx="4.6" ry="13" transform="rotate(6 81.5 68)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
-                                            <ellipse cx="66.5" cy="70" rx="15.5" ry="22" transform="rotate(4 66.5 70)" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.92" />
-                                            <path d="M 85.5 92.8 C 77 102.4 64 102.4 52.4 98.2" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.54" stroke-width="1.28" stroke-linecap="round" />
-                                        </g>
-                                        <ellipse cx="50" cy="39" rx="5.8" ry="6.8" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
-                                        <ellipse cx="50" cy="70" rx="4.4" ry="28" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.94" />
-                                        <path d="M 47.2 35 Q 50 40.5 50 45 M 52.8 35 Q 50 40.5 50 45" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.26" stroke-width="1.05" stroke-linecap="round" />
-                                        <path d="M 50 43 C 49.7 58 50.3 73 50 86.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.64" stroke-width="1.05" stroke-linecap="round" />
-                                        {{else}}
-                                        <!-- Left & Right Full Pear-Shaped Glute Dome Volumes -->
-                                        <g class="pt-sphincter-left">
-                                            <ellipse cx="26" cy="68" rx="24.5" ry="33.5" transform="rotate(5 26 68)" fill="url(#pt-flesh-glute-dome-l-{{@index}})" />
-                                            <path d="M 6.5 84 C 11 99 26 105 46.8 98.8 C 33 101.8 15.5 96.5 6.5 84 Z" fill="{{skinPalette.sub}}" opacity="0.45" />
-                                            <path d="M 8.5 94.5 C 19 105.2 35 105.2 46.8 98.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.58" stroke-width="1.45" stroke-linecap="round" />
-                                        </g>
-                                        <g class="pt-sphincter-right">
-                                            <ellipse cx="74" cy="68" rx="24.5" ry="33.5" transform="rotate(-5 74 68)" fill="url(#pt-flesh-glute-dome-r-{{@index}})" />
-                                            <path d="M 93.5 84 C 89 99 74 105 53.2 98.8 C 67 101.8 84.5 96.5 93.5 84 Z" fill="{{skinPalette.sub}}" opacity="0.45" />
-                                            <path d="M 91.5 94.5 C 81 105.2 65 105.2 53.2 98.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.58" stroke-width="1.45" stroke-linecap="round" />
-                                        </g>
-                                        <!-- Soft Sacral Y-Hollow & Cushioned Intergluteal Valley (NO thick black stick!) -->
-                                        <ellipse cx="50" cy="36" rx="6.5" ry="7.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
-                                        <ellipse cx="50" cy="68" rx="5.2" ry="33" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.96" />
-                                        <path d="M 46.8 32 Q 50 38.5 50 44 M 53.2 32 Q 50 38.5 50 44" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.28" stroke-width="1.1" stroke-linecap="round" />
-                                        <path d="M 50 39 C 49.7 56 50.3 72 50 86.5" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.64" stroke-width="1.05" stroke-linecap="round" />
-                                        {{/if}}
-
-                                        <!-- Deeply Nestled Perianal Hollow & Subtle Recessed Anal Rim (cy=91) -->
-                                        <ellipse class="pt-flesh-arousal-blush" cx="50" cy="91" rx="9.5" ry="8.5" fill="url(#pt-flesh-anal-blush-{{@index}})" />
-                                        <ellipse cx="50" cy="91.2" rx="4.6" ry="5.2" fill="url(#pt-flesh-rosette-{{@index}})" />
-                                        {{#if (gt stats.anal_depth_pct 0)}}
-                                        <!-- Dark recessed entry cavity + spread inner-glute shadows -->
-                                        <ellipse cx="50" cy="92.5" rx="7.8" ry="4.2" fill="{{skinPalette.crease}}" />
-                                        {{else}}
-                                        <!-- Delicate recessed mucosal folds partially veiled by plush inner glute cheeks -->
-                                        <path d="M 50 88.2 L 50 90.0 M 50 92.4 L 50 94.2 M 47.4 91.2 L 49.0 91.2 M 51.0 91.2 L 52.6 91.2 M 48.1 89.3 L 49.2 90.4 M 51.9 89.3 L 50.8 90.4"
-                                              fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.44" stroke-width="0.62" stroke-linecap="round" />
-                                        <ellipse cx="50" cy="91.2" rx="0.9" ry="1.1" fill="{{skinPalette.crease}}" opacity="0.92" />
-                                        <!-- Inner-cheek overhang shadows cradling the recessed pucker in 3D -->
-                                        <ellipse cx="46.2" cy="91.5" rx="2.6" ry="6.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
-                                        <ellipse cx="53.8" cy="91.5" rx="2.6" ry="6.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
-                                        {{/if}}
-
-                                        {{#if (gte stats.anal_fullness_pct 50)}}
-                                        <path d="M 50 92.2 C 50 92.2 51.8 95.2 51.8 96.5 C 51.8 97.6 51.0 98.4 50 98.4 C 49.0 98.4 48.2 97.6 48.2 96.5 C 48.2 95.2 50 92.2 50 92.2 Z"
-                                              fill="rgba(252, 248, 255, 0.90)" />
-                                        <circle cx="49.4" cy="96.0" r="0.45" fill="#ffffff" />
-                                        {{/if}}
-                                    </g>
-
-                                    {{#if (gt stats.anal_depth_pct 0)}}
-                                    <!-- Sculpted 3D Penetrating Phallus (single unified jiggle group: internal in X-Ray, external glute entry in Flesh) -->
-                                    <g class="pt-jiggle-part" data-pt-jiggle="anal-shaft" data-pt-origin="50 118" data-pt-mass="0.95" data-pt-action="clench-anal" data-pt-tip="{{physiology.analTip}}">
-                                        <g class="pt-xray-only" clip-path="url(#pt-anal-shaft-clip-{{@index}})">
-                                            <g transform="translate(0, {{analShaftTopY stats}})">
-                                                <g class="pt-anal-shaft-motion">
-                                                    <path d="M 52 10 C 60.5 11 61 22 60 144 L 44 144 C 43 22 44 11 52 10 Z" fill="rgba(10,1,16,0.42)" />
-                                                    <path class="pt-shaft-body" fill="url(#pt-anal-shaft-skin-{{@index}})"
-                                                          d="M 42.8 13 C 42 34 42 74 42.4 146 L 57.6 146 C 58 74 58 34 57.2 13 Z" />
-                                                    <path class="pt-jiggle-gleam" d="M 45.8 16 L 45.5 142" fill="none" stroke="rgba(255,244,236,0.42)" stroke-width="2.1" stroke-linecap="round" />
-                                                    <path class="pt-shaft-vein" d="M 53 19 C 54.8 34 51.2 49 53.6 67 C 55 80 52 94 53.5 130" />
-                                                    <path class="pt-shaft-vein-gloss" d="M 52.3 19 C 54.1 34 50.5 49 52.9 67" />
-                                                    <path class="pt-shaft-sulcus" d="M 42 13.8 Q 50 18.2 58 13.8" />
-                                                    <path fill="url(#pt-anal-corona-skin-{{@index}})" stroke="rgba(90,26,38,0.48)" stroke-width="0.6"
-                                                          d="M 40.6 11.4 C 40.6 15 44.8 16.8 50 16.8 C 55.2 16.8 59.4 15 59.4 11.4 C 59.4 9.2 55.2 8.2 50 8.2 C 44.8 8.2 40.6 9.2 40.6 11.4 Z" />
-                                                    <path class="pt-shaft-glans" fill="url(#pt-anal-glans-skin-{{@index}})"
-                                                          d="M 50 0 C 56 0 59.4 5.4 59 11.4 C 58.6 14 54.8 15.6 50 15.6 C 45.2 15.6 41.4 14 41 11.4 C 40.6 5.4 44 0 50 0 Z" />
-                                                    <path class="pt-jiggle-gleam" d="M 44.4 4.6 C 45.6 2.2 48.2 1.6 49.4 2.4 C 47.2 4.4 46 7.4 45.4 10.4 C 43.8 9.6 43.7 6.4 44.4 4.6 Z" fill="rgba(255,248,250,0.58)" />
-                                                    <path d="M 42.8 12.4 Q 50 14.8 56.2 12.6" fill="none" stroke="rgba(255,235,240,0.45)" stroke-width="0.85" stroke-linecap="round" />
-                                                    <path class="pt-shaft-meatus" d="M 50 1.4 L 50 4.5" />
-                                                </g>
-                                            </g>
-                                        </g>
-                                        <!-- Flesh Mode foreshortened 3D external shaft plunging between spread glute cheeks -->
-                                        <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" data-pt-tip="{{physiology.fleshAnalTip}}">
-                                            <g clip-path="url(#pt-anal-flesh-shaft-clip-{{@index}})">
-                                                <g class="pt-anal-shaft-motion">
-                                                    <path d="M 43.8 89 C 43.2 102 42.6 118 42.0 135 L 58.0 135 C 57.4 118 56.8 102 56.2 89 Z"
-                                                          fill="url(#pt-flesh-anal-entry-shaft-{{@index}})" />
-                                                    <ellipse cx="50" cy="92.5" rx="8.0" ry="5.2" fill="rgba(26, 5, 10, 0.62)" />
-                                                    <path d="M 46.8 95 C 46.4 108 46.0 121 45.6 133" fill="none" stroke="rgba(255,244,236,0.34)" stroke-width="2.0" stroke-linecap="round" />
-                                                    <path d="M 52.2 95 C 53.0 107 51.6 119 52.6 133" fill="none" stroke="rgba(128,60,52,0.28)" stroke-width="0.85" stroke-linecap="round" />
-                                                </g>
-                                            </g>
-                                        </g>
-                                    </g>
-                                    <path class="pt-xray-only pt-no-hit" d="M 38 111.2 Q 50 116.2 62 111.2" fill="none" stroke="rgba(236,154,252,0.72)" stroke-width="1.9" stroke-linecap="round" />
-                                    <!-- Flesh Mode inward-pulled stretched mucosal sphincter cuff -->
-                                    <g class="pt-flesh-only pt-no-hit">
-                                        <path d="M 41.6 92.8 C 44.6 88.8 55.4 88.8 58.4 92.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.85" stroke-width="2.0" stroke-linecap="round" />
-                                        <path d="M 42.2 92.0 C 45.0 88.3 55.0 88.3 57.8 92.0" fill="none" stroke="{{skinPalette.mucosaBase}}" stroke-width="1.3" stroke-linecap="round" />
-                                        <path d="M 43.8 92.3 C 46.2 89.4 53.8 89.4 56.2 92.3" fill="none" stroke="rgba(255, 244, 246, 0.68)" stroke-width="0.62" stroke-linecap="round" />
-                                    </g>
-                                    {{/if}}
-
                                     <!-- Translucent Foreground Fluid Wash + Live Pendulum Slosh + Bubbles (X-Ray only) -->
                                     {{#if (gt stats.anal_fullness_pct 0)}}
                                     <g class="pt-xray-only pt-no-hit" clip-path="url(#pt-anal-clip-{{@index}})">
@@ -14251,6 +14202,125 @@ var pulse_thread_tracker_default = {
                                     </g>
                                     {{/if}}
                                 </g>
+
+                                <!-- FLESH MODE: Stationary Body-Clipped Pelvis-Anchored Dual Elastic Glutes & Grounded Rosette -->
+                                <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" clip-path="url(#pt-flesh-anal-body-clip-{{@index}})">
+                                    <!-- Layer 1: Unified Dynamic Upper-Hamstring Cast Shadows (exact top curve matches live infragluteal overhang!) -->
+                                    <g class="pt-no-hit">
+                                        <path data-pt-role="glute-l-hamshadow" d="{{glutesGeometry.left.hamstringShadowPath}}" opacity="{{glutesGeometry.left.hamstringShadowOpacity}}" fill="url(#pt-flesh-glute-under-{{@index}})" />
+                                        <path data-pt-role="glute-r-hamshadow" d="{{glutesGeometry.right.hamstringShadowPath}}" opacity="{{glutesGeometry.right.hamstringShadowOpacity}}" fill="url(#pt-flesh-glute-under-{{@index}})" />
+                                    </g>
+
+                                    <!-- Layer 2A: LEFT GLUTE CHEEK INDEPENDENT CONTINUUM SOFT-BODY UNIT -->
+                                    <g class="pt-jiggle-part pt-glute-unit" data-pt-jiggle="glute-l" data-pt-origin="28 68" data-pt-mass="1.08" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <path d="M 2 34 L 46 34 L 46 106 L 2 106 Z" fill="transparent" />
+                                        {{#if (isMascFrame stats)}}
+                                        <ellipse data-pt-role="glute-l-hipdip" cx="{{glutesGeometry.left.hipDipCX}}" cy="{{glutesGeometry.left.hipDipCY}}" rx="4.6" ry="13" transform="rotate(-6 {{glutesGeometry.left.hipDipCX}} {{glutesGeometry.left.hipDipCY}})" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                        <ellipse data-pt-role="glute-l-dome" cx="{{glutesGeometry.left.domeCX}}" cy="{{glutesGeometry.left.domeCY}}" rx="{{glutesGeometry.left.domeRX}}" ry="{{glutesGeometry.left.domeRY}}" transform="rotate(-4 {{glutesGeometry.left.domeCX}} {{glutesGeometry.left.domeCY}})" fill="url(#pt-flesh-glute-dome-l-{{@index}})" opacity="0.92" />
+                                        <path data-pt-role="glute-l-under" d="{{glutesGeometry.left.underCheekPath}}" opacity="{{glutesGeometry.left.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
+                                        <path data-pt-role="glute-l-crease" d="{{glutesGeometry.left.creasePath}}" opacity="{{glutesGeometry.left.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-l-{{@index}})" stroke-width="1.08" stroke-linecap="round" pointer-events="none" />
+                                        {{else}}
+                                        <ellipse data-pt-role="glute-l-dome" cx="{{glutesGeometry.left.domeCX}}" cy="{{glutesGeometry.left.domeCY}}" rx="{{glutesGeometry.left.domeRX}}" ry="{{glutesGeometry.left.domeRY}}" transform="rotate(5 {{glutesGeometry.left.domeCX}} {{glutesGeometry.left.domeCY}})" fill="url(#pt-flesh-glute-dome-l-{{@index}})" />
+                                        <path data-pt-role="glute-l-under" d="{{glutesGeometry.left.underCheekPath}}" opacity="{{glutesGeometry.left.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
+                                        <path data-pt-role="glute-l-crease" d="{{glutesGeometry.left.creasePath}}" opacity="{{glutesGeometry.left.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-l-{{@index}})" stroke-width="1.15" stroke-linecap="round" pointer-events="none" />
+                                        {{/if}}
+                                    </g>
+
+                                    <!-- Layer 2B: RIGHT GLUTE CHEEK INDEPENDENT CONTINUUM SOFT-BODY UNIT -->
+                                    <g class="pt-jiggle-part pt-glute-unit" data-pt-jiggle="glute-r" data-pt-origin="72 68" data-pt-mass="1.08" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <path d="M 54 34 L 98 34 L 98 106 L 54 106 Z" fill="transparent" />
+                                        {{#if (isMascFrame stats)}}
+                                        <ellipse data-pt-role="glute-r-hipdip" cx="{{glutesGeometry.right.hipDipCX}}" cy="{{glutesGeometry.right.hipDipCY}}" rx="4.6" ry="13" transform="rotate(6 {{glutesGeometry.right.hipDipCX}} {{glutesGeometry.right.hipDipCY}})" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                        <ellipse data-pt-role="glute-r-dome" cx="{{glutesGeometry.right.domeCX}}" cy="{{glutesGeometry.right.domeCY}}" rx="{{glutesGeometry.right.domeRX}}" ry="{{glutesGeometry.right.domeRY}}" transform="rotate(4 {{glutesGeometry.right.domeCX}} {{glutesGeometry.right.domeCY}})" fill="url(#pt-flesh-glute-dome-r-{{@index}})" opacity="0.92" />
+                                        <path data-pt-role="glute-r-under" d="{{glutesGeometry.right.underCheekPath}}" opacity="{{glutesGeometry.right.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
+                                        <path data-pt-role="glute-r-crease" d="{{glutesGeometry.right.creasePath}}" opacity="{{glutesGeometry.right.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-r-{{@index}})" stroke-width="1.08" stroke-linecap="round" pointer-events="none" />
+                                        {{else}}
+                                        <ellipse data-pt-role="glute-r-dome" cx="{{glutesGeometry.right.domeCX}}" cy="{{glutesGeometry.right.domeCY}}" rx="{{glutesGeometry.right.domeRX}}" ry="{{glutesGeometry.right.domeRY}}" transform="rotate(-5 {{glutesGeometry.right.domeCX}} {{glutesGeometry.right.domeCY}})" fill="url(#pt-flesh-glute-dome-r-{{@index}})" />
+                                        <path data-pt-role="glute-r-under" d="{{glutesGeometry.right.underCheekPath}}" opacity="{{glutesGeometry.right.underCheekOpacity}}" fill="url(#pt-flesh-glute-crescent-{{@index}})" pointer-events="none" />
+                                        <path data-pt-role="glute-r-crease" d="{{glutesGeometry.right.creasePath}}" opacity="{{glutesGeometry.right.creaseOpacity}}" fill="none" stroke="url(#pt-flesh-glute-crease-r-{{@index}})" stroke-width="1.15" stroke-linecap="round" pointer-events="none" />
+                                        {{/if}}
+                                    </g>
+
+                                    <!-- Layer 3: Soft Sacral Y-Hollow & Dynamic Intergluteal Cleft Valley (tapered gradient, zero harsh stick!) -->
+                                    <g class="pt-no-hit">
+                                        {{#if (isMascFrame stats)}}
+                                        <ellipse cx="50" cy="39" rx="5.8" ry="6.8" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.68" />
+                                        <ellipse data-pt-role="glute-cleft-hollow" cx="{{glutesGeometry.cleftHollowX}}" cy="70" rx="{{glutesGeometry.cleftHollowRX}}" ry="28" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.92" />
+                                        <path d="M 47.2 35 Q 50 40.5 50 45 M 52.8 35 Q 50 40.5 50 45" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.24" stroke-width="1.0" stroke-linecap="round" />
+                                        {{else}}
+                                        <ellipse cx="50" cy="36" rx="6.5" ry="7.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.72" />
+                                        <ellipse data-pt-role="glute-cleft-hollow" cx="{{glutesGeometry.cleftHollowX}}" cy="68" rx="{{glutesGeometry.cleftHollowRX}}" ry="33" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.94" />
+                                        <path d="M 46.8 32 Q 50 38.5 50 44 M 53.2 32 Q 50 38.5 50 44" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.26" stroke-width="1.05" stroke-linecap="round" />
+                                        {{/if}}
+                                        <path data-pt-role="glute-cleft-line" d="{{glutesGeometry.cleftLinePath}}" fill="none" stroke="url(#pt-flesh-cleft-fade-{{@index}})" stroke-width="0.96" stroke-linecap="round" />
+                                    </g>
+
+                                    <!-- Layer 4: Pelvic-Floor Anchored Perianal Hollow & Recessed Rosette (responds to cheek spread/clench, never slings sideways!) -->
+                                    <g class="pt-jiggle-part pt-rosette-unit" data-pt-jiggle="rosette" data-pt-origin="50 91" data-pt-mass="0.76" data-pt-action="clench-anal" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <ellipse cx="50" cy="91" rx="9" ry="9" fill="transparent" />
+                                        <ellipse data-pt-role="rosette-blush" class="pt-flesh-arousal-blush" cx="{{glutesGeometry.rosetteX}}" cy="{{glutesGeometry.rosetteY}}" rx="{{glutesGeometry.rosetteBlushRX}}" ry="{{glutesGeometry.rosetteBlushRY}}" fill="url(#pt-flesh-anal-blush-{{@index}})" />
+                                        <ellipse data-pt-role="rosette-halo" cx="{{glutesGeometry.rosetteX}}" cy="{{glutesGeometry.rosetteY}}" rx="{{glutesGeometry.rosetteHaloRX}}" ry="{{glutesGeometry.rosetteHaloRY}}" fill="url(#pt-flesh-rosette-{{@index}})" />
+                                        {{#if (gt stats.anal_depth_pct 0)}}
+                                        <ellipse data-pt-role="rosette-cavity" cx="{{glutesGeometry.rosetteX}}" cy="92.5" rx="{{glutesGeometry.rosetteCavityRX}}" ry="{{glutesGeometry.rosetteCavityRY}}" fill="{{skinPalette.crease}}" />
+                                        {{else}}
+                                        <path data-pt-role="rosette-pleats" d="{{glutesGeometry.rosettePleatsPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.36" stroke-width="0.54" stroke-linecap="round" />
+                                        <ellipse data-pt-role="rosette-core" cx="{{glutesGeometry.rosetteX}}" cy="{{glutesGeometry.rosetteY}}" rx="{{glutesGeometry.rosetteCoreRX}}" ry="{{glutesGeometry.rosetteCoreRY}}" fill="{{skinPalette.crease}}" opacity="0.86" />
+                                        <!-- Inner-cheek overhang veils shift naturally with cheek parting/squeezing -->
+                                        <ellipse data-pt-role="rosette-veil-l" cx="{{glutesGeometry.veilLeftX}}" cy="91.5" rx="2.6" ry="6.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="{{glutesGeometry.veilOpacity}}" />
+                                        <ellipse data-pt-role="rosette-veil-r" cx="{{glutesGeometry.veilRightX}}" cy="91.5" rx="2.6" ry="6.5" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="{{glutesGeometry.veilOpacity}}" />
+                                        {{/if}}
+                                        {{#if (gte stats.anal_fullness_pct 50)}}
+                                        <path d="M 50 92.2 C 50 92.2 51.8 95.2 51.8 96.5 C 51.8 97.6 51.0 98.4 50 98.4 C 49.0 98.4 48.2 97.6 48.2 96.5 C 48.2 95.2 50 92.2 50 92.2 Z"
+                                              fill="rgba(252, 248, 255, 0.90)" />
+                                        <circle cx="49.4" cy="96.0" r="0.45" fill="#ffffff" />
+                                        {{/if}}
+                                    </g>
+                                </g>
+
+                                {{#if (gt stats.anal_depth_pct 0)}}
+                                <!-- Sculpted 3D Penetrating Phallus (internal in X-Ray, external glute entry in Flesh) -->
+                                <g class="pt-jiggle-part" data-pt-jiggle="anal-shaft" data-pt-origin="50 118" data-pt-mass="0.95" data-pt-action="clench-anal" data-pt-tip="{{physiology.analTip}}">
+                                    <g class="pt-xray-only" clip-path="url(#pt-anal-shaft-clip-{{@index}})">
+                                        <g transform="translate(0, {{analShaftTopY stats}})">
+                                            <g class="pt-anal-shaft-motion">
+                                                <path d="M 52 10 C 60.5 11 61 22 60 144 L 44 144 C 43 22 44 11 52 10 Z" fill="rgba(10,1,16,0.42)" />
+                                                <path class="pt-shaft-body" fill="url(#pt-anal-shaft-skin-{{@index}})"
+                                                      d="M 42.8 13 C 42 34 42 74 42.4 146 L 57.6 146 C 58 74 58 34 57.2 13 Z" />
+                                                <path class="pt-jiggle-gleam" d="M 45.8 16 L 45.5 142" fill="none" stroke="rgba(255,244,236,0.42)" stroke-width="2.1" stroke-linecap="round" />
+                                                <path class="pt-shaft-vein" d="M 53 19 C 54.8 34 51.2 49 53.6 67 C 55 80 52 94 53.5 130" />
+                                                <path class="pt-shaft-vein-gloss" d="M 52.3 19 C 54.1 34 50.5 49 52.9 67" />
+                                                <path class="pt-shaft-sulcus" d="M 42 13.8 Q 50 18.2 58 13.8" />
+                                                <path fill="url(#pt-anal-corona-skin-{{@index}})" stroke="rgba(90,26,38,0.48)" stroke-width="0.6"
+                                                      d="M 40.6 11.4 C 40.6 15 44.8 16.8 50 16.8 C 55.2 16.8 59.4 15 59.4 11.4 C 59.4 9.2 55.2 8.2 50 8.2 C 44.8 8.2 40.6 9.2 40.6 11.4 Z" />
+                                                <path class="pt-shaft-glans" fill="url(#pt-anal-glans-skin-{{@index}})"
+                                                      d="M 50 0 C 56 0 59.4 5.4 59 11.4 C 58.6 14 54.8 15.6 50 15.6 C 45.2 15.6 41.4 14 41 11.4 C 40.6 5.4 44 0 50 0 Z" />
+                                                <path class="pt-jiggle-gleam" d="M 44.4 4.6 C 45.6 2.2 48.2 1.6 49.4 2.4 C 47.2 4.4 46 7.4 45.4 10.4 C 43.8 9.6 43.7 6.4 44.4 4.6 Z" fill="rgba(255,248,250,0.58)" />
+                                                <path d="M 42.8 12.4 Q 50 14.8 56.2 12.6" fill="none" stroke="rgba(255,235,240,0.45)" stroke-width="0.85" stroke-linecap="round" />
+                                                <path class="pt-shaft-meatus" d="M 50 1.4 L 50 4.5" />
+                                            </g>
+                                        </g>
+                                    </g>
+                                    <!-- Flesh Mode foreshortened 3D external shaft plunging between spread glute cheeks -->
+                                    <g class="pt-flesh-only" mask="url(#pt-flesh-anal-mask-{{@index}})" data-pt-tip="{{physiology.fleshAnalTip}}">
+                                        <g clip-path="url(#pt-anal-flesh-shaft-clip-{{@index}})">
+                                            <g class="pt-anal-shaft-motion">
+                                                <path d="M 43.8 89 C 43.2 102 42.6 118 42.0 135 L 58.0 135 C 57.4 118 56.8 102 56.2 89 Z"
+                                                      fill="url(#pt-flesh-anal-entry-shaft-{{@index}})" />
+                                                <ellipse cx="50" cy="92.5" rx="8.0" ry="5.2" fill="rgba(26, 5, 10, 0.62)" />
+                                                <path d="M 46.8 95 C 46.4 108 46.0 121 45.6 133" fill="none" stroke="rgba(255,244,236,0.34)" stroke-width="2.0" stroke-linecap="round" />
+                                                <path d="M 52.2 95 C 53.0 107 51.6 119 52.6 133" fill="none" stroke="rgba(128,60,52,0.28)" stroke-width="0.85" stroke-linecap="round" />
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                                <path class="pt-xray-only pt-no-hit" d="M 38 111.2 Q 50 116.2 62 111.2" fill="none" stroke="rgba(236,154,252,0.72)" stroke-width="1.9" stroke-linecap="round" />
+                                <!-- Flesh Mode inward-pulled stretched mucosal sphincter cuff -->
+                                <g class="pt-flesh-only pt-no-hit">
+                                    <path data-pt-role="rosette-cuff-outer" d="{{glutesGeometry.cuffOuterPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.85" stroke-width="2.0" stroke-linecap="round" />
+                                    <path data-pt-role="rosette-cuff-mid" d="{{glutesGeometry.cuffMidPath}}" fill="none" stroke="{{skinPalette.mucosaBase}}" stroke-width="1.3" stroke-linecap="round" />
+                                    <path data-pt-role="rosette-cuff-hi" d="{{glutesGeometry.cuffHighlightPath}}" fill="none" stroke="rgba(255, 244, 246, 0.68)" stroke-width="0.62" stroke-linecap="round" />
+                                </g>
+                                {{/if}}
                                 <circle class="pt-haptic-ring pt-haptic-ring-canal" cx="50" cy="78" r="12" />
                                 <circle class="pt-touch-ripple" cx="50" cy="78" r="8" />
                             </svg>
@@ -14374,8 +14444,8 @@ var pulse_thread_tracker_default = {
                                         <stop offset="55%" stop-color="#9a9a9a" />
                                         <stop offset="100%" stop-color="#ffffff" />
                                     </linearGradient>
-                                    <mask id="pt-flesh-bladder-root-mask-{{@index}}" maskUnits="userSpaceOnUse" x="39" y="104.5" width="22" height="33.5">
-                                        <rect x="39" y="104.5" width="22" height="33.5" fill="url(#pt-flesh-bladder-root-fade-{{@index}})" />
+                                    <mask id="pt-flesh-bladder-root-mask-{{@index}}" maskUnits="userSpaceOnUse" x="15" y="104.5" width="70" height="46">
+                                        <rect x="15" y="104.5" width="70" height="46" fill="url(#pt-flesh-bladder-root-fade-{{@index}})" />
                                     </mask>
                                     <clipPath id="pt-flesh-bladder-body-clip-{{@index}}">
                                         {{#if (isMascFrame stats)}}
@@ -14663,22 +14733,22 @@ var pulse_thread_tracker_default = {
                                             <ellipse class="pt-jiggle-gleam" cx="45" cy="{{#if (eq (bladderAnatomy stats) "male")}}82{{else}}84{{/if}}" rx="12" ry="10.5" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="{{physiology.bladderBellyGlow}}" />
                                             {{/if}}
                                         </g>
-                                        {{#unless (isPhallicBladder stats)}}
-                                        <g class="pt-flesh-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
-                                            <ellipse cx="50" cy="106" rx="15" ry="9" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
-                                            <ellipse cx="50" cy="118.5" rx="7.0" ry="9.0" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
-                                            <path d="M 49.8 108.5 C 45.2 110.0 42.4 115.0 43.0 121.2 C 43.5 124.8 46.1 126.6 48.9 126.2 C 49.6 125.8 49.9 123.4 49.8 108.5 Z"
-                                                  fill="url(#pt-flesh-bladder-labia-l-{{@index}})" />
-                                            <path d="M 50.2 108.5 C 54.8 110.0 57.6 115.0 57.0 121.2 C 56.5 124.8 53.9 126.6 51.1 126.2 C 50.4 125.8 50.1 123.4 50.2 108.5 Z"
-                                                  fill="url(#pt-flesh-bladder-labia-r-{{@index}})" />
-                                            <path d="M 50 111.4 C 48.3 113.2 47.9 117.6 48.6 122.8 C 48.9 124.6 49.4 125.6 50 125.9 C 50.6 125.6 51.1 124.6 51.4 122.8 C 52.1 117.6 51.7 113.2 50 111.4 Z"
-                                                  fill="{{skinPalette.mucosaBase}}" opacity="0.56" />
-                                            <path d="M 50 113.5 L 50 126.0" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.76" stroke-width="0.95" stroke-linecap="round" />
-                                        </g>
-                                        {{/unless}}
                                     </g>
                                 </g>
                                 </g>
+
+                                {{#unless (isPhallicBladder stats)}}
+                                <!-- FLESH MODE FEMALE VULVA: Pelvic-Arch-Pinned Elastic Cushion (decoupled from bladder belly jiggle!) -->
+                                <g class="pt-jiggle-part pt-vulva-unit pt-flesh-only" data-pt-jiggle="vulva" data-pt-variant="bladder" data-pt-penetrated="0" data-pt-origin="50 118" data-pt-mass="0.72" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.fleshBladderTip}}">
+                                    <ellipse cx="50" cy="117" rx="16" ry="14" fill="transparent" />
+                                    <ellipse data-pt-role="vulva-mons" cx="{{bladderVulvaGeometry.monsCX}}" cy="{{bladderVulvaGeometry.monsCY}}" rx="{{bladderVulvaGeometry.monsRX}}" ry="{{bladderVulvaGeometry.monsRY}}" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
+                                    <ellipse data-pt-role="vulva-hollow" cx="{{bladderVulvaGeometry.hollowCX}}" cy="{{bladderVulvaGeometry.hollowCY}}" rx="{{bladderVulvaGeometry.hollowRX}}" ry="9.0" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
+                                    <path data-pt-role="vulva-labia-maj-l" d="{{bladderVulvaGeometry.labiaMajLeftPath}}" fill="url(#pt-flesh-bladder-labia-l-{{@index}})" />
+                                    <path data-pt-role="vulva-labia-maj-r" d="{{bladderVulvaGeometry.labiaMajRightPath}}" fill="url(#pt-flesh-bladder-labia-r-{{@index}})" />
+                                    <path data-pt-role="vulva-labia-min-closed" d="{{bladderVulvaGeometry.labiaMinClosedPath}}" fill="{{skinPalette.mucosaBase}}" opacity="0.56" />
+                                    <path data-pt-role="vulva-cleft-line" d="{{bladderVulvaGeometry.cleftLinePath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.76" stroke-width="0.95" stroke-linecap="round" />
+                                </g>
+                                {{/unless}}
 
                                 {{#if (isPhallicBladder stats)}}
                                 <!-- FUTANARI & MALE GENITAL BASE (Bilobed Scrotum on Male; Plush Hybrid Labial Folds on Futanari) -->
@@ -14696,11 +14766,10 @@ var pulse_thread_tracker_default = {
                                 <g class="pt-flesh-only pt-no-hit" mask="url(#pt-flesh-bladder-mask-{{@index}})">
                                     {{#if (eq (bladderAnatomy stats) "male")}}
                                     <ellipse cx="50" cy="129" rx="16.2" ry="17.5" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.92" />
-                                    <path d="M 41.4 115.0 C 36.2 118.2 34.2 125.2 35.0 133.5 C 35.7 139.8 39.6 142.8 44.8 142.1 C 47.6 141.7 49.2 139.6 50.1 137.8 C 51.2 139.2 53.2 140.6 56.0 140.2 C 61.0 139.6 64.6 135.6 65.0 129.6 C 65.4 122.8 62.8 117.5 58.6 115.0 Z"
-                                          fill="url(#pt-flesh-bladder-scrotum-{{@index}})" />
-                                    <ellipse cx="42.2" cy="130.6" rx="6.6" ry="9.6" transform="rotate(6 42.2 130.6)" fill="url(#pt-flesh-bladder-lobe-{{@index}})" />
-                                    <ellipse cx="57.8" cy="128.8" rx="6.3" ry="9.0" transform="rotate(-6 57.8 128.8)" fill="url(#pt-flesh-bladder-lobe-{{@index}})" />
-                                    <path d="M 50.1 120 C 49.8 127.5 50.3 133.5 50.1 137.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.42" stroke-width="0.85" stroke-linecap="round" />
+                                    <path data-pt-role="bscrotum-flesh-sac" d="{{bladderPhallusGeometry.fleshScrotumPath}}" fill="url(#pt-flesh-bladder-scrotum-{{@index}})" />
+                                    <ellipse data-pt-role="bscrotum-flesh-lobe-l" cx="{{bladderPhallusGeometry.fleshScrotumLobeLX}}" cy="{{bladderPhallusGeometry.fleshScrotumLobeLY}}" rx="6.6" ry="9.6" transform="rotate(6 {{bladderPhallusGeometry.fleshScrotumLobeLX}} {{bladderPhallusGeometry.fleshScrotumLobeLY}})" fill="url(#pt-flesh-bladder-lobe-{{@index}})" />
+                                    <ellipse data-pt-role="bscrotum-flesh-lobe-r" cx="{{bladderPhallusGeometry.fleshScrotumLobeRX}}" cy="{{bladderPhallusGeometry.fleshScrotumLobeRY}}" rx="6.3" ry="9.0" transform="rotate(-6 {{bladderPhallusGeometry.fleshScrotumLobeRX}} {{bladderPhallusGeometry.fleshScrotumLobeRY}})" fill="url(#pt-flesh-bladder-lobe-{{@index}})" />
+                                    <path data-pt-role="bscrotum-flesh-raphe" d="{{bladderPhallusGeometry.fleshScrotumRaphePath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.42" stroke-width="0.85" stroke-linecap="round" />
                                     <ellipse cx="50" cy="129" rx="8.4" ry="15.8" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.90" />
                                     {{else}}
                                     <ellipse cx="50" cy="126" rx="13" ry="15.5" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.88" />
@@ -14715,15 +14784,14 @@ var pulse_thread_tracker_default = {
                                 </g>
 
                                 <!-- INTERACTIVE PENDULOUS PHALLUS, PROSTATIC SPHINCTER & PENILE URETHRA (FUTANARI & MALE) -->
-                                <g class="pt-jiggle-part pt-bladder-phallus-unit" data-pt-jiggle="bladder-phallus" data-pt-origin="50 110" data-pt-mass="0.88">
+                                <g class="pt-jiggle-part pt-bladder-phallus-unit" data-pt-jiggle="bladder-phallus" data-pt-anatomy="{{bladderAnatomy stats}}" data-pt-origin="50 110" data-pt-mass="0.88">
                                     <!-- X-RAY: Prostatic Collar, Membranous Sphincter, Cutaway Phallus & Spongy Penile Urethra -->
                                     <g class="pt-xray-only" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.urethraTip}}">
                                         <ellipse cx="50" cy="120.2" rx="9.6" ry="4.5" fill="url(#pt-bladder-prostate-grad-{{@index}})" stroke="rgba(255, 224, 140, 0.52)" stroke-width="1.0" />
                                         <path d="M 43.2 119.2 Q 46.5 117.8 49 119.4 M 56.8 119.2 Q 53.5 117.8 51 119.4" fill="none" stroke="rgba(255, 248, 220, 0.36)" stroke-width="0.8" stroke-linecap="round" />
-                                        <path d="M 43.0 122.2 C 42.9 127.8 43.2 133.2 43.5 137.4 L 56.5 137.4 C 56.8 133.2 57.1 127.8 57.0 122.2 Z"
-                                              fill="url(#pt-bladder-xray-shaft-{{@index}})" stroke="rgba(255, 226, 148, 0.55)" stroke-width="1.05" />
-                                        <path class="pt-jiggle-gleam" d="M 45.4 125 L 45.5 136.0" fill="none" stroke="rgba(255,250,226,0.28)" stroke-width="1.2" stroke-linecap="round" />
-                                        <g class="pt-jiggle-tip">
+                                        <path data-pt-role="bphallus-xray-shaft" d="{{bladderPhallusGeometry.xrayShaftPath}}" fill="url(#pt-bladder-xray-shaft-{{@index}})" stroke="rgba(255, 226, 148, 0.55)" stroke-width="1.05" />
+                                        <path data-pt-role="bphallus-xray-gleam" d="{{bladderPhallusGeometry.xrayGleamPath}}" fill="none" stroke="rgba(255,250,226,0.28)" stroke-width="1.2" stroke-linecap="round" />
+                                        <g data-pt-role="bphallus-xray-glans">
                                             <path d="M 50 133.8 C 54.0 133.8 57.4 136.4 57.4 138.8 C 57.4 144.8 54.1 150.0 50 150.0 C 45.9 150.0 42.6 144.8 42.6 138.8 C 42.6 136.4 46.0 133.8 50 133.8 Z"
                                                   fill="url(#pt-bladder-xray-glans-{{@index}})" stroke="rgba(255, 232, 164, 0.65)" stroke-width="1.05" />
                                             <path d="M 43.0 138.2 Q 50 134.6 57.0 138.2" fill="none" stroke="rgba(255, 236, 176, 0.48)" stroke-width="0.9" stroke-linecap="round" />
@@ -14756,17 +14824,14 @@ var pulse_thread_tracker_default = {
                                             {{#if (eq (bladderAnatomy stats) "male")}}
                                             <ellipse cx="50" cy="108.5" rx="14.5" ry="8.5" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.62" />
                                             <g mask="url(#pt-flesh-bladder-root-mask-{{@index}})">
-                                                <path d="M 40.2 105.0 C 42.1 110.5 42.9 115.5 42.8 123.5 C 42.7 129.2 43.1 133.8 43.5 137.2 L 56.5 137.2 C 56.9 133.8 57.3 129.2 57.2 123.5 C 57.1 115.5 57.9 110.5 59.8 105.0 Z"
-                                                      fill="url(#pt-flesh-bladder-shaft-{{@index}})" />
-                                                <path d="M 40.2 105.0 C 42.1 110.5 42.9 115.5 42.8 123.5 C 42.7 129.2 43.1 133.8 43.5 137.2 L 56.5 137.2 C 56.9 133.8 57.3 129.2 57.2 123.5 C 57.1 115.5 57.9 110.5 59.8 105.0 Z"
-                                                      fill="url(#pt-flesh-bladder-shaft-root-{{@index}})" />
+                                                <path data-pt-role="bphallus-flesh-shaft-base" d="{{bladderPhallusGeometry.fleshShaftPath}}" fill="url(#pt-flesh-bladder-shaft-{{@index}})" />
+                                                <path data-pt-role="bphallus-flesh-shaft-root" d="{{bladderPhallusGeometry.fleshShaftPath}}" fill="url(#pt-flesh-bladder-shaft-root-{{@index}})" />
                                             </g>
-                                            <path d="M 41.0 110.2 C 42.3 113.0 42.8 115.6 42.9 118.2 M 59.0 110.2 C 57.7 113.0 57.2 115.6 57.1 118.2"
-                                                  fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.34" stroke-width="0.9" stroke-linecap="round" />
-                                            <ellipse class="pt-jiggle-gleam" cx="47.9" cy="123.2" rx="3.0" ry="13.0" fill="url(#pt-flesh-bladder-lobe-{{@index}})" opacity="0.88" />
-                                            <path d="M 51.5 112.0 C 52.6 118.8 50.6 126.2 51.8 133.8" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.28" stroke-width="0.98" stroke-linecap="round" />
-                                            <path d="M 51.2 112.0 C 52.3 118.8 50.3 126.2 51.5 133.8" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.64" stroke-linecap="round" />
-                                            <g class="pt-jiggle-tip">
+                                            <path data-pt-role="bphallus-flesh-flanks" d="{{bladderPhallusGeometry.fleshRootFlanksPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.34" stroke-width="0.9" stroke-linecap="round" />
+                                            <path data-pt-role="bphallus-flesh-gleam" d="{{bladderPhallusGeometry.fleshGleamPath}}" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.28" stroke-width="3.0" stroke-linecap="round" />
+                                            <path data-pt-role="bphallus-flesh-vein" d="{{bladderPhallusGeometry.fleshVeinPath}}" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.28" stroke-width="0.98" stroke-linecap="round" />
+                                            <path data-pt-role="bphallus-flesh-vein-tint" d="{{bladderPhallusGeometry.fleshVeinTintPath}}" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.64" stroke-linecap="round" />
+                                            <g data-pt-role="bphallus-flesh-glans">
                                                 <path d="M 43.0 137.4 Q 50 132.8 57.0 137.4" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.62" stroke-width="1.55" stroke-linecap="round" />
                                                 <path d="M 50 133.4 C 54.0 133.4 57.4 136.0 57.4 138.4 C 57.4 139.8 54.2 138.6 50 138.2 C 45.8 138.6 42.6 139.8 42.6 138.4 C 42.6 136.0 46.0 133.4 50 133.4 Z"
                                                       fill="url(#pt-flesh-bladder-corona-{{@index}})" />
@@ -14789,17 +14854,14 @@ var pulse_thread_tracker_default = {
                                             <!-- Hybrid Futanari Mons-Rooted Phallus & Acorn Glans -->
                                             <ellipse cx="50" cy="107.8" rx="15" ry="8.8" fill="url(#pt-flesh-bladder-mound-{{@index}})" opacity="0.66" />
                                             <g mask="url(#pt-flesh-bladder-root-mask-{{@index}})">
-                                                <path d="M 40.6 105.0 C 42.5 110.4 43.3 115.2 43.2 123.2 C 43.1 128.8 43.5 133.2 43.8 136.6 L 56.2 136.6 C 56.5 133.2 56.9 128.8 56.8 123.2 C 56.7 115.2 57.5 110.4 59.4 105.0 Z"
-                                                      fill="url(#pt-flesh-bladder-shaft-{{@index}})" />
-                                                <path d="M 40.6 105.0 C 42.5 110.4 43.3 115.2 43.2 123.2 C 43.1 128.8 43.5 133.2 43.8 136.6 L 56.2 136.6 C 56.5 133.2 56.9 128.8 56.8 123.2 C 56.7 115.2 57.5 110.4 59.4 105.0 Z"
-                                                      fill="url(#pt-flesh-bladder-shaft-root-{{@index}})" />
+                                                <path data-pt-role="bphallus-flesh-shaft-base" d="{{bladderPhallusGeometry.fleshShaftPath}}" fill="url(#pt-flesh-bladder-shaft-{{@index}})" />
+                                                <path data-pt-role="bphallus-flesh-shaft-root" d="{{bladderPhallusGeometry.fleshShaftPath}}" fill="url(#pt-flesh-bladder-shaft-root-{{@index}})" />
                                             </g>
-                                            <path d="M 41.4 110.4 C 42.7 113.2 43.2 115.8 43.3 118.4 M 58.6 110.4 C 57.3 113.2 56.8 115.8 56.7 118.4"
-                                                  fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.34" stroke-width="0.88" stroke-linecap="round" />
-                                            <ellipse class="pt-jiggle-gleam" cx="48.1" cy="122.8" rx="2.9" ry="12.6" fill="url(#pt-flesh-bladder-lobe-{{@index}})" opacity="0.90" />
-                                            <path d="M 51.4 112.2 C 52.5 118.6 50.6 125.8 51.6 133.2" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.26" stroke-width="0.90" stroke-linecap="round" />
-                                            <path d="M 51.1 112.2 C 52.2 118.6 50.3 125.8 51.3 133.2" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.58" stroke-linecap="round" />
-                                            <g class="pt-jiggle-tip">
+                                            <path data-pt-role="bphallus-flesh-flanks" d="{{bladderPhallusGeometry.fleshRootFlanksPath}}" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.34" stroke-width="0.88" stroke-linecap="round" />
+                                            <path data-pt-role="bphallus-flesh-gleam" d="{{bladderPhallusGeometry.fleshGleamPath}}" fill="none" stroke="{{skinPalette.spec}}" stroke-opacity="0.28" stroke-width="2.8" stroke-linecap="round" />
+                                            <path data-pt-role="bphallus-flesh-vein" d="{{bladderPhallusGeometry.fleshVeinPath}}" fill="none" stroke="{{skinPalette.genitalDeep}}" stroke-opacity="0.26" stroke-width="0.90" stroke-linecap="round" />
+                                            <path data-pt-role="bphallus-flesh-vein-tint" d="{{bladderPhallusGeometry.fleshVeinTintPath}}" fill="none" stroke="{{skinPalette.vein}}" stroke-width="0.58" stroke-linecap="round" />
+                                            <g data-pt-role="bphallus-flesh-glans">
                                                 <path d="M 43.3 136.8 Q 50 132.4 56.7 136.8" fill="none" stroke="{{skinPalette.crease}}" stroke-opacity="0.58" stroke-width="1.48" stroke-linecap="round" />
                                                 <path d="M 50 133.0 C 53.8 133.0 57.0 135.5 57.0 137.8 C 57.0 139.2 54.0 138.0 50 137.6 C 46.0 138.0 43.0 139.2 43.0 137.8 C 43.0 135.5 46.2 133.0 50 133.0 Z"
                                                       fill="url(#pt-flesh-bladder-corona-{{@index}})" />
@@ -23597,9 +23659,9 @@ var activeDragSession = null;
 var dragAudioRafId = null;
 var reusableHtmlDragEl = null;
 function organStereoPan(kind) {
-  if (kind === "breast-l" || kind === "ovary-l" || kind === "kidney-l")
+  if (kind === "breast-l" || kind === "glute-l" || kind === "ovary-l" || kind === "kidney-l")
     return -0.34;
-  if (kind === "breast-r" || kind === "ovary-r" || kind === "kidney-r")
+  if (kind === "breast-r" || kind === "glute-r" || kind === "ovary-r" || kind === "kidney-r")
     return 0.34;
   if (kind === "testis-l")
     return -0.24;
@@ -23637,6 +23699,7 @@ function buildDragProfile(el, kind, zone) {
   const cl = zone?.classList;
   switch (kind) {
     case "vagina":
+    case "vulva":
     case "vag-shaft":
       return {
         primaryLoop: "loop-schlick",
@@ -23662,6 +23725,7 @@ function buildDragProfile(el, kind, zone) {
         pan
       };
     case "anal":
+    case "rosette":
     case "anal-shaft":
     case "prostate":
       return {
@@ -23673,6 +23737,19 @@ function buildDragProfile(el, kind, zone) {
         minCutoffHz: 520,
         maxCutoffHz: 6400,
         gainScale: 0.94,
+        pan
+      };
+    case "glute-l":
+    case "glute-r":
+      return {
+        primaryLoop: "loop-flesh",
+        secondaryLoop: cl?.contains("is-penetrated") ? "loop-squelch" : null,
+        baseRate: 0.62,
+        rateRange: 0.42,
+        tensionPitchGain: 0.22,
+        minCutoffHz: 440,
+        maxCutoffHz: 5800,
+        gainScale: 0.9,
         pan
       };
     case "womb":
@@ -24096,12 +24173,12 @@ function playOrganReleaseSlapFoley(el, kind, zone, peakTension, flickSpeed, wasM
   const rawEnergy = wasMoved ? Math.max(peakTension * 0.72, Math.min(1.15, flickSpeed / 105)) : 0.42;
   const power = Math.max(0.18, Math.min(1.08, rawEnergy));
   if (wasMoved && power < 0.32) {
-    const gentleKind = kind === "vagina" || kind === "vag-shaft" || kind === "penis" ? "schlick-out" : kind === "anal" || kind === "anal-shaft" || kind === "prostate" ? "squelch-tight" : kind === "womb" || kind === "bladder" ? "fluid-slosh" : "grab-squish";
+    const gentleKind = kind === "vagina" || kind === "vulva" || kind === "vag-shaft" || kind === "penis" ? "schlick-out" : kind === "anal" || kind === "rosette" || kind === "anal-shaft" || kind === "prostate" ? "squelch-tight" : kind === "womb" || kind === "bladder" ? "fluid-slosh" : "grab-squish";
     playOrganSound(gentleKind, el, {
       gain: 0.24 + power * 0.5,
       rate: kind === "penis" ? 1.02 : 0.95,
       pan,
-      brightness: kind === "penis" || kind === "vagina" || kind === "vag-shaft" ? 1.12 : 0.95
+      brightness: kind === "penis" || kind === "vagina" || kind === "vulva" || kind === "vag-shaft" ? 1.12 : 0.95
     });
     return;
   }
@@ -24183,6 +24260,7 @@ function playOrganReleaseSlapFoley(el, kind, zone, peakTension, flickSpeed, wasM
       break;
     }
     case "vagina":
+    case "vulva":
     case "vag-shaft": {
       playOrganSound("schlick-out", el, {
         gain: Math.min(1.12, (0.44 + power * 0.54) * wet),
@@ -24211,6 +24289,7 @@ function playOrganReleaseSlapFoley(el, kind, zone, peakTension, flickSpeed, wasM
       break;
     }
     case "anal":
+    case "rosette":
     case "anal-shaft":
     case "prostate": {
       playOrganSound("squelch-tight", el, {
@@ -24226,6 +24305,25 @@ function playOrganReleaseSlapFoley(el, kind, zone, peakTension, flickSpeed, wasM
           pan,
           brightness: 1.06,
           delayMs: 14
+        });
+      }
+      break;
+    }
+    case "glute-l":
+    case "glute-r": {
+      playOrganSound("slap-heavy", el, {
+        gain: (0.42 + power * 0.56) * wet,
+        rate: 0.86 + power * 0.1,
+        pan,
+        brightness: 1.02 + power * 0.22
+      });
+      if (zone?.classList.contains("is-penetrated") && power >= 0.44) {
+        playOrganSound("squelch-tight", el, {
+          gain: (power - 0.2) * 0.58,
+          rate: 0.92,
+          pan: 0,
+          brightness: 1.02,
+          delayMs: 18
         });
       }
       break;
@@ -24399,6 +24497,944 @@ function playActionReflexFoley(action, contextEl) {
     default:
       break;
   }
+}
+
+// src/softBodyGeometry.ts
+var ZERO_DEFLECTION = Object.freeze({
+  dx: 0,
+  dy: 0,
+  wx: 0,
+  wy: 0,
+  sq: 0
+});
+function roundCoord(n) {
+  return Math.round(n * 100) / 100;
+}
+function fmtCoord(n) {
+  const r = roundCoord(n);
+  if (Number.isInteger(r))
+    return String(r);
+  return r.toFixed(2).replace(/\.?0+$/, "");
+}
+function softClamp(value, limit) {
+  if (limit <= 0)
+    return 0;
+  return limit * Math.tanh(value / limit);
+}
+function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
+function evalCubic(p0, p1, p2, p3, t) {
+  const mt = 1 - t;
+  const mt2 = mt * mt;
+  const t2 = t * t;
+  return {
+    x: mt2 * mt * p0.x + 3 * mt2 * t * p1.x + 3 * mt * t2 * p2.x + t2 * t * p3.x,
+    y: mt2 * mt * p0.y + 3 * mt2 * t * p1.y + 3 * mt * t2 * p2.y + t2 * t * p3.y
+  };
+}
+function evalCubicNormal(p0, p1, p2, p3, t) {
+  const mt = 1 - t;
+  const tx = 3 * mt * mt * (p1.x - p0.x) + 6 * mt * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
+  const ty = 3 * mt * mt * (p1.y - p0.y) + 6 * mt * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
+  const len = Math.hypot(tx, ty) || 1;
+  return { x: -ty / len, y: tx / len };
+}
+function computeBreastSideElastic(side, xS, yS, dx = 0, dy = 0, sq = 0, wx = 0, wy = 0) {
+  const sgn = side === "left" ? -1 : 1;
+  const rootTopY = 36.2;
+  const cupT = Math.max(0, yS - 0.56);
+  const restHeight = 34.5 + 16.5 * cupT + 10.2 * cupT * cupT;
+  const restBottomY = rootTopY + restHeight;
+  const restInnerOffset = Math.max(0.45, 2.25 - (xS - 0.58) * 3.9);
+  const restOuterOffset = 17.5 + 18.5 * xS;
+  const restWidth = restOuterOffset - restInnerOffset;
+  const sternalRootX = 50 + sgn * (restInnerOffset + 3.4 + restWidth * 0.06);
+  const sternalRootY = 39.5;
+  const pecTopX = 50 + sgn * (restInnerOffset + restWidth * 0.48);
+  const axillaOffset = Math.min(34.2, Math.max(25.5, restOuterOffset * 0.89));
+  const axillaX = 50 + sgn * axillaOffset;
+  const axillaY = 41.6;
+  const isInward = sgn * dx < 0;
+  const dxEff = isInward ? dx * 0.76 : dx * 0.94;
+  const dyEff = dy < 0 ? dy * 0.8 : dy * 0.88;
+  const waveX = wx * 0.36;
+  const waveY = wy * 0.34;
+  const volScaleX = 1 + clamp(-dyEff * 0.012 + sq * 0.46 + (isInward ? 0 : waveY * 0.008), -0.085, 0.115);
+  const hw = restWidth * 0.5 * volScaleX;
+  const restMidX = 50 + sgn * (restInnerOffset + restWidth * 0.5);
+  const moundCenterX = restMidX + dxEff * 0.88 + waveX * 0.45;
+  const bottomY = Math.max(rootTopY + 24, restBottomY + dyEff * 0.9 + waveY * 0.52);
+  const effHeight = bottomY - rootTopY;
+  const outerX = moundCenterX + sgn * hw * 1.01 + dxEff * 0.1 + waveX * 0.25;
+  const rawInnerX = moundCenterX - sgn * hw * 0.99 + dxEff * 0.1 + waveX * 0.18;
+  const innerX = side === "left" ? Math.min(49.6, rawInnerX) : Math.max(50.4, rawInnerX);
+  const effSpanX = Math.max(12, Math.abs(outerX - innerX));
+  const bottomX = innerX + sgn * effSpanX * 0.51 + dxEff * 0.04 + waveX * 0.38;
+  const outHalfW = Math.abs(outerX - bottomX);
+  const inHalfW = Math.abs(bottomX - innerX);
+  const outDrop = Math.min(effHeight * 0.45, Math.max(10.5, outHalfW * (0.86 + 0.14 * cupT) + dyEff * 0.18 + waveY * 0.15));
+  const inDrop = Math.min(effHeight * 0.41, Math.max(9.6, inHalfW * (0.78 + 0.13 * cupT) + dyEff * 0.16 + waveY * 0.14));
+  const outerY = bottomY - outDrop;
+  const innerY = bottomY - inDrop;
+  const outRise = Math.max(8, outerY - axillaY);
+  const inRise = Math.max(8, innerY - sternalRootY);
+  const c2aX = outerX;
+  const c2aY = outerY + outDrop * 0.552;
+  const c2bX = bottomX + sgn * outHalfW * 0.552;
+  const c2bY = bottomY;
+  const c3aX = bottomX - sgn * inHalfW * 0.552;
+  const c3aY = bottomY;
+  const c3bX = innerX;
+  const c3bY = innerY + inDrop * 0.552;
+  const F = fmtCoord;
+  const bodyPath = [
+    `M ${F(sternalRootX)} ${F(sternalRootY)}`,
+    `Q ${F(pecTopX)} ${F(rootTopY)} ${F(axillaX)} ${F(axillaY)}`,
+    `C ${F(axillaX + sgn * (Math.abs(outerX - axillaX) * 0.26) + dxEff * 0.12)} ${F(axillaY + outRise * 0.42)}, ${F(outerX)} ${F(outerY - outRise * 0.46)}, ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `C ${F(innerX)} ${F(innerY - inRise * 0.5)}, ${F(sternalRootX - sgn * 0.8)} ${F(sternalRootY + inRise * 0.42)}, ${F(sternalRootX)} ${F(sternalRootY)}`,
+    "Z"
+  ].join(" ");
+  const rimPath = [
+    `M ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`
+  ].join(" ");
+  const crescentMidY = bottomY - outDrop * 0.54;
+  const underShadePath = [
+    `M ${F(outerX)} ${F(outerY - outRise * 0.06)}`,
+    `L ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `Q ${F(innerX + sgn * effSpanX * 0.03)} ${F(innerY - inRise * 0.08)} ${F(innerX + sgn * effSpanX * 0.07)} ${F(innerY - inRise * 0.04)}`,
+    `C ${F(bottomX - sgn * inHalfW * 0.46)} ${F(crescentMidY)}, ${F(bottomX + sgn * outHalfW * 0.48)} ${F(crescentMidY)}, ${F(outerX - sgn * effSpanX * 0.06)} ${F(outerY - outRise * 0.04)}`,
+    "Z"
+  ].join(" ");
+  const cleavWidth = Math.min(effSpanX * 0.34, 3.4 + 6.2 * cupT + (isInward ? Math.abs(dxEff) * 0.5 : 0));
+  const cleavTopX = sternalRootX + sgn * 0.9;
+  const cleavTopY = sternalRootY + inRise * 0.14;
+  const cleavBotX = bottomX - sgn * inHalfW * 0.28;
+  const cleavBotY = bottomY - inDrop * 0.03;
+  const cleavageShadePath = [
+    `M ${F(cleavTopX)} ${F(cleavTopY)}`,
+    `C ${F(innerX)} ${F(innerY - inRise * 0.48)}, ${F(innerX)} ${F(innerY - inRise * 0.15)}, ${F(innerX)} ${F(innerY)}`,
+    `C ${F(c3bX)} ${F(c3bY)}, ${F(c3aX)} ${F(c3aY)}, ${F(cleavBotX)} ${F(cleavBotY)}`,
+    `Q ${F(innerX + sgn * cleavWidth)} ${F(innerY + inDrop * 0.12)} ${F(cleavTopX)} ${F(cleavTopY)}`,
+    "Z"
+  ].join(" ");
+  const axStartX = 50 + sgn * 35.1;
+  const axStartY = 36.8;
+  const axMidX = 50 + sgn * 34.4 + dxEff * 0.08;
+  const axMidY = 42.2 + dyEff * 0.05;
+  const axEndX = 50 + sgn * Math.max(32, Math.min(34.4, restOuterOffset * 0.91)) + dxEff * 0.1;
+  const axEndY = 47.4 + dyEff * 0.08;
+  const axillaPath = `M ${F(axStartX)} ${F(axStartY)} Q ${F(axMidX)} ${F(axMidY)} ${F(axEndX)} ${F(axEndY)}`;
+  const castOuterX = outerX - sgn * effSpanX * 0.12;
+  const castOuterY = outerY + outDrop * 0.5;
+  const castInnerX = innerX + sgn * effSpanX * 0.11;
+  const castInnerY = innerY + inDrop * 0.54;
+  const castDrop = Math.max(1.5, 2 + 4.8 * cupT + dyEff * 0.32 + waveY * 0.18);
+  const castOpacity = roundCoord(clamp(0.44 + 0.44 * cupT + (dyEff + waveY * 0.4) * 0.04, 0.18, 0.95));
+  const castPath = [
+    `M ${F(castOuterX)} ${F(castOuterY)}`,
+    `Q ${F(bottomX)} ${F(bottomY + 0.8)} ${F(castInnerX)} ${F(castInnerY)}`,
+    `Q ${F(bottomX)} ${F(bottomY + castDrop)} ${F(castOuterX)} ${F(castOuterY)}`,
+    "Z"
+  ].join(" ");
+  const apexX = innerX + sgn * effSpanX * 0.51 + waveX * 0.42;
+  const areolaY = rootTopY + effHeight * (0.61 + 0.05 * Math.min(1, cupT)) + dyEff * 0.04 + waveY * 0.38;
+  const v1StartX = pecTopX - sgn * restWidth * 0.16;
+  const v1StartY = rootTopY + 5.5;
+  const v1MidX = (v1StartX + apexX) * 0.5 - sgn * effSpanX * 0.08;
+  const v1MidY = (v1StartY + areolaY) * 0.5;
+  const v1EndX = apexX - sgn * effSpanX * 0.12;
+  const v1EndY = areolaY - effHeight * 0.14;
+  const v2StartX = pecTopX + sgn * restWidth * 0.18;
+  const v2StartY = rootTopY + 6.8;
+  const v2MidX = (v2StartX + apexX) * 0.5 + sgn * effSpanX * 0.1;
+  const v2MidY = (v2StartY + areolaY) * 0.52;
+  const v2EndX = apexX + sgn * effSpanX * 0.15;
+  const v2EndY = areolaY - effHeight * 0.12;
+  const veinPath = [
+    `M ${F(v1StartX)} ${F(v1StartY)} Q ${F(v1MidX)} ${F(v1MidY)} ${F(v1EndX)} ${F(v1EndY)}`,
+    `M ${F(v2StartX)} ${F(v2StartY)} Q ${F(v2MidX)} ${F(v2MidY)} ${F(v2EndX)} ${F(v2EndY)}`
+  ].join(" ");
+  const domeX = innerX + sgn * effSpanX * 0.46 + waveX * 0.22;
+  const domeY = rootTopY + effHeight * 0.51 + waveY * 0.18;
+  const domeRX = Math.max(8, effSpanX * 0.51);
+  const domeRY = Math.max(10, effHeight * 0.46);
+  const sheenX = innerX + sgn * effSpanX * 0.44 - dxEff * 0.18 - waveX * 0.2;
+  const sheenY = rootTopY + effHeight * 0.42 - dyEff * 0.14 - waveY * 0.16;
+  const sheenRX = Math.max(5.6, effSpanX * 0.33);
+  const sheenRY = Math.max(6.8, effHeight * 0.28);
+  const xStartX = axillaX + dxEff * 0.1 - sgn * effSpanX * 0.02;
+  const xStartY = axillaY + outRise * 0.18;
+  const xEndX = innerX + sgn * effSpanX * 0.04;
+  const xEndY = innerY - inRise * 0.34;
+  const xrayContourPath = [
+    `M ${F(xStartX)} ${F(xStartY)}`,
+    `C ${F(outerX - sgn * effSpanX * 0.02)} ${F(outerY - outRise * 0.44)}, ${F(outerX)} ${F(outerY - outRise * 0.14)}, ${F(outerX)} ${F(outerY)}`,
+    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
+    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
+    `Q ${F(innerX)} ${F(innerY - inRise * 0.16)} ${F(xEndX)} ${F(xEndY)}`
+  ].join(" ");
+  const sp1X = innerX + sgn * effSpanX * 0.24 - dxEff * 0.14;
+  const sp1Y = rootTopY + effHeight * 0.34 - dyEff * 0.1;
+  const sp2X = innerX + sgn * effSpanX * 0.7 - dxEff * 0.14;
+  const sp2Y = rootTopY + effHeight * 0.47 - dyEff * 0.1;
+  const spCtrlX = innerX + sgn * effSpanX * 0.5 - dxEff * 0.16;
+  const spCtrlY = rootTopY + effHeight * 0.24 - dyEff * 0.12;
+  const xraySpecularPath = `M ${F(sp1X)} ${F(sp1Y)} Q ${F(spCtrlX)} ${F(spCtrlY)} ${F(sp2X)} ${F(sp2Y)}`;
+  const foldOuter = outerX - sgn * effSpanX * 0.18;
+  const foldInner = innerX + sgn * effSpanX * 0.18;
+  const foldStartY = bottomY - outDrop * 0.16;
+  const foldDipY = bottomY + Math.max(2, 4.2 + dyEff * 0.25);
+  const xrayFoldPath = `M ${F(foldOuter)} ${F(foldStartY)} Q ${F(bottomX)} ${F(foldDipY)} ${F(foldInner)} ${F(foldStartY + 0.5)}`;
+  const rX = effSpanX * 0.36;
+  const rY = effHeight * 0.32;
+  const xrayDuctPath = [
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.42)} ${F(areolaY - rY * 0.64)} ${F(pecTopX + sgn * restWidth * 0.28)} ${F(rootTopY + effHeight * 0.28)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.04)} ${F(areolaY - rY * 0.68)} ${F(pecTopX - sgn * restWidth * 0.04)} ${F(rootTopY + effHeight * 0.25)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.34)} ${F(areolaY - rY * 0.62)} ${F(sternalRootX + sgn * restWidth * 0.1)} ${F(rootTopY + effHeight * 0.34)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.66)} ${F(areolaY - rY * 0.14)} ${F(apexX + sgn * rX * 0.92)} ${F(areolaY - rY * 0.3)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.5)} ${F(areolaY + rY * 0.3)} ${F(apexX + sgn * rX * 0.66)} ${F(areolaY + rY * 0.52)}`,
+    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.44)} ${F(areolaY + rY * 0.22)} ${F(apexX - sgn * rX * 0.62)} ${F(areolaY + rY * 0.42)}`
+  ].join(" ");
+  return {
+    bodyPath,
+    rimPath,
+    underShadePath,
+    cleavageShadePath,
+    axillaPath,
+    castPath,
+    veinPath,
+    xrayContourPath,
+    xraySpecularPath,
+    xrayFoldPath,
+    xrayDuctPath,
+    rootTopY,
+    bottomY: roundCoord(bottomY),
+    apexX: roundCoord(apexX),
+    areolaY: roundCoord(areolaY),
+    domeX: roundCoord(domeX),
+    domeY: roundCoord(domeY),
+    domeRX: roundCoord(domeRX),
+    domeRY: roundCoord(domeRY),
+    sheenX: roundCoord(sheenX),
+    sheenY: roundCoord(sheenY),
+    sheenRX: roundCoord(sheenRX),
+    sheenRY: roundCoord(sheenRY),
+    castOpacity
+  };
+}
+function computeMaleGenitalElastic(penis = ZERO_DEFLECTION, scrotum = ZERO_DEFLECTION, testisL = ZERO_DEFLECTION, testisR = ZERO_DEFLECTION, semenPct = 50) {
+  const F = fmtCoord;
+  const fullNorm = clamp(semenPct, 0, 100) / 100;
+  const fullS = 1 + fullNorm * 0.065;
+  const rootDx = softClamp(penis.dx * 0.14 + scrotum.dx * 0.09, 1.3);
+  const rootDy = softClamp(penis.dy * 0.12 + scrotum.dy * 0.1, 1.4);
+  const rootX = 50 + rootDx;
+  const rootY = 86.2 + rootDy;
+  const tipDx = softClamp(penis.dx * 1.12 + penis.wx * 0.42, 8.6);
+  const tipDy = softClamp(penis.dy * 0.72 + penis.wy * 0.26, 6.2);
+  const restShaftLen = 43.8;
+  const arcDrop = tipDx * tipDx / (2 * restShaftLen);
+  const neckX = rootX + tipDx;
+  const neckY = clamp(rootY - restShaftLen + tipDy + arcDrop, 31.8, 51.8);
+  const spanY = rootY - neckY;
+  const p0 = { x: rootX, y: rootY };
+  const p1 = { x: rootX + tipDx * 0.14, y: rootY - spanY * 0.36 };
+  const p2 = { x: rootX + tipDx * 0.64, y: neckY + spanY * 0.34 };
+  const p3 = { x: neckX, y: neckY };
+  const girthScale = clamp(1 + penis.sq * 0.34 - tipDy * 0.008, 0.88, 1.15);
+  const wRoot = 8.9 * girthScale;
+  const wMid1 = 8.2 * girthScale;
+  const wMid2 = 7.7 * girthScale;
+  const wNeck = 7.2 * girthScale;
+  const n0 = evalCubicNormal(p0, p1, p2, p3, 0);
+  const n1 = evalCubicNormal(p0, p1, p2, p3, 0.34);
+  const n2 = evalCubicNormal(p0, p1, p2, p3, 0.68);
+  const n3 = evalCubicNormal(p0, p1, p2, p3, 1);
+  const q1 = evalCubic(p0, p1, p2, p3, 0.34);
+  const q2 = evalCubic(p0, p1, p2, p3, 0.68);
+  const rL = { x: p0.x - n0.x * wRoot, y: p0.y - n0.y * wRoot };
+  const rR = { x: p0.x + n0.x * wRoot, y: p0.y + n0.y * wRoot };
+  const m1L = { x: q1.x - n1.x * wMid1, y: q1.y - n1.y * wMid1 };
+  const m1R = { x: q1.x + n1.x * wMid1, y: q1.y + n1.y * wMid1 };
+  const m2L = { x: q2.x - n2.x * wMid2, y: q2.y - n2.y * wMid2 };
+  const m2R = { x: q2.x + n2.x * wMid2, y: q2.y + n2.y * wMid2 };
+  const tan3x = p3.x - p2.x;
+  const tan3y = p3.y - p2.y;
+  const tan3Len = Math.hypot(tan3x, tan3y) || 1;
+  const t3x = tan3x / tan3Len;
+  const t3y = tan3y / tan3Len;
+  const tL = { x: p3.x - n3.x * wNeck, y: p3.y - n3.y * wNeck };
+  const tR = { x: p3.x + n3.x * wNeck, y: p3.y + n3.y * wNeck };
+  const tCapL = { x: tL.x + t3x * 1.8, y: tL.y + t3y * 1.8 };
+  const tCapR = { x: tR.x + t3x * 1.8, y: tR.y + t3y * 1.8 };
+  const fleshShaftPath = [
+    `M ${F(rL.x)} ${F(rL.y)}`,
+    `C ${F(m1L.x)} ${F(m1L.y)}, ${F(m2L.x)} ${F(m2L.y)}, ${F(tCapL.x)} ${F(tCapL.y)}`,
+    `L ${F(tCapR.x)} ${F(tCapR.y)}`,
+    `C ${F(m2R.x)} ${F(m2R.y)}, ${F(m1R.x)} ${F(m1R.y)}, ${F(rR.x)} ${F(rR.y)}`,
+    `C ${F(rootX + wRoot * 0.56)} ${F(rootY + 2.8)}, ${F(rootX - wRoot * 0.56)} ${F(rootY + 2.8)}, ${F(rL.x)} ${F(rL.y)}`,
+    "Z"
+  ].join(" ");
+  const bridgeTopY = rootY - 2.6;
+  const bridgeBotY = rootY + 6.4;
+  const fleshRootBridgePath = [
+    `M ${F(rL.x - 1.2)} ${F(bridgeTopY)}`,
+    `C ${F(rL.x - 1.8)} ${F(rootY + 2)}, ${F(rootX - wRoot * 0.85)} ${F(bridgeBotY)}, ${F(rootX)} ${F(bridgeBotY + 0.8)}`,
+    `C ${F(rootX + wRoot * 0.85)} ${F(bridgeBotY)}, ${F(rR.x + 1.8)} ${F(rootY + 2)}, ${F(rR.x + 1.2)} ${F(bridgeTopY)}`,
+    `Q ${F(rootX)} ${F(bridgeTopY - 1.6)} ${F(rL.x - 1.2)} ${F(bridgeTopY)}`,
+    "Z"
+  ].join(" ");
+  const fleshRootShadowPath = [
+    `M ${F(rL.x - 0.6)} ${F(rootY + 0.4)}`,
+    `Q ${F(rootX)} ${F(rootY + 5.2)} ${F(rR.x + 0.6)} ${F(rootY + 0.4)}`,
+    `Q ${F(rootX)} ${F(rootY + 2.6)} ${F(rL.x - 0.6)} ${F(rootY + 0.4)}`,
+    "Z"
+  ].join(" ");
+  const g0 = evalCubic(p0, p1, p2, p3, 0.14);
+  const g1 = evalCubic(p0, p1, p2, p3, 0.5);
+  const g2 = evalCubic(p0, p1, p2, p3, 0.86);
+  const gn0 = evalCubicNormal(p0, p1, p2, p3, 0.14);
+  const gn1 = evalCubicNormal(p0, p1, p2, p3, 0.5);
+  const gn2 = evalCubicNormal(p0, p1, p2, p3, 0.86);
+  const fleshShaftGleamPath = `M ${F(g0.x - gn0.x * 2.5)} ${F(g0.y - gn0.y * 2.5)} Q ${F(g1.x - gn1.x * 2.4)} ${F(g1.y - gn1.y * 2.4)} ${F(g2.x - gn2.x * 2.2)} ${F(g2.y - gn2.y * 2.2)}`;
+  const v0 = evalCubic(p0, p1, p2, p3, 0.92);
+  const v1 = evalCubic(p0, p1, p2, p3, 0.68);
+  const v2 = evalCubic(p0, p1, p2, p3, 0.36);
+  const v3 = evalCubic(p0, p1, p2, p3, 0.06);
+  const vn0 = evalCubicNormal(p0, p1, p2, p3, 0.92);
+  const vn1 = evalCubicNormal(p0, p1, p2, p3, 0.68);
+  const vn2 = evalCubicNormal(p0, p1, p2, p3, 0.36);
+  const vn3 = evalCubicNormal(p0, p1, p2, p3, 0.06);
+  const fleshShaftVeinPath = `M ${F(v0.x + vn0.x * 1.8)} ${F(v0.y + vn0.y * 1.8)} C ${F(v1.x + vn1.x * 3.5)} ${F(v1.y + vn1.y * 3.5)}, ${F(v2.x + vn2.x * 0.6)} ${F(v2.y + vn2.y * 0.6)}, ${F(v3.x + vn3.x * 2.1)} ${F(v3.y + vn3.y * 2.1)}`;
+  const fleshShaftVeinTintPath = `M ${F(v0.x + vn0.x * 1.5)} ${F(v0.y + vn0.y * 1.5)} C ${F(v1.x + vn1.x * 3.2)} ${F(v1.y + vn1.y * 3.2)}, ${F(v2.x + vn2.x * 0.3)} ${F(v2.y + vn2.y * 0.3)}, ${F(v3.x + vn3.x * 1.8)} ${F(v3.y + vn3.y * 1.8)}`;
+  const prP = evalCubic(p0, p1, p2, p3, 0.88);
+  const prN = evalCubicNormal(p0, p1, p2, p3, 0.88);
+  const fleshPrepucePath = `M ${F(prP.x - prN.x * (wNeck + 0.3))} ${F(prP.y - prN.y * (wNeck + 0.3))} Q ${F(prP.x)} ${F(prP.y + 2.4)} ${F(prP.x + prN.x * (wNeck + 0.3))} ${F(prP.y + prN.y * (wNeck + 0.3))}`;
+  const fleshSulcusPath = `M ${F(tL.x - 0.3)} ${F(tL.y + 0.6)} C ${F(p3.x - n3.x * 4.6)} ${F(p3.y + 4)}, ${F(p3.x + n3.x * 4.6)} ${F(p3.y + 4)}, ${F(tR.x + 0.3)} ${F(tR.y + 0.6)}`;
+  const fleshGlansRot = roundCoord(clamp(Math.atan2(p3.x - p2.x, p2.y - p3.y) * 180 / Math.PI * 0.92, -26, 26));
+  const fleshGlansTx = roundCoord(neckX - 50);
+  const fleshGlansTy = roundCoord(neckY - 42.4);
+  const restLX = 40.4;
+  const restLY = 104.2 + (fullS - 1) * 14;
+  const restRX = 59.6;
+  const restRY = 102 + (fullS - 1) * 12;
+  const lDx = softClamp(scrotum.dx * 0.9 + testisL.dx * 0.66 + scrotum.wx * 0.3 + testisL.wx * 0.24 + rootDx * 0.35, 7.2);
+  const lDy = softClamp(scrotum.dy * 0.9 + testisL.dy * 0.66 + scrotum.wy * 0.26 + testisL.wy * 0.22 + rootDy * 0.35, 7.8);
+  const rDx = softClamp(scrotum.dx * 0.9 + testisR.dx * 0.66 + scrotum.wx * 0.3 + testisR.wx * 0.24 + rootDx * 0.35, 7.2);
+  const rDy = softClamp(scrotum.dy * 0.9 + testisR.dy * 0.66 + scrotum.wy * 0.26 + testisR.wy * 0.22 + rootDy * 0.35, 7.8);
+  let cxL = restLX + lDx;
+  const cyL = Math.max(rootY + 12.2, restLY + lDy);
+  let cxR = restRX + rDx;
+  const cyR = Math.max(rootY + 11.2, restRY + rDy);
+  const minSep = 15.8 * fullS;
+  if (cxR - cxL < minSep) {
+    const push = (minSep - (cxR - cxL)) * 0.5;
+    cxL -= push;
+    cxR += push;
+  }
+  const sqL = clamp(scrotum.sq * 0.55 + testisL.sq * 0.65 - lDy * 0.012, -0.14, 0.16);
+  const sqR = clamp(scrotum.sq * 0.55 + testisR.sq * 0.65 - rDy * 0.012, -0.14, 0.16);
+  const lRx = 9.3 * fullS * (1 + sqL);
+  const lRy = 12.2 * fullS / (1 + sqL * 0.72);
+  const rRx = 9 * fullS * (1 + sqR);
+  const rRy = 11.5 * fullS / (1 + sqR * 0.72);
+  const sacNeckLX = rL.x + 1.5;
+  const sacNeckRX = rR.x - 1.5;
+  const sacNeckY = rootY - 3.8;
+  const outerLX = cxL - lRx;
+  const outerLY = cyL + 0.4;
+  const botLX = cxL + 2.2;
+  const botLY = cyL + lRy;
+  const outerRX = cxR + rRx;
+  const outerRY = cyR + 0.4;
+  const botRX = cxR - 2.2;
+  const botRY = cyR + rRy;
+  const midX = (cxL + cxR) * 0.5 + (cxL - restLX - (cxR - restRX)) * 0.06;
+  const midBotY = Math.min(botLY, botRY) - 3.6;
+  const lSlingMidX = sacNeckLX + (outerLX - sacNeckLX) * 0.72;
+  const lSlingMidY = sacNeckY + (outerLY - sacNeckY) * 0.36;
+  const rSlingMidX = sacNeckRX + (outerRX - sacNeckRX) * 0.72;
+  const rSlingMidY = sacNeckY + (outerRY - sacNeckY) * 0.36;
+  const fleshSacPath = [
+    `M ${F(sacNeckLX)} ${F(sacNeckY)}`,
+    `C ${F(lSlingMidX)} ${F(lSlingMidY)}, ${F(outerLX - 0.6)} ${F(outerLY - lRy * 0.52)}, ${F(outerLX)} ${F(outerLY)}`,
+    `C ${F(outerLX + 0.6)} ${F(outerLY + lRy * 0.72)}, ${F(botLX - lRx * 0.56)} ${F(botLY + 0.5)}, ${F(botLX)} ${F(botLY)}`,
+    `C ${F(botLX + 3.4)} ${F(botLY - 0.4)}, ${F(midX - 1.4)} ${F(midBotY + 2)}, ${F(midX)} ${F(midBotY)}`,
+    `C ${F(midX + 1.4)} ${F(midBotY + 1.8)}, ${F(botRX - 3.4)} ${F(botRY - 0.3)}, ${F(botRX)} ${F(botRY)}`,
+    `C ${F(botRX + rRx * 0.56)} ${F(botRY + 0.5)}, ${F(outerRX - 0.6)} ${F(outerRY + rRy * 0.72)}, ${F(outerRX)} ${F(outerRY)}`,
+    `C ${F(outerRX + 0.6)} ${F(outerRY - rRy * 0.52)}, ${F(rSlingMidX)} ${F(rSlingMidY)}, ${F(sacNeckRX)} ${F(sacNeckY)}`,
+    `Q ${F(rootX)} ${F(sacNeckY - 2.6)} ${F(sacNeckLX)} ${F(sacNeckY)}`,
+    "Z"
+  ].join(" ");
+  const rapheStartY = rootY + 1.8;
+  const fleshRaphePath = `M ${F(rootX)} ${F(rapheStartY)} C ${F(rootX * 0.65 + midX * 0.35 - 0.3)} ${F(rapheStartY + (midBotY - rapheStartY) * 0.42)}, ${F(rootX * 0.25 + midX * 0.75 + 0.2)} ${F(rapheStartY + (midBotY - rapheStartY) * 0.76)}, ${F(midX)} ${F(midBotY)}`;
+  const fleshLobeLRot = roundCoord(clamp(5 + (cxL - sacNeckLX) * 0.35 - lDx * 0.85, -14, 22));
+  const fleshLobeRRot = roundCoord(clamp(-5 + (cxR - sacNeckRX) * 0.35 - rDx * 0.85, -22, 14));
+  const xRootX = 50 + rootDx;
+  const xRootY = 84 + rootDy;
+  const xTipDx = softClamp(penis.dx * 1.18 + penis.wx * 0.42, 9.5);
+  const xTipDy = softClamp(penis.dy * 0.76 + penis.wy * 0.26, 6.8);
+  const xRestLen = 56;
+  const xArcDrop = xTipDx * xTipDx / (2 * xRestLen);
+  const xNeckX = xRootX + xTipDx;
+  const xNeckY = clamp(xRootY - xRestLen + xTipDy + xArcDrop, 17.5, 37.5);
+  const xSpanY = xRootY - xNeckY;
+  const xp0 = { x: xRootX, y: xRootY };
+  const xp1 = { x: xRootX + xTipDx * 0.14, y: xRootY - xSpanY * 0.36 };
+  const xp2 = { x: xRootX + xTipDx * 0.64, y: xNeckY + xSpanY * 0.34 };
+  const xp3 = { x: xNeckX, y: xNeckY };
+  const xw0 = 14.2 * girthScale;
+  const xw1 = 14.8 * girthScale;
+  const xw2 = 14.4 * girthScale;
+  const xw3 = 13.8 * girthScale;
+  const xn0 = evalCubicNormal(xp0, xp1, xp2, xp3, 0);
+  const xn1 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.35);
+  const xn2 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.68);
+  const xn3 = evalCubicNormal(xp0, xp1, xp2, xp3, 1);
+  const xq1 = evalCubic(xp0, xp1, xp2, xp3, 0.35);
+  const xq2 = evalCubic(xp0, xp1, xp2, xp3, 0.68);
+  const xrL = { x: xp0.x - xn0.x * xw0, y: xp0.y - xn0.y * xw0 };
+  const xrR = { x: xp0.x + xn0.x * xw0, y: xp0.y + xn0.y * xw0 };
+  const xm1L = { x: xq1.x - xn1.x * xw1, y: xq1.y - xn1.y * xw1 };
+  const xm1R = { x: xq1.x + xn1.x * xw1, y: xq1.y + xn1.y * xw1 };
+  const xm2L = { x: xq2.x - xn2.x * xw2, y: xq2.y - xn2.y * xw2 };
+  const xm2R = { x: xq2.x + xn2.x * xw2, y: xq2.y + xn2.y * xw2 };
+  const xtL = { x: xp3.x - xn3.x * xw3, y: xp3.y - xn3.y * xw3 };
+  const xtR = { x: xp3.x + xn3.x * xw3, y: xp3.y + xn3.y * xw3 };
+  const xrayShaftPath = [
+    `M ${F(xrL.x)} ${F(xrL.y)}`,
+    `C ${F(xm1L.x)} ${F(xm1L.y)}, ${F(xm2L.x)} ${F(xm2L.y)}, ${F(xtL.x)} ${F(xtL.y)}`,
+    `L ${F(xtR.x)} ${F(xtR.y)}`,
+    `C ${F(xm2R.x)} ${F(xm2R.y)}, ${F(xm1R.x)} ${F(xm1R.y)}, ${F(xrR.x)} ${F(xrR.y)}`,
+    `C ${F(xRootX + 10)} ${F(xRootY + 4.5)}, ${F(xRootX - 10)} ${F(xRootY + 4.5)}, ${F(xrL.x)} ${F(xrL.y)}`,
+    "Z"
+  ].join(" ");
+  const xrayUrethraPath = `M ${F(xp3.x)} ${F(xp3.y - 10)} C ${F(xp2.x)} ${F(xp2.y)}, ${F(xp1.x)} ${F(xp1.y)}, ${F(xp0.x)} ${F(xp0.y - 2)}`;
+  const xrayVasPulseShaftPath = `M ${F(xp0.x)} ${F(xp0.y - 2)} C ${F(xp1.x)} ${F(xp1.y)}, ${F(xp2.x)} ${F(xp2.y)}, ${F(xp3.x)} ${F(xp3.y - 16)}`;
+  const xg0 = evalCubic(xp0, xp1, xp2, xp3, 0.94);
+  const xg1 = evalCubic(xp0, xp1, xp2, xp3, 0.5);
+  const xg2 = evalCubic(xp0, xp1, xp2, xp3, 0.06);
+  const xgn0 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.94);
+  const xgn1 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.5);
+  const xgn2 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.06);
+  const xrayShaftGleamPath = `M ${F(xg0.x - xgn0.x * 8.8)} ${F(xg0.y - xgn0.y * 8.8)} Q ${F(xg1.x - xgn1.x * 9.5)} ${F(xg1.y - xgn1.y * 9.5)} ${F(xg2.x - xgn2.x * 8.6)} ${F(xg2.y - xgn2.y * 8.6)}`;
+  const xv0 = evalCubic(xp0, xp1, xp2, xp3, 0.9);
+  const xv1 = evalCubic(xp0, xp1, xp2, xp3, 0.66);
+  const xv2 = evalCubic(xp0, xp1, xp2, xp3, 0.34);
+  const xv3 = evalCubic(xp0, xp1, xp2, xp3, 0.02);
+  const xvn0 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.9);
+  const xvn1 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.66);
+  const xvn2 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.34);
+  const xvn3 = evalCubicNormal(xp0, xp1, xp2, xp3, 0.02);
+  const xrayShaftVeinPath = `M ${F(xv0.x + xvn0.x * 5.2)} ${F(xv0.y + xvn0.y * 5.2)} C ${F(xv1.x + xvn1.x * 7.8)} ${F(xv1.y + xvn1.y * 7.8)}, ${F(xv2.x + xvn2.x * 3)} ${F(xv2.y + xvn2.y * 3)}, ${F(xv3.x + xvn3.x * 3.6)} ${F(xv3.y + xvn3.y * 3.6)}`;
+  const xrayShaftVeinGlossPath = `M ${F(xv0.x + xvn0.x * 4.5)} ${F(xv0.y + xvn0.y * 4.5)} C ${F(xv1.x + xvn1.x * 7.1)} ${F(xv1.y + xvn1.y * 7.1)}, ${F(xv2.x + xvn2.x * 2.3)} ${F(xv2.y + xvn2.y * 2.3)}, ${F(xv3.x + xvn3.x * 2.9)} ${F(xv3.y + xvn3.y * 2.9)}`;
+  const xraySulcusPath = `M ${F(xtL.x - 0.6)} ${F(xtL.y + 1.2)} Q ${F(xp3.x)} ${F(xp3.y + 8.2)} ${F(xtR.x + 0.6)} ${F(xtR.y + 1.2)}`;
+  const xrayGlansRot = roundCoord(clamp(Math.atan2(xp3.x - xp2.x, xp2.y - xp3.y) * 180 / Math.PI * 0.92, -26, 26));
+  const xrayGlansTx = roundCoord(xNeckX - 50);
+  const xrayGlansTy = roundCoord(xNeckY - 28);
+  let xCxL = 32 + lDx * 0.92;
+  const xCyL = Math.max(xRootY + 17.5, 108 + lDy * 0.92);
+  let xCxR = 68 + rDx * 0.92;
+  const xCyR = Math.max(xRootY + 17.5, 108 + rDy * 0.92);
+  const xMinSep = 33.8;
+  if (xCxR - xCxL < xMinSep) {
+    const push = (xMinSep - (xCxR - xCxL)) * 0.5;
+    xCxL -= push;
+    xCxR += push;
+  }
+  const xSacNeckLX = xrL.x - 1.8;
+  const xSacNeckRX = xrR.x + 1.8;
+  const xSacNeckY = xRootY - 6;
+  const xOutLX = xCxL - 20;
+  const xOutLY = xCyL + 4.5;
+  const xBotLX = xCxL + 5;
+  const xBotLY = xCyL + 27;
+  const xOutRX = xCxR + 20;
+  const xOutRY = xCyR + 4.5;
+  const xBotRX = xCxR - 5;
+  const xBotRY = xCyR + 27;
+  const xMidX = (xCxL + xCxR) * 0.5;
+  const xMidBotY = Math.min(xBotLY, xBotRY) - 7.5;
+  const xraySacPath = [
+    `M ${F(xSacNeckLX)} ${F(xSacNeckY)}`,
+    `C ${F(xOutLX + 3.5)} ${F(xSacNeckY + 6)}, ${F(xOutLX - 2)} ${F(xOutLY - 16)}, ${F(xOutLX)} ${F(xOutLY)}`,
+    `C ${F(xOutLX + 2)} ${F(xOutLY + 15)}, ${F(xBotLX - 13)} ${F(xBotLY + 1)}, ${F(xBotLX)} ${F(xBotLY)}`,
+    `C ${F(xBotLX + 7)} ${F(xBotLY - 0.5)}, ${F(xMidX - 2)} ${F(xMidBotY + 3)}, ${F(xMidX)} ${F(xMidBotY)}`,
+    `C ${F(xMidX + 2)} ${F(xMidBotY + 3)}, ${F(xBotRX - 7)} ${F(xBotRY - 0.5)}, ${F(xBotRX)} ${F(xBotRY)}`,
+    `C ${F(xBotRX + 13)} ${F(xBotRY + 1)}, ${F(xOutRX - 2)} ${F(xOutRY + 15)}, ${F(xOutRX)} ${F(xOutRY)}`,
+    `C ${F(xOutRX + 2)} ${F(xOutRY - 16)}, ${F(xOutRX - 3.5)} ${F(xSacNeckY + 6)}, ${F(xSacNeckRX)} ${F(xSacNeckY)}`,
+    "Z"
+  ].join(" ");
+  const xrayRaphePath = `M ${F(xRootX)} ${F(xRootY + 2)} C ${F(xRootX * 0.6 + xMidX * 0.4 - 0.4)} ${F(xRootY + 18)}, ${F(xRootX * 0.2 + xMidX * 0.8 + 0.4)} ${F(xMidBotY - 12)}, ${F(xMidX)} ${F(xMidBotY - 0.5)}`;
+  const xraySacGleamPath = `M ${F(xOutLX + 4.5)} ${F(xOutLY - 10)} C ${F(xOutLX + 3.5)} ${F(xOutLY)}, ${F(xOutLX + 6.5)} ${F(xOutLY + 10)}, ${F(xBotLX - 12)} ${F(xBotLY - 6)}`;
+  const vasRootL = evalCubic(xp0, xp1, xp2, xp3, 0.34);
+  const vasRootR = vasRootL;
+  const vasN = evalCubicNormal(xp0, xp1, xp2, xp3, 0.34);
+  const vEndLX = vasRootL.x - vasN.x * 6;
+  const vEndLY = vasRootL.y - vasN.y * 6;
+  const vEndRX = vasRootR.x + vasN.x * 6;
+  const vEndRY = vasRootR.y + vasN.y * 6;
+  const xrayVasPath = [
+    `M ${F(xCxL - 5)} ${F(xCyL - 19)} C ${F(xCxL - 2)} ${F(xRootY - 6)}, ${F(vEndLX - 5)} ${F(xRootY - 10)}, ${F(vEndLX)} ${F(vEndLY)}`,
+    `M ${F(xCxR + 5)} ${F(xCyR - 19)} C ${F(xCxR + 2)} ${F(xRootY - 6)}, ${F(vEndRX + 5)} ${F(xRootY - 10)}, ${F(vEndRX)} ${F(vEndRY)}`
+  ].join(" ");
+  return {
+    fleshSacPath,
+    fleshSacCleftX: roundCoord(midX),
+    fleshSacCleftY: roundCoord((rootY + midBotY) * 0.5 + 3),
+    fleshSacCleftRY: roundCoord(clamp((midBotY - rootY) * 0.48, 9.5, 18)),
+    fleshRaphePath,
+    fleshLobeLX: roundCoord(cxL - 0.2),
+    fleshLobeLY: roundCoord(cyL - 0.4),
+    fleshLobeLRX: roundCoord(lRx * 0.94),
+    fleshLobeLRY: roundCoord(lRy * 0.94),
+    fleshLobeLRot,
+    fleshLobeRX: roundCoord(cxR + 0.2),
+    fleshLobeRY: roundCoord(cyR - 0.4),
+    fleshLobeRRX: roundCoord(rRx * 0.94),
+    fleshLobeRRY: roundCoord(rRy * 0.94),
+    fleshLobeRRot,
+    fleshRootBridgePath,
+    fleshRootShadowPath,
+    fleshShaftShadowX: roundCoord(rootX + tipDx * 0.36),
+    fleshShaftShadowY: roundCoord(58 + tipDy * 0.25),
+    fleshShaftPath,
+    fleshShaftGleamPath,
+    fleshShaftVeinPath,
+    fleshShaftVeinTintPath,
+    fleshPrepucePath,
+    fleshSulcusPath,
+    fleshGlansTx,
+    fleshGlansTy,
+    fleshGlansRot,
+    xraySacPath,
+    xrayRaphePath,
+    xraySacGleamPath,
+    xrayVasPath,
+    xrayTestisLTx: roundCoord(xCxL - 32),
+    xrayTestisLTy: roundCoord(xCyL - 108),
+    xrayTestisLRot: roundCoord(clamp(-lDx * 1.15, -14, 14)),
+    xrayTestisRTx: roundCoord(xCxR - 68),
+    xrayTestisRTy: roundCoord(xCyR - 108),
+    xrayTestisRRot: roundCoord(clamp(-rDx * 1.15, -14, 14)),
+    xrayRootShadowX: roundCoord(xRootX),
+    xrayRootShadowY: roundCoord(xRootY),
+    xrayShaftPath,
+    xrayUrethraPath,
+    xrayVasPulseShaftPath,
+    xrayShaftGleamPath,
+    xrayShaftVeinPath,
+    xrayShaftVeinGlossPath,
+    xraySulcusPath,
+    xrayGlansTx,
+    xrayGlansTy,
+    xrayGlansRot
+  };
+}
+function solveGluteCheek(side, frame, d) {
+  const F = fmtCoord;
+  const isFem = frame === "fem";
+  const isInward = side * d.dx < 0;
+  const dxEff = isInward ? d.dx * 0.65 : d.dx * 0.88;
+  const dyEff = d.dy < 0 ? d.dy * 0.7 : d.dy * 0.94;
+  const wx = d.wx * 0.38;
+  const wy = d.wy * 0.4;
+  const baseDomeOffX = isFem ? 23.5 : 16.8;
+  const baseDomeY = isFem ? 68 : 69.8;
+  const baseDomeRX = isFem ? 23.8 : 15.6;
+  const baseDomeRY = isFem ? 32.5 : 21.8;
+  const latOffX = isFem ? 42.2 : 36.2;
+  const latY = isFem ? 92.4 : 91.2;
+  const medOffX = isFem ? 3.4 : 2.6;
+  const medY = isFem ? 98.4 : 97.8;
+  const c1OffX = isFem ? 32 : 27;
+  const c1Y = isFem ? 104 : 100.8;
+  const c2OffX = isFem ? 15.2 : 13.8;
+  const c2Y = isFem ? 104.2 : 101.2;
+  const volS = clamp(1 + d.sq * 0.4 - dyEff * 0.012, 0.88, 1.15);
+  const domeCX = 50 + side * baseDomeOffX + dxEff * 0.7 + wx * 0.5;
+  const domeCY = baseDomeY + dyEff * 0.78 + wy * 0.56;
+  const domeRX = baseDomeRX * volS;
+  const domeRY = baseDomeRY / (1 + (volS - 1) * 0.68);
+  const hipDipCX = 50 + side * 31.5 + dxEff * 0.14;
+  const hipDipCY = 68 + dyEff * 0.16;
+  const axLat = 50 + side * latOffX;
+  const ayLat = latY + dyEff * 0.14;
+  const axMed = 50 + side * Math.max(2.1, medOffX + side * dxEff * 0.16);
+  const ayMed = medY + dyEff * 0.22;
+  const sagY = dyEff * 0.56 + wy * 0.42 + d.sq * 4;
+  const crestGlideX = dxEff * 0.32 + wx * 0.28;
+  const p1X = 50 + side * c1OffX + crestGlideX * 0.72;
+  const p1Y = c1Y + sagY * 0.78;
+  const p2X = 50 + side * c2OffX + crestGlideX;
+  const p2Y = c2Y + sagY;
+  const creasePath = `M ${F(axLat)} ${F(ayLat)} C ${F(p1X)} ${F(p1Y)}, ${F(p2X)} ${F(p2Y)}, ${F(axMed)} ${F(ayMed)}`;
+  const creaseOpacity = roundCoord(clamp(0.84 + sagY * 0.055, 0.42, 1));
+  const upperLatY = ayLat - (isFem ? 9.5 : 7.5);
+  const upperCtrlX = 50 + side * (isFem ? 24.5 : 20.5) + crestGlideX * 0.85;
+  const upperCtrlY = (c1Y + c2Y) * 0.5 - (isFem ? 4.4 : 3.6) + sagY * 0.68;
+  const underCheekPath = [
+    `M ${F(axLat)} ${F(upperLatY)}`,
+    `C ${F(p1X - side * 2.5)} ${F(p1Y - 1.2)}, ${F(p2X)} ${F(p2Y + 0.4)}, ${F(axMed)} ${F(ayMed)}`,
+    `Q ${F(upperCtrlX)} ${F(upperCtrlY)} ${F(axLat)} ${F(upperLatY)}`,
+    "Z"
+  ].join(" ");
+  const underCheekOpacity = roundCoord(clamp((isFem ? 0.36 : 0.28) + sagY * 0.025, 0.16, 0.54));
+  const shadowDrop = clamp((isFem ? 11.2 : 9.4) + sagY * 0.82, 5.2, 17.5);
+  const shadowMidX = 50 + side * (isFem ? 22.8 : 19.8) + crestGlideX * 0.65;
+  const shadowMidY = Math.max(p1Y, p2Y) + shadowDrop;
+  const innerLegX = 50 + side * (isFem ? 4.6 : 3.8);
+  const innerLegY = ayMed + shadowDrop * 0.64;
+  const hamstringShadowPath = [
+    `M ${F(axLat)} ${F(ayLat)}`,
+    `C ${F(p1X)} ${F(p1Y)}, ${F(p2X)} ${F(p2Y)}, ${F(axMed)} ${F(ayMed)}`,
+    `Q ${F(innerLegX)} ${F(ayMed + shadowDrop * 0.34)} ${F(innerLegX + side * 0.8)} ${F(innerLegY)}`,
+    `Q ${F(shadowMidX)} ${F(shadowMidY)} ${F(axLat)} ${F(ayLat + 1.2)}`,
+    "Z"
+  ].join(" ");
+  const hamstringShadowOpacity = roundCoord(clamp(0.74 + sagY * 0.045, 0.34, 0.96));
+  return {
+    domeCX: roundCoord(domeCX),
+    domeCY: roundCoord(domeCY),
+    domeRX: roundCoord(domeRX),
+    domeRY: roundCoord(domeRY),
+    hipDipCX: roundCoord(hipDipCX),
+    hipDipCY: roundCoord(hipDipCY),
+    underCheekPath,
+    underCheekOpacity,
+    creasePath,
+    creaseOpacity,
+    hamstringShadowPath,
+    hamstringShadowOpacity
+  };
+}
+function computeGlutesElastic(frame = "fem", left = ZERO_DEFLECTION, right = ZERO_DEFLECTION, penetrated = false) {
+  const F = fmtCoord;
+  const isFem = frame === "fem";
+  const leftState = solveGluteCheek(-1, frame, left);
+  const rightState = solveGluteCheek(1, frame, right);
+  const avgDx = (left.dx + right.dx) * 0.5;
+  const avgDy = (left.dy + right.dy) * 0.5;
+  const spread = right.dx - left.dx;
+  const spreadNorm = softClamp(spread * 0.14, 1);
+  const stemTopY = isFem ? 40.5 : 43.5;
+  const stemBotY = 85.8;
+  const cleftMidX = 50 + softClamp(avgDx * 0.22 + (left.wx + right.wx) * 0.08, 1.55);
+  const cleftBotX = 50 + softClamp(avgDx * 0.07, 0.45);
+  const cleftLinePath = `M 50 ${F(stemTopY)} C ${F(cleftMidX)} ${F(stemTopY + (stemBotY - stemTopY) * 0.46)}, ${F(cleftMidX * 0.45 + cleftBotX * 0.55)} ${F(stemBotY - 10)}, ${F(cleftBotX)} ${F(stemBotY)}`;
+  const cleftHollowX = roundCoord(50 + (cleftMidX - 50) * 0.65);
+  const cleftHollowRX = roundCoord(clamp((isFem ? 4.9 : 4.2) + spreadNorm * 1.15, 2.9, 6.8));
+  const rosX = 50 + softClamp(avgDx * 0.045, 0.32);
+  const rosY = 91.2 + softClamp(avgDy * 0.04, 0.32);
+  const openBoost = penetrated ? 0.12 : 0;
+  const rxScale = clamp(1 + spreadNorm * 0.16 + openBoost, 0.78, 1.24);
+  const ryScale = clamp(1 - spreadNorm * 0.05, 0.88, 1.1);
+  const rosetteHaloRX = roundCoord(4.4 * rxScale);
+  const rosetteHaloRY = roundCoord(4.9 * ryScale);
+  const rosetteBlushRX = roundCoord(9.2 * (1 + spreadNorm * 0.08));
+  const rosetteBlushRY = roundCoord(8.2);
+  const rosetteCoreRX = roundCoord(0.85 * rxScale);
+  const rosetteCoreRY = roundCoord(1.05 * ryScale);
+  const rosetteCavityRX = roundCoord(7.6 * clamp(1 + spreadNorm * 0.12, 0.86, 1.18));
+  const rosetteCavityRY = roundCoord(4.1 * ryScale);
+  const p = (ox, oy) => `${F(rosX + ox * rxScale)} ${F(rosY + oy * ryScale)}`;
+  const rosettePleatsPath = [
+    `M ${p(0, -2.9)} Q ${p(-0.35, -1.9)} ${p(0, -1.1)}`,
+    `M ${p(0, 2.9)} Q ${p(0.35, 1.9)} ${p(0, 1.1)}`,
+    `M ${p(-2.5, -0.2)} Q ${p(-1.6, 0.35)} ${p(-0.95, 0.05)}`,
+    `M ${p(2.5, -0.2)} Q ${p(1.6, 0.35)} ${p(0.95, 0.05)}`,
+    `M ${p(-1.95, -2)} Q ${p(-1.35, -1.1)} ${p(-0.72, -0.78)}`,
+    `M ${p(1.95, -2)} Q ${p(1.35, -1.1)} ${p(0.72, -0.78)}`,
+    `M ${p(-1.85, 1.95)} Q ${p(-1.15, 1.35)} ${p(-0.68, 0.78)}`,
+    `M ${p(1.85, 1.95)} Q ${p(1.15, 1.35)} ${p(0.68, 0.78)}`
+  ].join(" ");
+  const veilLeftX = roundCoord(46.3 + softClamp(left.dx * 0.28, 1.7) - Math.max(0, spreadNorm) * 0.65);
+  const veilRightX = roundCoord(53.7 + softClamp(right.dx * 0.28, 1.7) + Math.max(0, spreadNorm) * 0.65);
+  const veilOpacity = roundCoord(clamp(0.68 - spreadNorm * 0.22, 0.34, 0.88));
+  const cSpan = 8.4 * clamp(1 + spreadNorm * 0.1, 0.88, 1.15);
+  const cuffOuterPath = `M ${F(rosX - cSpan)} ${F(rosY + 1.6)} C ${F(rosX - cSpan * 0.64)} ${F(rosY - 2.4)}, ${F(rosX + cSpan * 0.64)} ${F(rosY - 2.4)}, ${F(rosX + cSpan)} ${F(rosY + 1.6)}`;
+  const cuffMidPath = `M ${F(rosX - cSpan * 0.93)} ${F(rosY + 0.8)} C ${F(rosX - cSpan * 0.6)} ${F(rosY - 2.9)}, ${F(rosX + cSpan * 0.6)} ${F(rosY - 2.9)}, ${F(rosX + cSpan * 0.93)} ${F(rosY + 0.8)}`;
+  const cuffHighlightPath = `M ${F(rosX - cSpan * 0.74)} ${F(rosY + 1.1)} C ${F(rosX - cSpan * 0.45)} ${F(rosY - 1.8)}, ${F(rosX + cSpan * 0.45)} ${F(rosY - 1.8)}, ${F(rosX + cSpan * 0.74)} ${F(rosY + 1.1)}`;
+  return {
+    left: leftState,
+    right: rightState,
+    cleftHollowX,
+    cleftHollowRX,
+    cleftLinePath,
+    rosetteX: roundCoord(rosX),
+    rosetteY: roundCoord(rosY),
+    rosetteBlushRX,
+    rosetteBlushRY,
+    rosetteHaloRX,
+    rosetteHaloRY,
+    rosettePleatsPath,
+    rosetteCoreRX,
+    rosetteCoreRY,
+    rosetteCavityRX,
+    rosetteCavityRY,
+    veilLeftX,
+    veilRightX,
+    veilOpacity,
+    cuffOuterPath,
+    cuffMidPath,
+    cuffHighlightPath
+  };
+}
+function computeVulvaElastic(variant = "womb", d = ZERO_DEFLECTION, penetrated = false) {
+  const F = fmtCoord;
+  const isBladder = variant === "bladder";
+  const baseTopY = isBladder ? 108.5 : penetrated ? 112.8 : 112.5;
+  const baseBotY = isBladder ? 126.2 : 131.2;
+  const baseMonsY = isBladder ? 106 : 110;
+  const baseMidY = (baseTopY + baseBotY) * 0.5;
+  const spanY = baseBotY - baseTopY;
+  const microX = softClamp(d.dx * 0.055, 0.22);
+  const topX = 50 + microX;
+  const topY = baseTopY + softClamp(d.dy * 0.1, 0.42);
+  const botX = 50 + microX * 0.45;
+  const botY = baseBotY + softClamp(d.dy * 0.07, 0.3);
+  const pushL = clamp(-d.dx * 0.28 - d.wx * 0.12, -0.32, 1.25);
+  const pushR = clamp(d.dx * 0.28 + d.wx * 0.12, -0.32, 1.25);
+  const symPart = clamp(d.dy * 0.08 + d.sq * 1.6, -0.32, 0.72);
+  const partL = clamp(pushL + symPart * 0.5, -0.38, 1.35);
+  const partR = clamp(pushR + symPart * 0.5, -0.38, 1.35);
+  const plump = clamp(d.sq * 2 + Math.abs(d.dy) * 0.08, -0.5, 0.95);
+  const bellyShiftY = softClamp(d.dy * 0.22 + d.wy * 0.14, 0.95);
+  const outerHalfW = isBladder ? 7.3 : penetrated ? 9.8 : 7.6;
+  const innerBotGap = penetrated ? 3.6 : 1.05;
+  const innerMidGapL = (penetrated ? 2.6 : 0.25) + Math.max(0, partL * 0.65) + Math.min(0, partL * 0.25);
+  const innerMidGapR = (penetrated ? 2.6 : 0.25) + Math.max(0, partR * 0.65) + Math.min(0, partR * 0.25);
+  const lOuterX = 50 - outerHalfW - plump * 0.55 - partL * 0.42;
+  const rOuterX = 50 + outerHalfW + plump * 0.55 + partR * 0.42;
+  const lInnerX = 50 - innerMidGapL;
+  const rInnerX = 50 + innerMidGapR;
+  const labiaMajLeftPath = [
+    `M ${F(topX - (penetrated ? 0.4 : 0.2))} ${F(topY)}`,
+    `C ${F(topX - outerHalfW * 0.66 - partL * 0.2)} ${F(topY + spanY * 0.09)}, ${F(lOuterX - 0.35)} ${F(baseMidY - spanY * 0.14 + bellyShiftY * 0.5)}, ${F(lOuterX)} ${F(baseMidY + spanY * 0.18 + bellyShiftY)}`,
+    `C ${F(lOuterX + 0.6)} ${F(botY - spanY * 0.08 + bellyShiftY * 0.4)}, ${F(botX - innerBotGap - 2.6)} ${F(botY + 0.4)}, ${F(botX - innerBotGap)} ${F(botY)}`,
+    `C ${F(lInnerX + (penetrated ? 0.4 : 0.6))} ${F(botY - spanY * 0.16 + bellyShiftY * 0.3)}, ${F(lInnerX)} ${F(baseMidY - spanY * 0.12 + bellyShiftY * 0.4)}, ${F(topX - (penetrated ? 0.4 : 0.2))} ${F(topY)}`,
+    "Z"
+  ].join(" ");
+  const labiaMajRightPath = [
+    `M ${F(topX + (penetrated ? 0.4 : 0.2))} ${F(topY)}`,
+    `C ${F(topX + outerHalfW * 0.66 + partR * 0.2)} ${F(topY + spanY * 0.09)}, ${F(rOuterX + 0.35)} ${F(baseMidY - spanY * 0.14 + bellyShiftY * 0.5)}, ${F(rOuterX)} ${F(baseMidY + spanY * 0.18 + bellyShiftY)}`,
+    `C ${F(rOuterX - 0.6)} ${F(botY - spanY * 0.08 + bellyShiftY * 0.4)}, ${F(botX + innerBotGap + 2.6)} ${F(botY + 0.4)}, ${F(botX + innerBotGap)} ${F(botY)}`,
+    `C ${F(rInnerX - (penetrated ? 0.4 : 0.6))} ${F(botY - spanY * 0.16 + bellyShiftY * 0.3)}, ${F(rInnerX)} ${F(baseMidY - spanY * 0.12 + bellyShiftY * 0.4)}, ${F(topX + (penetrated ? 0.4 : 0.2))} ${F(topY)}`,
+    "Z"
+  ].join(" ");
+  const minTopY = topY + (isBladder ? 2.9 : 2.7);
+  const minBotY = botY - 0.35;
+  const minHalfL = (isBladder ? 1.9 : 2.2) + partL * 0.48;
+  const minHalfR = (isBladder ? 1.9 : 2.2) + partR * 0.48;
+  const labiaMinClosedPath = [
+    `M ${F(topX)} ${F(minTopY)}`,
+    `C ${F(topX - minHalfL * 0.92)} ${F(minTopY + 1.8)}, ${F(50 - minHalfL)} ${F(baseMidY + 0.5 + bellyShiftY * 0.45)}, ${F(50 - minHalfL * 0.72)} ${F(minBotY - 3.2 + bellyShiftY * 0.25)}`,
+    `C ${F(botX - 1.2)} ${F(minBotY - 1.3)}, ${F(botX - 0.65)} ${F(minBotY - 0.25)}, ${F(botX)} ${F(minBotY)}`,
+    `C ${F(botX + 0.65)} ${F(minBotY - 0.25)}, ${F(botX + 1.2)} ${F(minBotY - 1.3)}, ${F(50 + minHalfR * 0.72)} ${F(minBotY - 3.2 + bellyShiftY * 0.25)}`,
+    `C ${F(50 + minHalfR)} ${F(baseMidY + 0.5 + bellyShiftY * 0.45)}, ${F(topX + minHalfR * 0.92)} ${F(minTopY + 1.8)}, ${F(topX)} ${F(minTopY)}`,
+    "Z"
+  ].join(" ");
+  const labiaMinLeftPath = [
+    `M ${F(topX - 0.4)} ${F(minTopY)}`,
+    `C ${F(topX - 3.2 - partL * 0.25)} ${F(minTopY + 2)}, ${F(42.8 - partL * 0.45)} ${F(121.6 + bellyShiftY * 0.4)}, ${F(42.8 - partL * 0.45)} ${F(126 + bellyShiftY * 0.35)}`,
+    `C ${F(44 - partL * 0.25)} ${F(127.1 + bellyShiftY * 0.3)}, ${F(45.4 - partL * 0.15)} ${F(126.2 + bellyShiftY * 0.3)}, ${F(46.7 - partL * 0.12)} ${F(124 + bellyShiftY * 0.3)}`,
+    `C ${F(48)} ${F(121.8 + bellyShiftY * 0.2)}, ${F(topX - 1)} ${F(minTopY + 3)}, ${F(topX - 0.4)} ${F(minTopY)}`,
+    "Z"
+  ].join(" ");
+  const labiaMinRightPath = [
+    `M ${F(topX + 0.4)} ${F(minTopY)}`,
+    `C ${F(topX + 3.2 + partR * 0.25)} ${F(minTopY + 2)}, ${F(57.2 + partR * 0.45)} ${F(121.6 + bellyShiftY * 0.4)}, ${F(57.2 + partR * 0.45)} ${F(126 + bellyShiftY * 0.35)}`,
+    `C ${F(56 + partR * 0.25)} ${F(127.1 + bellyShiftY * 0.3)}, ${F(54.6 + partR * 0.15)} ${F(126.2 + bellyShiftY * 0.3)}, ${F(53.3 + partR * 0.12)} ${F(124 + bellyShiftY * 0.3)}`,
+    `C ${F(52)} ${F(121.8 + bellyShiftY * 0.2)}, ${F(topX + 1)} ${F(minTopY + 3)}, ${F(topX + 0.4)} ${F(minTopY)}`,
+    "Z"
+  ].join(" ");
+  const hoodY = topY + (penetrated ? 4.2 : 4.8);
+  const hoodPath = `M ${F(topX - 1.85)} ${F(hoodY)} Q ${F(topX)} ${F(hoodY - 3)} ${F(topX + 1.85)} ${F(hoodY)}`;
+  const clitCX = roundCoord(topX);
+  const clitCY = roundCoord(hoodY - 0.2);
+  const cleftMidX = 50 + (partR - partL) * 0.1;
+  const cleftStartY = isBladder ? topY + 5 : hoodY + 0.8;
+  const cleftLinePath = `M ${F(topX)} ${F(cleftStartY)} C ${F(cleftMidX - 0.15)} ${F(baseMidY)}, ${F(cleftMidX + 0.15)} ${F(botY - 3.8)}, ${F(botX)} ${F(botY - 0.2)}`;
+  const cleftSheenPath = `M ${F(topX - 0.72)} ${F(cleftStartY + 1.3)} C ${F(cleftMidX - 0.9)} ${F(baseMidY + 0.4)}, ${F(cleftMidX - 0.65)} ${F(botY - 4)}, ${F(botX - 0.5)} ${F(botY - 1.6)}`;
+  const eCX = 50 + microX * 0.8;
+  const eCY = 126.2 + softClamp(d.dy * 0.14, 0.5);
+  const cuffHalfW = 7 + (partL + partR) * 0.28;
+  const cuffOuterPath = `M ${F(eCX - cuffHalfW)} ${F(eCY + 0.2)} C ${F(eCX - cuffHalfW * 0.64)} ${F(eCY - 3.3)}, ${F(eCX + cuffHalfW * 0.64)} ${F(eCY - 3.3)}, ${F(eCX + cuffHalfW)} ${F(eCY + 0.2)}`;
+  const cuffMidPath = `M ${F(eCX - cuffHalfW * 0.94)} ${F(eCY - 0.6)} C ${F(eCX - cuffHalfW * 0.59)} ${F(eCY - 3.8)}, ${F(eCX + cuffHalfW * 0.59)} ${F(eCY - 3.8)}, ${F(eCX + cuffHalfW * 0.94)} ${F(eCY - 0.6)}`;
+  const cuffHiPath = `M ${F(eCX - cuffHalfW * 0.73)} ${F(eCY - 0.4)} C ${F(eCX - cuffHalfW * 0.44)} ${F(eCY - 2.8)}, ${F(eCX + cuffHalfW * 0.44)} ${F(eCY - 2.8)}, ${F(eCX + cuffHalfW * 0.73)} ${F(eCY - 0.4)}`;
+  const monsS = clamp(1 + d.sq * 0.26, 0.9, 1.12);
+  return {
+    monsCX: roundCoord(50 + microX * 1.4),
+    monsCY: roundCoord(baseMonsY + softClamp(d.dy * 0.2, 0.85)),
+    monsRX: roundCoord(15 * monsS),
+    monsRY: roundCoord((isBladder ? 9 : 9.5) / (1 + (monsS - 1) * 0.65)),
+    hollowCX: roundCoord(50 + microX * 0.7),
+    hollowCY: roundCoord(baseMidY + 0.5 + bellyShiftY * 0.3),
+    hollowRX: roundCoord((isBladder ? 7 : 7.2) + (partL + partR) * 0.24),
+    labiaMajLeftPath,
+    labiaMajRightPath,
+    labiaMinLeftPath,
+    labiaMinRightPath,
+    labiaMinClosedPath,
+    hoodPath,
+    clitCX,
+    clitCY,
+    clitHiCX: roundCoord(clitCX - 0.25),
+    clitHiCY: roundCoord(clitCY - 0.4),
+    cleftLinePath,
+    cleftSheenPath,
+    entryCavityCX: roundCoord(eCX),
+    entryCavityCY: roundCoord(eCY),
+    entryCavityRX: roundCoord(6.6 + (partL + partR) * 0.3),
+    cuffOuterPath,
+    cuffMidPath,
+    cuffHiPath
+  };
+}
+function computeBladderPhallusElastic(anatomy = "male", d = ZERO_DEFLECTION) {
+  const F = fmtCoord;
+  const isMale = anatomy === "male";
+  const rootDx = softClamp(d.dx * 0.1, 0.72);
+  const rootDy = softClamp(d.dy * 0.08, 0.68);
+  const rootX = 50 + rootDx;
+  const rootY = 105 + rootDy;
+  const restNeckY = isMale ? 137.2 : 136.6;
+  const restLen = restNeckY - 105;
+  const tipDx = softClamp(d.dx * 1.06 + d.wx * 0.42, 7.2);
+  const tipDy = softClamp(d.dy * 0.66 + d.wy * 0.24, 5.2);
+  const arcRise = tipDx * tipDx / (2 * restLen);
+  const neckX = rootX + tipDx;
+  const neckY = clamp(rootY + restLen + tipDy - arcRise, 129, 143.5);
+  const spanY = neckY - rootY;
+  const p0 = { x: rootX, y: rootY };
+  const p1 = { x: rootX + tipDx * 0.16, y: rootY + spanY * 0.36 };
+  const p2 = { x: rootX + tipDx * 0.66, y: neckY - spanY * 0.32 };
+  const p3 = { x: neckX, y: neckY };
+  const girthS = clamp(1 + d.sq * 0.3 - tipDy * 0.008, 0.89, 1.14);
+  const w0 = (isMale ? 9.8 : 9.4) * girthS;
+  const w1 = (isMale ? 7.2 : 6.8) * girthS;
+  const w2 = (isMale ? 7 : 6.6) * girthS;
+  const w3 = (isMale ? 6.5 : 6.2) * girthS;
+  const rn = (t) => {
+    const n = evalCubicNormal(p0, p1, p2, p3, t);
+    return { x: -n.x, y: -n.y };
+  };
+  const n0 = rn(0);
+  const n1 = rn(0.36);
+  const n2 = rn(0.7);
+  const n3 = rn(1);
+  const q1 = evalCubic(p0, p1, p2, p3, 0.36);
+  const q2 = evalCubic(p0, p1, p2, p3, 0.7);
+  const fleshShaftPath = [
+    `M ${F(p0.x - n0.x * w0)} ${F(p0.y - n0.y * w0)}`,
+    `C ${F(q1.x - n1.x * w1)} ${F(q1.y - n1.y * w1)}, ${F(q2.x - n2.x * w2)} ${F(q2.y - n2.y * w2)}, ${F(p3.x - n3.x * w3)} ${F(p3.y - n3.y * w3)}`,
+    `L ${F(p3.x + n3.x * w3)} ${F(p3.y + n3.y * w3)}`,
+    `C ${F(q2.x + n2.x * w2)} ${F(q2.y + n2.y * w2)}, ${F(q1.x + n1.x * w1)} ${F(q1.y + n1.y * w1)}, ${F(p0.x + n0.x * w0)} ${F(p0.y + n0.y * w0)}`,
+    "Z"
+  ].join(" ");
+  const f0 = evalCubic(p0, p1, p2, p3, 0.16);
+  const f1 = evalCubic(p0, p1, p2, p3, 0.28);
+  const f2 = evalCubic(p0, p1, p2, p3, 0.42);
+  const fn0 = rn(0.16);
+  const fn1 = rn(0.28);
+  const fn2 = rn(0.42);
+  const fleshRootFlanksPath = [
+    `M ${F(f0.x - fn0.x * (w0 * 0.9))} ${F(f0.y)} C ${F(f1.x - fn1.x * (w1 * 1.04))} ${F(f1.y)}, ${F(f2.x - fn2.x * (w1 * 0.99))} ${F(f2.y - 1)}, ${F(f2.x - fn2.x * (w1 * 0.99))} ${F(f2.y)}`,
+    `M ${F(f0.x + fn0.x * (w0 * 0.9))} ${F(f0.y)} C ${F(f1.x + fn1.x * (w1 * 1.04))} ${F(f1.y)}, ${F(f2.x + fn2.x * (w1 * 0.99))} ${F(f2.y - 1)}, ${F(f2.x + fn2.x * (w1 * 0.99))} ${F(f2.y)}`
+  ].join(" ");
+  const g0 = evalCubic(p0, p1, p2, p3, 0.2);
+  const g1 = evalCubic(p0, p1, p2, p3, 0.56);
+  const g2 = evalCubic(p0, p1, p2, p3, 0.9);
+  const gn0 = rn(0.2);
+  const gn1 = rn(0.56);
+  const gn2 = rn(0.9);
+  const fleshGleamPath = `M ${F(g0.x - gn0.x * 2.1)} ${F(g0.y)} Q ${F(g1.x - gn1.x * 2.1)} ${F(g1.y)} ${F(g2.x - gn2.x * 1.9)} ${F(g2.y)}`;
+  const v0 = evalCubic(p0, p1, p2, p3, 0.22);
+  const v1 = evalCubic(p0, p1, p2, p3, 0.54);
+  const v2 = evalCubic(p0, p1, p2, p3, 0.88);
+  const vn0 = rn(0.22);
+  const vn1 = rn(0.54);
+  const vn2 = rn(0.88);
+  const fleshVeinPath = `M ${F(v0.x + vn0.x * 1.5)} ${F(v0.y)} C ${F(v1.x + vn1.x * 2.5)} ${F(v1.y)}, ${F(v2.x + vn2.x * 0.8)} ${F(v2.y - 4)}, ${F(v2.x + vn2.x * 1.6)} ${F(v2.y)}`;
+  const fleshVeinTintPath = `M ${F(v0.x + vn0.x * 1.2)} ${F(v0.y)} C ${F(v1.x + vn1.x * 2.2)} ${F(v1.y)}, ${F(v2.x + vn2.x * 0.5)} ${F(v2.y - 4)}, ${F(v2.x + vn2.x * 1.3)} ${F(v2.y)}`;
+  const fleshGlansRot = roundCoord(clamp(-Math.atan2(p3.x - p2.x, p3.y - p2.y) * 180 / Math.PI * 0.95, -24, 24));
+  const fleshGlansTx = roundCoord(neckX - 50);
+  const fleshGlansTy = roundCoord(neckY - restNeckY);
+  const sDx = softClamp(d.dx * 0.34 + d.wx * 0.16, 2.8);
+  const sDy = softClamp(d.dy * 0.24 + d.wy * 0.12, 2.5);
+  const sNeckLX = rootX - 8.6;
+  const sNeckRX = rootX + 8.6;
+  const sNeckY = 114.6 + rootDy;
+  const sLx = 42.2 + sDx;
+  const sLy = 130.6 + sDy;
+  const sRx = 57.8 + sDx;
+  const sRy = 128.8 + sDy;
+  const sMidX = (sLx + sRx) * 0.5;
+  const sMidY = 137.8 + sDy;
+  const fleshScrotumPath = [
+    `M ${F(sNeckLX)} ${F(sNeckY)}`,
+    `C ${F(sLx - 6)} ${F(sNeckY + 3.4)}, ${F(sLx - 8)} ${F(sLy - 5.2)}, ${F(sLx - 7.2)} ${F(sLy + 2.9)}`,
+    `C ${F(sLx - 6.5)} ${F(sLy + 9.2)}, ${F(sLx - 2.6)} ${F(sLy + 12.2)}, ${F(sLx + 2.6)} ${F(sLy + 11.5)}`,
+    `C ${F(sLx + 5.4)} ${F(sLy + 11.1)}, ${F(sMidX - 0.9)} ${F(sMidY + 1.8)}, ${F(sMidX)} ${F(sMidY)}`,
+    `C ${F(sMidX + 1.1)} ${F(sMidY + 1.4)}, ${F(sRx - 4.6)} ${F(sRy + 11.8)}, ${F(sRx - 1.8)} ${F(sRy + 11.4)}`,
+    `C ${F(sRx + 3.2)} ${F(sRy + 10.8)}, ${F(sRx + 6.8)} ${F(sRy + 6.8)}, ${F(sRx + 7.2)} ${F(sRy + 0.8)}`,
+    `C ${F(sRx + 7.6)} ${F(sRy - 6)}, ${F(sRx + 5)} ${F(sNeckY + 2.5)}, ${F(sNeckRX)} ${F(sNeckY)}`,
+    "Z"
+  ].join(" ");
+  const fleshScrotumRaphePath = `M ${F(rootX)} ${F(sNeckY + 5.2)} C ${F(rootX * 0.5 + sMidX * 0.5 - 0.3)} ${F(sNeckY + 13)}, ${F(sMidX + 0.2)} ${F(sMidY - 4.2)}, ${F(sMidX)} ${F(sMidY)}`;
+  const xp0 = { x: 50 + rootDx * 0.5, y: 122.2 + rootDy * 0.5 };
+  const xNeckX = xp0.x + tipDx * 0.72;
+  const xNeckY = clamp(137.4 + tipDy * 0.6 - arcRise * 0.45, 132, 142.5);
+  const xp1 = { x: xp0.x + (xNeckX - xp0.x) * 0.25, y: xp0.y + (xNeckY - xp0.y) * 0.38 };
+  const xp2 = { x: xp0.x + (xNeckX - xp0.x) * 0.72, y: xNeckY - (xNeckY - xp0.y) * 0.3 };
+  const xp3 = { x: xNeckX, y: xNeckY };
+  const xrn = (t) => {
+    const n = evalCubicNormal(xp0, xp1, xp2, xp3, t);
+    return { x: -n.x, y: -n.y };
+  };
+  const xn0 = xrn(0);
+  const xn1 = xrn(0.5);
+  const xn2 = xrn(1);
+  const xqm = evalCubic(xp0, xp1, xp2, xp3, 0.5);
+  const xw = 6.9 * girthS;
+  const xwTip = 6.5 * girthS;
+  const xrayShaftPath = [
+    `M ${F(xp0.x - xn0.x * xw)} ${F(xp0.y)}`,
+    `Q ${F(xqm.x - xn1.x * xw)} ${F(xqm.y)} ${F(xp3.x - xn2.x * xwTip)} ${F(xp3.y)}`,
+    `L ${F(xp3.x + xn2.x * xwTip)} ${F(xp3.y)}`,
+    `Q ${F(xqm.x + xn1.x * xw)} ${F(xqm.y)} ${F(xp0.x + xn0.x * xw)} ${F(xp0.y)}`,
+    "Z"
+  ].join(" ");
+  const xrayGleamPath = `M ${F(xp0.x - 4.6)} ${F(xp0.y + 2.8)} Q ${F(xqm.x - 4.5)} ${F(xqm.y)} ${F(xp3.x - 4.5)} ${F(xp3.y - 1.4)}`;
+  const xrayGlansRot = roundCoord(clamp(-Math.atan2(xp3.x - xp2.x, xp3.y - xp2.y) * 180 / Math.PI * 0.9, -22, 22));
+  return {
+    fleshShaftPath,
+    fleshRootFlanksPath,
+    fleshGleamPath,
+    fleshVeinPath,
+    fleshVeinTintPath,
+    fleshGlansTx,
+    fleshGlansTy,
+    fleshGlansRot,
+    fleshScrotumPath,
+    fleshScrotumRaphePath,
+    fleshScrotumLobeLX: roundCoord(sLx),
+    fleshScrotumLobeLY: roundCoord(sLy),
+    fleshScrotumLobeRX: roundCoord(sRx),
+    fleshScrotumLobeRY: roundCoord(sRy),
+    xrayShaftPath,
+    xrayGleamPath,
+    xrayGlansTx: roundCoord(xNeckX - 50),
+    xrayGlansTy: roundCoord(xNeckY - 137.4),
+    xrayGlansRot
+  };
 }
 
 // src/frontend.ts
@@ -25197,202 +26233,6 @@ function computeSkinPalette(stats) {
   }
   return SKIN_PALETTES.light;
 }
-function roundCoord(n) {
-  return Math.round(n * 100) / 100;
-}
-function fmtCoord(n) {
-  const r = roundCoord(n);
-  if (Number.isInteger(r))
-    return String(r);
-  return r.toFixed(2).replace(/\.?0+$/, "");
-}
-function computeBreastSideElastic(side, xS, yS, dx = 0, dy = 0, sq = 0) {
-  const sgn = side === "left" ? -1 : 1;
-  const rootTopY = 36.2;
-  const cupT = Math.max(0, yS - 0.56);
-  const restHeight = 34.5 + 16.5 * cupT + 10.2 * cupT * cupT;
-  const restBottomY = rootTopY + restHeight;
-  const restInnerOffset = Math.max(0.45, 2.25 - (xS - 0.58) * 3.9);
-  const restOuterOffset = 17.5 + 18.5 * xS;
-  const restWidth = restOuterOffset - restInnerOffset;
-  const sternalRootX = 50 + sgn * (restInnerOffset + 3.4 + restWidth * 0.06);
-  const sternalRootY = 39.5;
-  const pecTopX = 50 + sgn * (restInnerOffset + restWidth * 0.48);
-  const axillaOffset = Math.min(34.2, Math.max(25.5, restOuterOffset * 0.89));
-  const axillaX = 50 + sgn * axillaOffset;
-  const axillaY = 41.6;
-  const isInward = sgn * dx < 0;
-  const dxEff = isInward ? dx * 0.76 : dx * 0.94;
-  const dyEff = dy < 0 ? dy * 0.8 : dy * 0.88;
-  const volScaleX = 1 + Math.max(-0.085, Math.min(0.11, -dyEff * 0.012 + sq * 0.46));
-  const hw = restWidth * 0.5 * volScaleX;
-  const restMidX = 50 + sgn * (restInnerOffset + restWidth * 0.5);
-  const moundCenterX = restMidX + dxEff * 0.88;
-  const bottomY = Math.max(rootTopY + 24, restBottomY + dyEff * 0.9);
-  const effHeight = bottomY - rootTopY;
-  const outerX = moundCenterX + sgn * hw * 1.01 + dxEff * 0.1;
-  const rawInnerX = moundCenterX - sgn * hw * 0.99 + dxEff * 0.1;
-  const innerX = side === "left" ? Math.min(49.6, rawInnerX) : Math.max(50.4, rawInnerX);
-  const effSpanX = Math.max(12, Math.abs(outerX - innerX));
-  const bottomX = innerX + sgn * effSpanX * 0.51 + dxEff * 0.04;
-  const outHalfW = Math.abs(outerX - bottomX);
-  const inHalfW = Math.abs(bottomX - innerX);
-  const outDrop = Math.min(effHeight * 0.45, Math.max(10.5, outHalfW * (0.86 + 0.14 * cupT) + dyEff * 0.18));
-  const inDrop = Math.min(effHeight * 0.41, Math.max(9.6, inHalfW * (0.78 + 0.13 * cupT) + dyEff * 0.16));
-  const outerY = bottomY - outDrop;
-  const innerY = bottomY - inDrop;
-  const outRise = Math.max(8, outerY - axillaY);
-  const inRise = Math.max(8, innerY - sternalRootY);
-  const c2aX = outerX;
-  const c2aY = outerY + outDrop * 0.552;
-  const c2bX = bottomX + sgn * outHalfW * 0.552;
-  const c2bY = bottomY;
-  const c3aX = bottomX - sgn * inHalfW * 0.552;
-  const c3aY = bottomY;
-  const c3bX = innerX;
-  const c3bY = innerY + inDrop * 0.552;
-  const F = fmtCoord;
-  const bodyPath = [
-    `M ${F(sternalRootX)} ${F(sternalRootY)}`,
-    `Q ${F(pecTopX)} ${F(rootTopY)} ${F(axillaX)} ${F(axillaY)}`,
-    `C ${F(axillaX + sgn * (Math.abs(outerX - axillaX) * 0.26) + dxEff * 0.12)} ${F(axillaY + outRise * 0.42)}, ${F(outerX)} ${F(outerY - outRise * 0.46)}, ${F(outerX)} ${F(outerY)}`,
-    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
-    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
-    `C ${F(innerX)} ${F(innerY - inRise * 0.5)}, ${F(sternalRootX - sgn * 0.8)} ${F(sternalRootY + inRise * 0.42)}, ${F(sternalRootX)} ${F(sternalRootY)}`,
-    "Z"
-  ].join(" ");
-  const rimPath = [
-    `M ${F(outerX)} ${F(outerY)}`,
-    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
-    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`
-  ].join(" ");
-  const crescentMidY = bottomY - outDrop * 0.54;
-  const underShadePath = [
-    `M ${F(outerX)} ${F(outerY - outRise * 0.06)}`,
-    `L ${F(outerX)} ${F(outerY)}`,
-    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
-    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
-    `Q ${F(innerX + sgn * effSpanX * 0.03)} ${F(innerY - inRise * 0.08)} ${F(innerX + sgn * effSpanX * 0.07)} ${F(innerY - inRise * 0.04)}`,
-    `C ${F(bottomX - sgn * inHalfW * 0.46)} ${F(crescentMidY)}, ${F(bottomX + sgn * outHalfW * 0.48)} ${F(crescentMidY)}, ${F(outerX - sgn * effSpanX * 0.06)} ${F(outerY - outRise * 0.04)}`,
-    "Z"
-  ].join(" ");
-  const cleavWidth = Math.min(effSpanX * 0.34, 3.4 + 6.2 * cupT + (isInward ? Math.abs(dxEff) * 0.5 : 0));
-  const cleavTopX = sternalRootX + sgn * 0.9;
-  const cleavTopY = sternalRootY + inRise * 0.14;
-  const cleavBotX = bottomX - sgn * inHalfW * 0.28;
-  const cleavBotY = bottomY - inDrop * 0.03;
-  const cleavageShadePath = [
-    `M ${F(cleavTopX)} ${F(cleavTopY)}`,
-    `C ${F(innerX)} ${F(innerY - inRise * 0.48)}, ${F(innerX)} ${F(innerY - inRise * 0.15)}, ${F(innerX)} ${F(innerY)}`,
-    `C ${F(c3bX)} ${F(c3bY)}, ${F(c3aX)} ${F(c3aY)}, ${F(cleavBotX)} ${F(cleavBotY)}`,
-    `Q ${F(innerX + sgn * cleavWidth)} ${F(innerY + inDrop * 0.12)} ${F(cleavTopX)} ${F(cleavTopY)}`,
-    "Z"
-  ].join(" ");
-  const axStartX = 50 + sgn * 35.1;
-  const axStartY = 36.8;
-  const axMidX = 50 + sgn * 34.4 + dxEff * 0.08;
-  const axMidY = 42.2 + dyEff * 0.05;
-  const axEndX = 50 + sgn * Math.max(32, Math.min(34.4, restOuterOffset * 0.91)) + dxEff * 0.1;
-  const axEndY = 47.4 + dyEff * 0.08;
-  const axillaPath = `M ${F(axStartX)} ${F(axStartY)} Q ${F(axMidX)} ${F(axMidY)} ${F(axEndX)} ${F(axEndY)}`;
-  const castOuterX = outerX - sgn * effSpanX * 0.12;
-  const castOuterY = outerY + outDrop * 0.5;
-  const castInnerX = innerX + sgn * effSpanX * 0.11;
-  const castInnerY = innerY + inDrop * 0.54;
-  const castDrop = Math.max(1.5, 2 + 4.8 * cupT + dyEff * 0.32);
-  const castOpacity = roundCoord(Math.max(0.18, Math.min(0.95, 0.44 + 0.44 * cupT + dyEff * 0.04)));
-  const castPath = [
-    `M ${F(castOuterX)} ${F(castOuterY)}`,
-    `Q ${F(bottomX)} ${F(bottomY + 0.8)} ${F(castInnerX)} ${F(castInnerY)}`,
-    `Q ${F(bottomX)} ${F(bottomY + castDrop)} ${F(castOuterX)} ${F(castOuterY)}`,
-    "Z"
-  ].join(" ");
-  const apexX = innerX + sgn * effSpanX * 0.51;
-  const areolaY = rootTopY + effHeight * (0.61 + 0.05 * Math.min(1, cupT)) + dyEff * 0.04;
-  const v1StartX = pecTopX - sgn * restWidth * 0.16;
-  const v1StartY = rootTopY + 5.5;
-  const v1MidX = (v1StartX + apexX) * 0.5 - sgn * effSpanX * 0.08;
-  const v1MidY = (v1StartY + areolaY) * 0.5;
-  const v1EndX = apexX - sgn * effSpanX * 0.12;
-  const v1EndY = areolaY - effHeight * 0.14;
-  const v2StartX = pecTopX + sgn * restWidth * 0.18;
-  const v2StartY = rootTopY + 6.8;
-  const v2MidX = (v2StartX + apexX) * 0.5 + sgn * effSpanX * 0.1;
-  const v2MidY = (v2StartY + areolaY) * 0.52;
-  const v2EndX = apexX + sgn * effSpanX * 0.15;
-  const v2EndY = areolaY - effHeight * 0.12;
-  const veinPath = [
-    `M ${F(v1StartX)} ${F(v1StartY)} Q ${F(v1MidX)} ${F(v1MidY)} ${F(v1EndX)} ${F(v1EndY)}`,
-    `M ${F(v2StartX)} ${F(v2StartY)} Q ${F(v2MidX)} ${F(v2MidY)} ${F(v2EndX)} ${F(v2EndY)}`
-  ].join(" ");
-  const domeX = innerX + sgn * effSpanX * 0.46;
-  const domeY = rootTopY + effHeight * 0.51;
-  const domeRX = Math.max(8, effSpanX * 0.51);
-  const domeRY = Math.max(10, effHeight * 0.46);
-  const sheenX = innerX + sgn * effSpanX * 0.44 - dxEff * 0.18;
-  const sheenY = rootTopY + effHeight * 0.42 - dyEff * 0.14;
-  const sheenRX = Math.max(5.6, effSpanX * 0.33);
-  const sheenRY = Math.max(6.8, effHeight * 0.28);
-  const xStartX = axillaX + dxEff * 0.1 - sgn * effSpanX * 0.02;
-  const xStartY = axillaY + outRise * 0.18;
-  const xEndX = innerX + sgn * effSpanX * 0.04;
-  const xEndY = innerY - inRise * 0.34;
-  const xrayContourPath = [
-    `M ${F(xStartX)} ${F(xStartY)}`,
-    `C ${F(outerX - sgn * effSpanX * 0.02)} ${F(outerY - outRise * 0.44)}, ${F(outerX)} ${F(outerY - outRise * 0.14)}, ${F(outerX)} ${F(outerY)}`,
-    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(bottomY)}`,
-    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(innerY)}`,
-    `Q ${F(innerX)} ${F(innerY - inRise * 0.16)} ${F(xEndX)} ${F(xEndY)}`
-  ].join(" ");
-  const sp1X = innerX + sgn * effSpanX * 0.24 - dxEff * 0.14;
-  const sp1Y = rootTopY + effHeight * 0.34 - dyEff * 0.1;
-  const sp2X = innerX + sgn * effSpanX * 0.7 - dxEff * 0.14;
-  const sp2Y = rootTopY + effHeight * 0.47 - dyEff * 0.1;
-  const spCtrlX = innerX + sgn * effSpanX * 0.5 - dxEff * 0.16;
-  const spCtrlY = rootTopY + effHeight * 0.24 - dyEff * 0.12;
-  const xraySpecularPath = `M ${F(sp1X)} ${F(sp1Y)} Q ${F(spCtrlX)} ${F(spCtrlY)} ${F(sp2X)} ${F(sp2Y)}`;
-  const foldOuter = outerX - sgn * effSpanX * 0.18;
-  const foldInner = innerX + sgn * effSpanX * 0.18;
-  const foldStartY = bottomY - outDrop * 0.16;
-  const foldDipY = bottomY + Math.max(2, 4.2 + dyEff * 0.25);
-  const xrayFoldPath = `M ${F(foldOuter)} ${F(foldStartY)} Q ${F(bottomX)} ${F(foldDipY)} ${F(foldInner)} ${F(foldStartY + 0.5)}`;
-  const rX = effSpanX * 0.36;
-  const rY = effHeight * 0.32;
-  const xrayDuctPath = [
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.42)} ${F(areolaY - rY * 0.64)} ${F(pecTopX + sgn * restWidth * 0.28)} ${F(rootTopY + effHeight * 0.28)}`,
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.04)} ${F(areolaY - rY * 0.68)} ${F(pecTopX - sgn * restWidth * 0.04)} ${F(rootTopY + effHeight * 0.25)}`,
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.34)} ${F(areolaY - rY * 0.62)} ${F(sternalRootX + sgn * restWidth * 0.1)} ${F(rootTopY + effHeight * 0.34)}`,
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.66)} ${F(areolaY - rY * 0.14)} ${F(apexX + sgn * rX * 0.92)} ${F(areolaY - rY * 0.3)}`,
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.5)} ${F(areolaY + rY * 0.3)} ${F(apexX + sgn * rX * 0.66)} ${F(areolaY + rY * 0.52)}`,
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.44)} ${F(areolaY + rY * 0.22)} ${F(apexX - sgn * rX * 0.62)} ${F(areolaY + rY * 0.42)}`
-  ].join(" ");
-  return {
-    bodyPath,
-    rimPath,
-    underShadePath,
-    cleavageShadePath,
-    axillaPath,
-    castPath,
-    veinPath,
-    xrayContourPath,
-    xraySpecularPath,
-    xrayFoldPath,
-    xrayDuctPath,
-    rootTopY,
-    bottomY: roundCoord(bottomY),
-    apexX: roundCoord(apexX),
-    areolaY: roundCoord(areolaY),
-    domeX: roundCoord(domeX),
-    domeY: roundCoord(domeY),
-    domeRX: roundCoord(domeRX),
-    domeRY: roundCoord(domeRY),
-    sheenX: roundCoord(sheenX),
-    sheenY: roundCoord(sheenY),
-    sheenRX: roundCoord(sheenRX),
-    sheenRY: roundCoord(sheenRY),
-    castOpacity
-  };
-}
 function computeBreastGeometry(stats) {
   const { x: xS, y: yS } = cupScaleFor(stats);
   const left = computeBreastSideElastic("left", xS, yS);
@@ -25820,12 +26660,16 @@ var BOUND_PT_INTERACTION_HOSTS = new WeakSet;
 var BOUND_PT_TAB_BARS = new WeakSet;
 var JIGGLE_PRESETS = {
   "breast-l": {
-    stiffness: 168,
-    damping: 6.4,
+    stiffness: 158,
+    damping: 5.9,
+    strainStiff: 0.92,
+    waveGain: 0.72,
+    waveStiff: 245,
+    waveDamp: 6.4,
     rotStiffness: 154,
     rotDamping: 6.2,
-    sqStiffness: 214,
-    sqDamping: 7.8,
+    sqStiffness: 204,
+    sqDamping: 7.4,
     maxX: 5.8,
     maxY: 6.8,
     maxRot: 9.5,
@@ -25835,17 +26679,22 @@ var JIGGLE_PRESETS = {
     rotFromY: -0.32,
     sloshGain: 1.15,
     tipGain: 1,
+    brushGain: 1,
     shortName: "Left Breast",
     dragVerb: "Pull",
     hudLabel: "Recoil · Left Breast"
   },
   "breast-r": {
-    stiffness: 168,
-    damping: 6.4,
+    stiffness: 158,
+    damping: 5.9,
+    strainStiff: 0.92,
+    waveGain: 0.72,
+    waveStiff: 245,
+    waveDamp: 6.4,
     rotStiffness: 154,
     rotDamping: 6.2,
-    sqStiffness: 214,
-    sqDamping: 7.8,
+    sqStiffness: 204,
+    sqDamping: 7.4,
     maxX: 5.8,
     maxY: 6.8,
     maxRot: 9.5,
@@ -25855,106 +26704,232 @@ var JIGGLE_PRESETS = {
     rotFromY: 0.32,
     sloshGain: 1.15,
     tipGain: 1,
+    brushGain: 1,
     shortName: "Right Breast",
     dragVerb: "Pull",
     hudLabel: "Recoil · Right Breast"
   },
   scrotum: {
-    stiffness: 122,
-    damping: 5.4,
+    stiffness: 116,
+    damping: 5,
+    strainStiff: 0.85,
+    waveGain: 0.62,
+    waveStiff: 210,
+    waveDamp: 5.8,
     rotStiffness: 106,
     rotDamping: 4.9,
-    sqStiffness: 192,
-    sqDamping: 7.2,
+    sqStiffness: 186,
+    sqDamping: 6.8,
     maxX: 5.8,
     maxY: 6.8,
-    maxRot: 18.5,
+    maxRot: 14,
     maxSq: 0.15,
-    maxSkew: 5.8,
-    rotFromX: -2.2,
+    maxSkew: 4.2,
+    rotFromX: -1.8,
     rotFromY: 0,
     sloshGain: 0.45,
     tipGain: 0,
+    brushGain: 0.95,
     shortName: "Scrotal Sac",
     dragVerb: "Swing",
     hudLabel: "Pendulum · Scrotum"
   },
   "testis-l": {
-    stiffness: 165,
-    damping: 6.2,
+    stiffness: 156,
+    damping: 5.8,
+    strainStiff: 1.05,
+    waveGain: 0.56,
+    waveStiff: 240,
+    waveDamp: 6.6,
     rotStiffness: 142,
     rotDamping: 5.6,
-    sqStiffness: 230,
-    sqDamping: 8.2,
-    maxX: 4.2,
+    sqStiffness: 224,
+    sqDamping: 7.8,
+    maxX: 4.4,
     maxY: 5.4,
-    maxRot: 14.5,
+    maxRot: 12,
     maxSq: 0.16,
-    maxSkew: 4.4,
-    rotFromX: -1.8,
-    rotFromY: -0.25,
+    maxSkew: 3.6,
+    rotFromX: -1.5,
+    rotFromY: -0.22,
     sloshGain: 1.25,
     tipGain: 0,
+    brushGain: 0.92,
     shortName: "Left Testis",
     dragVerb: "Pull",
     hudLabel: "Bounce · Left Testis"
   },
   "testis-r": {
-    stiffness: 165,
-    damping: 6.2,
+    stiffness: 156,
+    damping: 5.8,
+    strainStiff: 1.05,
+    waveGain: 0.56,
+    waveStiff: 240,
+    waveDamp: 6.6,
     rotStiffness: 142,
     rotDamping: 5.6,
-    sqStiffness: 230,
-    sqDamping: 8.2,
-    maxX: 4.2,
+    sqStiffness: 224,
+    sqDamping: 7.8,
+    maxX: 4.4,
     maxY: 5.4,
-    maxRot: 14.5,
+    maxRot: 12,
     maxSq: 0.16,
-    maxSkew: 4.4,
-    rotFromX: -1.8,
-    rotFromY: 0.25,
+    maxSkew: 3.6,
+    rotFromX: -1.5,
+    rotFromY: 0.22,
     sloshGain: 1.25,
     tipGain: 0,
+    brushGain: 0.92,
     shortName: "Right Testis",
     dragVerb: "Pull",
     hudLabel: "Bounce · Right Testis"
   },
   penis: {
-    stiffness: 236,
-    damping: 6.8,
+    stiffness: 228,
+    damping: 6.4,
+    strainStiff: 1.15,
+    waveGain: 0.48,
+    waveStiff: 295,
+    waveDamp: 7.2,
     rotStiffness: 210,
     rotDamping: 6,
-    sqStiffness: 265,
-    sqDamping: 8.5,
-    maxX: 4.8,
-    maxY: 7.5,
-    maxRot: 22.5,
-    maxSq: 0.18,
-    maxSkew: 6.2,
-    rotFromX: 2.3,
+    sqStiffness: 260,
+    sqDamping: 8.2,
+    maxX: 5.4,
+    maxY: 7.4,
+    maxRot: 18.5,
+    maxSq: 0.17,
+    maxSkew: 4.6,
+    rotFromX: 2.1,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 1.05,
+    brushGain: 0.95,
     shortName: "Phallus",
     dragVerb: "Stroke",
     hudLabel: "Spring · Phallus"
   },
+  "glute-l": {
+    stiffness: 146,
+    damping: 5.6,
+    strainStiff: 0.95,
+    waveGain: 0.78,
+    waveStiff: 232,
+    waveDamp: 6,
+    rotStiffness: 140,
+    rotDamping: 6.2,
+    sqStiffness: 196,
+    sqDamping: 7,
+    maxX: 5.2,
+    maxY: 6.4,
+    maxRot: 4.5,
+    maxSq: 0.17,
+    maxSkew: 2.6,
+    rotFromX: -0.45,
+    rotFromY: -0.25,
+    sloshGain: 0,
+    tipGain: 0,
+    brushGain: 1,
+    shortName: "Left Glute",
+    dragVerb: "Jiggle",
+    hudLabel: "Wave · Left Glute"
+  },
+  "glute-r": {
+    stiffness: 146,
+    damping: 5.6,
+    strainStiff: 0.95,
+    waveGain: 0.78,
+    waveStiff: 232,
+    waveDamp: 6,
+    rotStiffness: 140,
+    rotDamping: 6.2,
+    sqStiffness: 196,
+    sqDamping: 7,
+    maxX: 5.2,
+    maxY: 6.4,
+    maxRot: 4.5,
+    maxSq: 0.17,
+    maxSkew: 2.6,
+    rotFromX: -0.45,
+    rotFromY: 0.25,
+    sloshGain: 0,
+    tipGain: 0,
+    brushGain: 1,
+    shortName: "Right Glute",
+    dragVerb: "Jiggle",
+    hudLabel: "Wave · Right Glute"
+  },
+  rosette: {
+    stiffness: 235,
+    damping: 8.6,
+    strainStiff: 1.35,
+    waveGain: 0.22,
+    waveStiff: 280,
+    waveDamp: 9.2,
+    rotStiffness: 220,
+    rotDamping: 9,
+    sqStiffness: 248,
+    sqDamping: 8.8,
+    maxX: 2.2,
+    maxY: 2.4,
+    maxRot: 0,
+    maxSq: 0.16,
+    maxSkew: 0,
+    rotFromX: 0,
+    rotFromY: 0,
+    sloshGain: 0,
+    tipGain: 0,
+    brushGain: 0.34,
+    shortName: "Rosette",
+    dragVerb: "Clench",
+    hudLabel: "Clench · Rosette"
+  },
+  vulva: {
+    stiffness: 224,
+    damping: 8.2,
+    strainStiff: 1.3,
+    waveGain: 0.34,
+    waveStiff: 268,
+    waveDamp: 8.4,
+    rotStiffness: 210,
+    rotDamping: 8.8,
+    sqStiffness: 232,
+    sqDamping: 8.2,
+    maxX: 3.6,
+    maxY: 3.4,
+    maxRot: 0,
+    maxSq: 0.15,
+    maxSkew: 0,
+    rotFromX: 0,
+    rotFromY: 0,
+    sloshGain: 0,
+    tipGain: 0,
+    brushGain: 0.42,
+    shortName: "Vulva",
+    dragVerb: "Cushion",
+    hudLabel: "Yield · Vulva"
+  },
   womb: {
     stiffness: 162,
     damping: 7.8,
-    rotStiffness: 170,
-    rotDamping: 8,
+    strainStiff: 0.9,
+    waveGain: 0.35,
+    waveStiff: 220,
+    waveDamp: 7.6,
+    rotStiffness: 174,
+    rotDamping: 8.2,
     sqStiffness: 210,
     sqDamping: 8.4,
-    maxX: 4,
-    maxY: 5,
-    maxRot: 7.5,
-    maxSq: 0.14,
-    maxSkew: 3.8,
-    rotFromX: 0.9,
+    maxX: 3.4,
+    maxY: 4.4,
+    maxRot: 5.5,
+    maxSq: 0.13,
+    maxSkew: 2.6,
+    rotFromX: 0.72,
     rotFromY: 0,
     sloshGain: 1.35,
     tipGain: 1.1,
+    brushGain: 0.78,
     shortName: "Uterus",
     dragVerb: "Stretch",
     hudLabel: "Ripple · Uterus"
@@ -25962,6 +26937,10 @@ var JIGGLE_PRESETS = {
   "ovary-l": {
     stiffness: 204,
     damping: 6.8,
+    strainStiff: 0.9,
+    waveGain: 0.25,
+    waveStiff: 245,
+    waveDamp: 7.8,
     rotStiffness: 174,
     rotDamping: 6.2,
     sqStiffness: 242,
@@ -25975,6 +26954,7 @@ var JIGGLE_PRESETS = {
     rotFromY: -1.85,
     sloshGain: 0,
     tipGain: 0,
+    brushGain: 0.85,
     shortName: "Left Ovary",
     dragVerb: "Tug",
     hudLabel: "Flutter · Left Ovary"
@@ -25982,6 +26962,10 @@ var JIGGLE_PRESETS = {
   "ovary-r": {
     stiffness: 204,
     damping: 6.8,
+    strainStiff: 0.9,
+    waveGain: 0.25,
+    waveStiff: 245,
+    waveDamp: 7.8,
     rotStiffness: 174,
     rotDamping: 6.2,
     sqStiffness: 242,
@@ -25995,26 +26979,32 @@ var JIGGLE_PRESETS = {
     rotFromY: 1.85,
     sloshGain: 0,
     tipGain: 0,
+    brushGain: 0.85,
     shortName: "Right Ovary",
     dragVerb: "Tug",
     hudLabel: "Flutter · Right Ovary"
   },
   vagina: {
-    stiffness: 196,
-    damping: 7.8,
-    rotStiffness: 182,
-    rotDamping: 7.6,
-    sqStiffness: 224,
-    sqDamping: 8.2,
-    maxX: 3.4,
-    maxY: 4.4,
-    maxRot: 6,
-    maxSq: 0.14,
-    maxSkew: 4,
-    rotFromX: -0.9,
+    stiffness: 210,
+    damping: 8.4,
+    strainStiff: 1.15,
+    waveGain: 0.28,
+    waveStiff: 255,
+    waveDamp: 8.2,
+    rotStiffness: 204,
+    rotDamping: 8.4,
+    sqStiffness: 234,
+    sqDamping: 8.4,
+    maxX: 2,
+    maxY: 3.6,
+    maxRot: 2.8,
+    maxSq: 0.13,
+    maxSkew: 1.6,
+    rotFromX: -0.45,
     rotFromY: 0,
     sloshGain: 0.45,
     tipGain: 0,
+    brushGain: 0.55,
     shortName: "Vaginal Canal",
     dragVerb: "Stretch",
     hudLabel: "Clench · Vaginal Canal"
@@ -26022,19 +27012,24 @@ var JIGGLE_PRESETS = {
   "vag-shaft": {
     stiffness: 242,
     damping: 7.6,
+    strainStiff: 1.1,
+    waveGain: 0.24,
+    waveStiff: 280,
+    waveDamp: 8.6,
     rotStiffness: 226,
     rotDamping: 8.2,
     sqStiffness: 252,
     sqDamping: 8.6,
-    maxX: 2.2,
+    maxX: 2,
     maxY: 6.2,
-    maxRot: 4.2,
+    maxRot: 3.6,
     maxSq: 0.11,
-    maxSkew: 2.4,
-    rotFromX: 0.7,
+    maxSkew: 2,
+    rotFromX: 0.62,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
+    brushGain: 0.85,
     shortName: "Canal Shaft",
     dragVerb: "Thrust",
     hudLabel: "Thrust · Vaginal Canal"
@@ -26042,39 +27037,49 @@ var JIGGLE_PRESETS = {
   prostate: {
     stiffness: 232,
     damping: 8.6,
+    strainStiff: 1.1,
+    waveGain: 0.22,
+    waveStiff: 275,
+    waveDamp: 8.8,
     rotStiffness: 208,
     rotDamping: 8.4,
     sqStiffness: 256,
     sqDamping: 9,
-    maxX: 3.2,
-    maxY: 3.6,
-    maxRot: 8.5,
+    maxX: 3,
+    maxY: 3.4,
+    maxRot: 7,
     maxSq: 0.16,
-    maxSkew: 3.4,
-    rotFromX: 0.6,
+    maxSkew: 2.8,
+    rotFromX: 0.55,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
+    brushGain: 0.72,
     shortName: "Prostate",
     dragVerb: "Press",
     hudLabel: "Throb · Prostate"
   },
   anal: {
-    stiffness: 206,
-    damping: 8.4,
-    rotStiffness: 192,
-    rotDamping: 8.4,
-    sqStiffness: 236,
+    stiffness: 210,
+    damping: 8.6,
+    strainStiff: 1.1,
+    waveGain: 0.3,
+    waveStiff: 255,
+    waveDamp: 8.4,
+    rotStiffness: 198,
+    rotDamping: 8.6,
+    sqStiffness: 238,
     sqDamping: 8.8,
-    maxX: 3.4,
-    maxY: 4.2,
-    maxRot: 5.8,
+    maxX: 2.8,
+    maxY: 3.8,
+    maxRot: 4.2,
     maxSq: 0.13,
-    maxSkew: 3.8,
-    rotFromX: -0.6,
+    maxSkew: 2.4,
+    rotFromX: -0.48,
     rotFromY: 0,
     sloshGain: 1.2,
     tipGain: 0,
+    brushGain: 0.78,
     shortName: "Rectal Canal",
     dragVerb: "Stretch",
     hudLabel: "Clamp · Rectal Canal"
@@ -26082,59 +27087,74 @@ var JIGGLE_PRESETS = {
   "anal-shaft": {
     stiffness: 242,
     damping: 7.6,
+    strainStiff: 1.1,
+    waveGain: 0.24,
+    waveStiff: 280,
+    waveDamp: 8.6,
     rotStiffness: 226,
     rotDamping: 8.2,
     sqStiffness: 252,
     sqDamping: 8.6,
-    maxX: 2.2,
+    maxX: 2,
     maxY: 5.8,
-    maxRot: 4.2,
+    maxRot: 3.6,
     maxSq: 0.11,
-    maxSkew: 2.4,
-    rotFromX: 0.7,
+    maxSkew: 2,
+    rotFromX: 0.62,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 0,
+    brushGain: 0.85,
     shortName: "Rectal Shaft",
     dragVerb: "Thrust",
     hudLabel: "Thrust · Rectal Canal"
   },
   bladder: {
-    stiffness: 145,
-    damping: 6,
-    rotStiffness: 142,
-    rotDamping: 6.2,
-    sqStiffness: 188,
-    sqDamping: 6.6,
-    maxX: 4.8,
-    maxY: 5.8,
-    maxRot: 9,
-    maxSq: 0.17,
-    maxSkew: 4.6,
-    rotFromX: 1,
+    stiffness: 148,
+    damping: 6.2,
+    strainStiff: 0.9,
+    waveGain: 0.42,
+    waveStiff: 215,
+    waveDamp: 6.8,
+    rotStiffness: 148,
+    rotDamping: 6.8,
+    sqStiffness: 190,
+    sqDamping: 6.8,
+    maxX: 3.8,
+    maxY: 5,
+    maxRot: 6,
+    maxSq: 0.16,
+    maxSkew: 3,
+    rotFromX: 0.75,
     rotFromY: 0,
     sloshGain: 1.5,
     tipGain: 0,
+    brushGain: 0.82,
     shortName: "Bladder",
     dragVerb: "Slosh",
     hudLabel: "Slosh · Bladder"
   },
   "bladder-phallus": {
-    stiffness: 178,
-    damping: 5.9,
+    stiffness: 168,
+    damping: 5.6,
+    strainStiff: 0.95,
+    waveGain: 0.54,
+    waveStiff: 245,
+    waveDamp: 6.4,
     rotStiffness: 156,
     rotDamping: 5.4,
     sqStiffness: 224,
     sqDamping: 7.6,
-    maxX: 5.2,
-    maxY: 6.4,
-    maxRot: 19.5,
-    maxSq: 0.16,
-    maxSkew: 5.2,
-    rotFromX: -2.1,
+    maxX: 5.4,
+    maxY: 6,
+    maxRot: 18,
+    maxSq: 0.15,
+    maxSkew: 4.5,
+    rotFromX: -2,
     rotFromY: 0,
     sloshGain: 0,
     tipGain: 1.05,
+    brushGain: 0.95,
     shortName: "Phallus",
     dragVerb: "Sway",
     hudLabel: "Pendulum · Urethral Shaft"
@@ -26142,6 +27162,10 @@ var JIGGLE_PRESETS = {
   "kidney-l": {
     stiffness: 214,
     damping: 7.4,
+    strainStiff: 0.95,
+    waveGain: 0.22,
+    waveStiff: 255,
+    waveDamp: 8,
     rotStiffness: 184,
     rotDamping: 6.8,
     sqStiffness: 248,
@@ -26155,6 +27179,7 @@ var JIGGLE_PRESETS = {
     rotFromY: -1.4,
     sloshGain: 0,
     tipGain: 0,
+    brushGain: 0.8,
     shortName: "Left Kidney",
     dragVerb: "Cushion",
     hudLabel: "Bolus · Left Kidney"
@@ -26162,6 +27187,10 @@ var JIGGLE_PRESETS = {
   "kidney-r": {
     stiffness: 214,
     damping: 7.4,
+    strainStiff: 0.95,
+    waveGain: 0.22,
+    waveStiff: 255,
+    waveDamp: 8,
     rotStiffness: 184,
     rotDamping: 6.8,
     sqStiffness: 248,
@@ -26175,13 +27204,18 @@ var JIGGLE_PRESETS = {
     rotFromY: 1.4,
     sloshGain: 0,
     tipGain: 0,
+    brushGain: 0.8,
     shortName: "Right Kidney",
     dragVerb: "Cushion",
     hudLabel: "Bolus · Right Kidney"
   }
 };
 var JIGGLE_STATES = new WeakMap;
+var MALE_RIGS = new WeakMap;
+var GLUTES_RIGS = new WeakMap;
 var ACTIVE_JIGGLES = new Set;
+var DIRTY_MALE_RIGS = new Set;
+var DIRTY_GLUTES_RIGS = new Set;
 var jiggleRafId = null;
 var jiggleLastTs = 0;
 var pulseVisibilityObserver = null;
@@ -26214,10 +27248,23 @@ function disposePulseVisibilityObserver() {
 function prefersReducedMotion() {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
-function softClamp(value, limit) {
-  if (limit <= 0)
-    return 0;
-  return limit * Math.tanh(value / limit);
+function isContinuumSkinned(s) {
+  return Boolean(s.breastRefs || s.maleRig || s.glutesRig || s.vulvaRig || s.bladderPhallusRig);
+}
+function deflectionOf(s, reset = false) {
+  if (!s || reset)
+    return ZERO_DEFLECTION;
+  return { dx: s.x, dy: s.y, wx: s.waveX, wy: s.waveY, sq: s.sq };
+}
+function setEllipseCoords(el, cx, cy, rx, ry) {
+  if (!el)
+    return;
+  el.setAttribute("cx", fmtCoord(cx));
+  el.setAttribute("cy", fmtCoord(cy));
+  if (rx !== undefined)
+    el.setAttribute("rx", fmtCoord(rx));
+  if (ry !== undefined)
+    el.setAttribute("ry", fmtCoord(ry));
 }
 function createBreastElasticRefs(el, kind) {
   if (kind !== "breast-l" && kind !== "breast-r")
@@ -26262,28 +27309,196 @@ function createBreastElasticRefs(el, kind) {
     tipGroup: el.querySelector(".pt-jiggle-tip"),
     lastDx: Number.NaN,
     lastDy: Number.NaN,
+    lastWx: Number.NaN,
+    lastWy: Number.NaN,
     lastSq: Number.NaN
   };
 }
-function setEllipseCoords(el, cx, cy, rx, ry) {
-  if (!el)
-    return;
-  el.setAttribute("cx", fmtCoord(cx));
-  el.setAttribute("cy", fmtCoord(cy));
-  if (rx !== undefined)
-    el.setAttribute("rx", fmtCoord(rx));
-  if (ry !== undefined)
-    el.setAttribute("ry", fmtCoord(ry));
+function getOrCreateMaleRig(el, kind) {
+  if (kind !== "penis" && kind !== "scrotum" && kind !== "testis-l" && kind !== "testis-r")
+    return null;
+  const svg = el.closest("svg");
+  if (!svg)
+    return null;
+  const existing = MALE_RIGS.get(svg);
+  if (existing)
+    return existing;
+  const fleshSac = svg.querySelector('[data-pt-role="male-flesh-sac"]');
+  if (!fleshSac)
+    return null;
+  const rawSemen = Number(svg.getAttribute("data-pt-semen-pct"));
+  const rig = {
+    svg,
+    semenPct: Number.isFinite(rawSemen) ? rawSemen : 50,
+    penis: null,
+    scrotum: null,
+    testisL: null,
+    testisR: null,
+    fleshSac,
+    fleshSacCleft: svg.querySelector('[data-pt-role="male-flesh-sac-cleft"]'),
+    fleshRaphe: svg.querySelector('[data-pt-role="male-flesh-raphe"]'),
+    fleshLobeL: svg.querySelector('[data-pt-role="male-flesh-lobe-l"]'),
+    fleshLobeR: svg.querySelector('[data-pt-role="male-flesh-lobe-r"]'),
+    fleshRootBridge: svg.querySelector('[data-pt-role="male-flesh-root-bridge"]'),
+    fleshRootShadow: svg.querySelector('[data-pt-role="male-flesh-root-shadow"]'),
+    fleshShaftShadow: svg.querySelector('[data-pt-role="male-flesh-shaft-shadow"]'),
+    fleshShaft: svg.querySelector('[data-pt-role="male-flesh-shaft"]'),
+    fleshShaftGleam: svg.querySelector('[data-pt-role="male-flesh-shaft-gleam"]'),
+    fleshShaftVein: svg.querySelector('[data-pt-role="male-flesh-shaft-vein"]'),
+    fleshShaftVeinTint: svg.querySelector('[data-pt-role="male-flesh-shaft-vein-tint"]'),
+    fleshPrepuce: svg.querySelector('[data-pt-role="male-flesh-prepuce"]'),
+    fleshSulcus: svg.querySelector('[data-pt-role="male-flesh-sulcus"]'),
+    fleshGlansGroup: svg.querySelector('[data-pt-role="male-flesh-glans"]'),
+    xraySac: svg.querySelector('[data-pt-role="male-xray-sac"]'),
+    xrayRaphe: svg.querySelector('[data-pt-role="male-xray-raphe"]'),
+    xraySacGleam: svg.querySelector('[data-pt-role="male-xray-sac-gleam"]'),
+    xrayVas: svg.querySelector('[data-pt-role="male-xray-vas"]'),
+    xrayVasPulse: svg.querySelector('[data-pt-role="male-xray-vas-pulse"]'),
+    xrayTestisL: svg.querySelector('[data-pt-role="male-xray-testis-l"]'),
+    xrayTestisR: svg.querySelector('[data-pt-role="male-xray-testis-r"]'),
+    xrayRootShadow: svg.querySelector('[data-pt-role="male-xray-root-shadow"]'),
+    xrayShaft: svg.querySelector('[data-pt-role="male-xray-shaft"]'),
+    xrayUrethra: svg.querySelector('[data-pt-role="male-xray-urethra"]'),
+    xrayVasPulseShaft: svg.querySelector('[data-pt-role="male-xray-vas-pulse-shaft"]'),
+    xrayShaftGleam: svg.querySelector('[data-pt-role="male-xray-shaft-gleam"]'),
+    xrayShaftVein: svg.querySelector('[data-pt-role="male-xray-shaft-vein"]'),
+    xrayShaftVeinGloss: svg.querySelector('[data-pt-role="male-xray-shaft-vein-gloss"]'),
+    xraySulcus: svg.querySelector('[data-pt-role="male-xray-sulcus"]'),
+    xrayGlansGroup: svg.querySelector('[data-pt-role="male-xray-glans"]')
+  };
+  MALE_RIGS.set(svg, rig);
+  return rig;
+}
+function getOrCreateGlutesRig(el, kind) {
+  if (kind !== "glute-l" && kind !== "glute-r" && kind !== "rosette")
+    return null;
+  const svg = el.closest("svg");
+  if (!svg)
+    return null;
+  const existing = GLUTES_RIGS.get(svg);
+  if (existing)
+    return existing;
+  const leftCrease = svg.querySelector('[data-pt-role="glute-l-crease"]');
+  if (!leftCrease)
+    return null;
+  const frame = svg.getAttribute("data-pt-frame") === "masc" ? "masc" : "fem";
+  const penetrated = svg.getAttribute("data-pt-penetrated") === "1";
+  const rig = {
+    svg,
+    frame,
+    penetrated,
+    leftState: null,
+    rightState: null,
+    rosetteState: null,
+    left: {
+      dome: svg.querySelector('[data-pt-role="glute-l-dome"]'),
+      hipDip: svg.querySelector('[data-pt-role="glute-l-hipdip"]'),
+      underCheek: svg.querySelector('[data-pt-role="glute-l-under"]'),
+      crease: leftCrease,
+      hamstringShadow: svg.querySelector('[data-pt-role="glute-l-hamshadow"]')
+    },
+    right: {
+      dome: svg.querySelector('[data-pt-role="glute-r-dome"]'),
+      hipDip: svg.querySelector('[data-pt-role="glute-r-hipdip"]'),
+      underCheek: svg.querySelector('[data-pt-role="glute-r-under"]'),
+      crease: svg.querySelector('[data-pt-role="glute-r-crease"]'),
+      hamstringShadow: svg.querySelector('[data-pt-role="glute-r-hamshadow"]')
+    },
+    cleftHollow: svg.querySelector('[data-pt-role="glute-cleft-hollow"]'),
+    cleftLine: svg.querySelector('[data-pt-role="glute-cleft-line"]'),
+    rosetteBlush: svg.querySelector('[data-pt-role="rosette-blush"]'),
+    rosetteHalo: svg.querySelector('[data-pt-role="rosette-halo"]'),
+    rosettePleats: svg.querySelector('[data-pt-role="rosette-pleats"]'),
+    rosetteCore: svg.querySelector('[data-pt-role="rosette-core"]'),
+    rosetteCavity: svg.querySelector('[data-pt-role="rosette-cavity"]'),
+    veilLeft: svg.querySelector('[data-pt-role="rosette-veil-l"]'),
+    veilRight: svg.querySelector('[data-pt-role="rosette-veil-r"]'),
+    cuffOuter: svg.querySelector('[data-pt-role="rosette-cuff-outer"]'),
+    cuffMid: svg.querySelector('[data-pt-role="rosette-cuff-mid"]'),
+    cuffHighlight: svg.querySelector('[data-pt-role="rosette-cuff-hi"]')
+  };
+  GLUTES_RIGS.set(svg, rig);
+  return rig;
+}
+function createVulvaElasticRig(el, kind) {
+  if (kind !== "vulva")
+    return null;
+  const labiaMajL = el.querySelector('[data-pt-role="vulva-labia-maj-l"]');
+  if (!labiaMajL)
+    return null;
+  const svg = el.closest("svg");
+  const variant = el.getAttribute("data-pt-variant") === "bladder" ? "bladder" : "womb";
+  const penetrated = el.getAttribute("data-pt-penetrated") === "1";
+  return {
+    variant,
+    penetrated,
+    mons: el.querySelector('[data-pt-role="vulva-mons"]'),
+    hollow: el.querySelector('[data-pt-role="vulva-hollow"]'),
+    labiaMajL,
+    labiaMajR: el.querySelector('[data-pt-role="vulva-labia-maj-r"]'),
+    labiaMinL: el.querySelector('[data-pt-role="vulva-labia-min-l"]'),
+    labiaMinR: el.querySelector('[data-pt-role="vulva-labia-min-r"]'),
+    labiaMinClosed: el.querySelector('[data-pt-role="vulva-labia-min-closed"]'),
+    hood: el.querySelector('[data-pt-role="vulva-hood"]'),
+    clit: el.querySelector('[data-pt-role="vulva-clit"]'),
+    clitHi: el.querySelector('[data-pt-role="vulva-clit-hi"]'),
+    cleftLine: el.querySelector('[data-pt-role="vulva-cleft-line"]'),
+    cleftSheen: el.querySelector('[data-pt-role="vulva-cleft-sheen"]'),
+    entryCavity: el.querySelector('[data-pt-role="vulva-entry-cavity"]'),
+    cuffOuter: svg?.querySelector('[data-pt-role="vulva-cuff-outer"]') || null,
+    cuffMid: svg?.querySelector('[data-pt-role="vulva-cuff-mid"]') || null,
+    cuffHi: svg?.querySelector('[data-pt-role="vulva-cuff-hi"]') || null,
+    lastDx: Number.NaN,
+    lastDy: Number.NaN,
+    lastWx: Number.NaN,
+    lastWy: Number.NaN,
+    lastSq: Number.NaN
+  };
+}
+function createBladderPhallusElasticRig(el, kind) {
+  if (kind !== "bladder-phallus")
+    return null;
+  const fleshShaftBase = el.querySelector('[data-pt-role="bphallus-flesh-shaft-base"]');
+  if (!fleshShaftBase)
+    return null;
+  const svg = el.closest("svg");
+  const anatomy = el.getAttribute("data-pt-anatomy") === "futanari" ? "futanari" : "male";
+  return {
+    anatomy,
+    fleshShaftBase,
+    fleshShaftRoot: el.querySelector('[data-pt-role="bphallus-flesh-shaft-root"]'),
+    fleshRootFlanks: el.querySelector('[data-pt-role="bphallus-flesh-flanks"]'),
+    fleshGleam: el.querySelector('[data-pt-role="bphallus-flesh-gleam"]'),
+    fleshVein: el.querySelector('[data-pt-role="bphallus-flesh-vein"]'),
+    fleshVeinTint: el.querySelector('[data-pt-role="bphallus-flesh-vein-tint"]'),
+    fleshGlansGroup: el.querySelector('[data-pt-role="bphallus-flesh-glans"]'),
+    fleshScrotum: svg?.querySelector('[data-pt-role="bscrotum-flesh-sac"]') || null,
+    fleshScrotumRaphe: svg?.querySelector('[data-pt-role="bscrotum-flesh-raphe"]') || null,
+    fleshScrotumLobeL: svg?.querySelector('[data-pt-role="bscrotum-flesh-lobe-l"]') || null,
+    fleshScrotumLobeR: svg?.querySelector('[data-pt-role="bscrotum-flesh-lobe-r"]') || null,
+    xrayShaft: el.querySelector('[data-pt-role="bphallus-xray-shaft"]'),
+    xrayGleam: el.querySelector('[data-pt-role="bphallus-xray-gleam"]'),
+    xrayGlansGroup: el.querySelector('[data-pt-role="bphallus-xray-glans"]'),
+    lastDx: Number.NaN,
+    lastDy: Number.NaN,
+    lastWx: Number.NaN,
+    lastWy: Number.NaN,
+    lastSq: Number.NaN
+  };
 }
 function applyElasticBreastDeform(s, refs, reset = false) {
   const dx = reset ? 0 : s.x;
   const dy = reset ? 0 : s.y;
+  const wx = reset ? 0 : s.waveX;
+  const wy = reset ? 0 : s.waveY;
   const sq = reset ? 0 : s.sq;
-  const skipPaths = !reset && !s.grabbed && Math.abs(dx - refs.lastDx) < 0.012 && Math.abs(dy - refs.lastDy) < 0.012 && Math.abs(sq - refs.lastSq) < 0.0008;
-  const st = computeBreastSideElastic(refs.side, refs.xS, refs.yS, dx, dy, sq);
+  const skipPaths = !reset && !s.grabbed && Math.abs(dx - refs.lastDx) < 0.012 && Math.abs(dy - refs.lastDy) < 0.012 && Math.abs(wx - refs.lastWx) < 0.012 && Math.abs(wy - refs.lastWy) < 0.012 && Math.abs(sq - refs.lastSq) < 0.0008;
+  const st = computeBreastSideElastic(refs.side, refs.xS, refs.yS, dx, dy, sq, wx, wy);
   if (!skipPaths) {
     refs.lastDx = dx;
     refs.lastDy = dy;
+    refs.lastWx = wx;
+    refs.lastWy = wy;
     refs.lastSq = sq;
     refs.fleshClipPath?.setAttribute("d", st.bodyPath);
     refs.fleshBodyBase?.setAttribute("d", st.bodyPath);
@@ -26315,12 +27530,232 @@ function applyElasticBreastDeform(s, refs, reset = false) {
       refs.tipGroup.style.transform = "";
       refs.tipGroup.style.transformOrigin = "";
     } else {
-      const dApexX = st.apexX - refs.restApexX + s.tipX * 0.55;
-      const dApexY = st.areolaY - refs.restAreolaY + s.tipY * 0.55;
+      const dApexX = st.apexX - refs.restApexX + s.tipX * 0.52;
+      const dApexY = st.areolaY - refs.restAreolaY + s.tipY * 0.52;
       const perspX = Math.max(0.86, 1 - Math.abs(dx) * 0.015);
       const perspY = Math.max(0.86, 1 - Math.abs(dy) * 0.013);
       refs.tipGroup.style.transformOrigin = `${refs.restApexX}px ${refs.restAreolaY}px`;
       refs.tipGroup.style.transform = `translate3d(${dApexX.toFixed(2)}px, ${dApexY.toFixed(2)}px, 0) scale(${perspX.toFixed(3)}, ${perspY.toFixed(3)})`;
+    }
+  }
+}
+function flushMaleRig(rig, forceReset = false) {
+  const st = computeMaleGenitalElastic(deflectionOf(rig.penis, forceReset), deflectionOf(rig.scrotum, forceReset), deflectionOf(rig.testisL, forceReset), deflectionOf(rig.testisR, forceReset), rig.semenPct);
+  rig.fleshSac?.setAttribute("d", st.fleshSacPath);
+  setEllipseCoords(rig.fleshSacCleft, st.fleshSacCleftX, st.fleshSacCleftY, undefined, st.fleshSacCleftRY);
+  rig.fleshRaphe?.setAttribute("d", st.fleshRaphePath);
+  if (rig.fleshLobeL) {
+    setEllipseCoords(rig.fleshLobeL, st.fleshLobeLX, st.fleshLobeLY, st.fleshLobeLRX, st.fleshLobeLRY);
+    rig.fleshLobeL.setAttribute("transform", `rotate(${fmtCoord(st.fleshLobeLRot)} ${fmtCoord(st.fleshLobeLX)} ${fmtCoord(st.fleshLobeLY)})`);
+  }
+  if (rig.fleshLobeR) {
+    setEllipseCoords(rig.fleshLobeR, st.fleshLobeRX, st.fleshLobeRY, st.fleshLobeRRX, st.fleshLobeRRY);
+    rig.fleshLobeR.setAttribute("transform", `rotate(${fmtCoord(st.fleshLobeRRot)} ${fmtCoord(st.fleshLobeRX)} ${fmtCoord(st.fleshLobeRY)})`);
+  }
+  rig.fleshRootBridge?.setAttribute("d", st.fleshRootBridgePath);
+  rig.fleshRootShadow?.setAttribute("d", st.fleshRootShadowPath);
+  setEllipseCoords(rig.fleshShaftShadow, st.fleshShaftShadowX, st.fleshShaftShadowY);
+  rig.fleshShaft?.setAttribute("d", st.fleshShaftPath);
+  rig.fleshShaftGleam?.setAttribute("d", st.fleshShaftGleamPath);
+  rig.fleshShaftVein?.setAttribute("d", st.fleshShaftVeinPath);
+  rig.fleshShaftVeinTint?.setAttribute("d", st.fleshShaftVeinTintPath);
+  rig.fleshPrepuce?.setAttribute("d", st.fleshPrepucePath);
+  rig.fleshSulcus?.setAttribute("d", st.fleshSulcusPath);
+  const tipX = forceReset ? 0 : (rig.penis?.tipX || 0) * 0.36;
+  const tipY = forceReset ? 0 : (rig.penis?.tipY || 0) * 0.36;
+  const isRest = forceReset || Math.abs(st.fleshGlansTx) < 0.01 && Math.abs(st.fleshGlansTy) < 0.01 && Math.abs(st.fleshGlansRot) < 0.02 && Math.abs(tipX) < 0.01 && Math.abs(tipY) < 0.01;
+  if (rig.fleshGlansGroup) {
+    if (isRest) {
+      rig.fleshGlansGroup.style.transform = "";
+      rig.fleshGlansGroup.style.transformOrigin = "";
+    } else {
+      rig.fleshGlansGroup.style.transformOrigin = "50px 42.4px";
+      rig.fleshGlansGroup.style.transform = `translate3d(${(st.fleshGlansTx + tipX).toFixed(2)}px, ${(st.fleshGlansTy + tipY).toFixed(2)}px, 0) rotate(${st.fleshGlansRot.toFixed(2)}deg)`;
+    }
+  }
+  rig.xraySac?.setAttribute("d", st.xraySacPath);
+  rig.xrayRaphe?.setAttribute("d", st.xrayRaphePath);
+  rig.xraySacGleam?.setAttribute("d", st.xraySacGleamPath);
+  rig.xrayVas?.setAttribute("d", st.xrayVasPath);
+  rig.xrayVasPulse?.setAttribute("d", st.xrayVasPath);
+  if (rig.xrayTestisL) {
+    if (forceReset || Math.abs(st.xrayTestisLTx) < 0.01 && Math.abs(st.xrayTestisLTy) < 0.01 && Math.abs(st.xrayTestisLRot) < 0.02) {
+      rig.xrayTestisL.style.transform = "";
+      rig.xrayTestisL.style.transformOrigin = "";
+    } else {
+      rig.xrayTestisL.style.transformOrigin = "32px 108px";
+      rig.xrayTestisL.style.transform = `translate3d(${st.xrayTestisLTx.toFixed(2)}px, ${st.xrayTestisLTy.toFixed(2)}px, 0) rotate(${st.xrayTestisLRot.toFixed(2)}deg)`;
+    }
+  }
+  if (rig.xrayTestisR) {
+    if (forceReset || Math.abs(st.xrayTestisRTx) < 0.01 && Math.abs(st.xrayTestisRTy) < 0.01 && Math.abs(st.xrayTestisRRot) < 0.02) {
+      rig.xrayTestisR.style.transform = "";
+      rig.xrayTestisR.style.transformOrigin = "";
+    } else {
+      rig.xrayTestisR.style.transformOrigin = "68px 108px";
+      rig.xrayTestisR.style.transform = `translate3d(${st.xrayTestisRTx.toFixed(2)}px, ${st.xrayTestisRTy.toFixed(2)}px, 0) rotate(${st.xrayTestisRRot.toFixed(2)}deg)`;
+    }
+  }
+  setEllipseCoords(rig.xrayRootShadow, st.xrayRootShadowX, st.xrayRootShadowY);
+  rig.xrayShaft?.setAttribute("d", st.xrayShaftPath);
+  rig.xrayUrethra?.setAttribute("d", st.xrayUrethraPath);
+  rig.xrayVasPulseShaft?.setAttribute("d", st.xrayVasPulseShaftPath);
+  rig.xrayShaftGleam?.setAttribute("d", st.xrayShaftGleamPath);
+  rig.xrayShaftVein?.setAttribute("d", st.xrayShaftVeinPath);
+  rig.xrayShaftVeinGloss?.setAttribute("d", st.xrayShaftVeinGlossPath);
+  rig.xraySulcus?.setAttribute("d", st.xraySulcusPath);
+  if (rig.xrayGlansGroup) {
+    if (forceReset || Math.abs(st.xrayGlansTx) < 0.01 && Math.abs(st.xrayGlansTy) < 0.01 && Math.abs(st.xrayGlansRot) < 0.02 && Math.abs(tipX) < 0.01 && Math.abs(tipY) < 0.01) {
+      rig.xrayGlansGroup.style.transform = "";
+      rig.xrayGlansGroup.style.transformOrigin = "";
+    } else {
+      rig.xrayGlansGroup.style.transformOrigin = "50px 28px";
+      rig.xrayGlansGroup.style.transform = `translate3d(${(st.xrayGlansTx + tipX).toFixed(2)}px, ${(st.xrayGlansTy + tipY).toFixed(2)}px, 0) rotate(${st.xrayGlansRot.toFixed(2)}deg)`;
+    }
+  }
+}
+function flushGlutesRig(rig, forceReset = false) {
+  const baseL = deflectionOf(rig.leftState, forceReset);
+  const baseR = deflectionOf(rig.rightState, forceReset);
+  const ros = deflectionOf(rig.rosetteState, forceReset);
+  const rosSpread = ros.sq * -4.2;
+  const leftIn = rosSpread === 0 && ros.dy === 0 ? baseL : { dx: baseL.dx - rosSpread, dy: baseL.dy + ros.dy * 0.25, wx: baseL.wx, wy: baseL.wy, sq: baseL.sq + ros.sq * 0.35 };
+  const rightIn = rosSpread === 0 && ros.dy === 0 ? baseR : { dx: baseR.dx + rosSpread, dy: baseR.dy + ros.dy * 0.25, wx: baseR.wx, wy: baseR.wy, sq: baseR.sq + ros.sq * 0.35 };
+  const st = computeGlutesElastic(rig.frame, leftIn, rightIn, rig.penetrated);
+  const applyCheek = (dom, cheek, tilt) => {
+    if (dom.dome) {
+      setEllipseCoords(dom.dome, cheek.domeCX, cheek.domeCY, cheek.domeRX, cheek.domeRY);
+      dom.dome.setAttribute("transform", `rotate(${tilt} ${fmtCoord(cheek.domeCX)} ${fmtCoord(cheek.domeCY)})`);
+    }
+    if (dom.hipDip) {
+      setEllipseCoords(dom.hipDip, cheek.hipDipCX, cheek.hipDipCY);
+    }
+    if (dom.underCheek) {
+      dom.underCheek.setAttribute("d", cheek.underCheekPath);
+      dom.underCheek.style.opacity = forceReset ? "" : String(cheek.underCheekOpacity);
+    }
+    if (dom.crease) {
+      dom.crease.setAttribute("d", cheek.creasePath);
+      dom.crease.style.opacity = forceReset ? "" : String(cheek.creaseOpacity);
+    }
+    if (dom.hamstringShadow) {
+      dom.hamstringShadow.setAttribute("d", cheek.hamstringShadowPath);
+      dom.hamstringShadow.style.opacity = forceReset ? "" : String(cheek.hamstringShadowOpacity);
+    }
+  };
+  const tiltL = rig.frame === "fem" ? 5 : -4;
+  const tiltR = rig.frame === "fem" ? -5 : 4;
+  applyCheek(rig.left, st.left, tiltL);
+  applyCheek(rig.right, st.right, tiltR);
+  if (rig.cleftHollow) {
+    rig.cleftHollow.setAttribute("cx", fmtCoord(st.cleftHollowX));
+    rig.cleftHollow.setAttribute("rx", fmtCoord(st.cleftHollowRX));
+  }
+  rig.cleftLine?.setAttribute("d", st.cleftLinePath);
+  setEllipseCoords(rig.rosetteBlush, st.rosetteX, st.rosetteY, st.rosetteBlushRX, st.rosetteBlushRY);
+  setEllipseCoords(rig.rosetteHalo, st.rosetteX, st.rosetteY, st.rosetteHaloRX, st.rosetteHaloRY);
+  rig.rosettePleats?.setAttribute("d", st.rosettePleatsPath);
+  setEllipseCoords(rig.rosetteCore, st.rosetteX, st.rosetteY, st.rosetteCoreRX, st.rosetteCoreRY);
+  setEllipseCoords(rig.rosetteCavity, st.rosetteX, st.rosetteY + 1.3, st.rosetteCavityRX, st.rosetteCavityRY);
+  if (rig.veilLeft) {
+    rig.veilLeft.setAttribute("cx", fmtCoord(st.veilLeftX));
+    rig.veilLeft.style.opacity = forceReset ? "" : String(st.veilOpacity);
+  }
+  if (rig.veilRight) {
+    rig.veilRight.setAttribute("cx", fmtCoord(st.veilRightX));
+    rig.veilRight.style.opacity = forceReset ? "" : String(st.veilOpacity);
+  }
+  rig.cuffOuter?.setAttribute("d", st.cuffOuterPath);
+  rig.cuffMid?.setAttribute("d", st.cuffMidPath);
+  rig.cuffHighlight?.setAttribute("d", st.cuffHighlightPath);
+}
+function applyElasticVulvaDeform(s, rig, reset = false) {
+  const dx = reset ? 0 : s.x;
+  const dy = reset ? 0 : s.y;
+  const wx = reset ? 0 : s.waveX;
+  const wy = reset ? 0 : s.waveY;
+  const sq = reset ? 0 : s.sq;
+  if (!reset && !s.grabbed && Math.abs(dx - rig.lastDx) < 0.012 && Math.abs(dy - rig.lastDy) < 0.012 && Math.abs(wx - rig.lastWx) < 0.012 && Math.abs(wy - rig.lastWy) < 0.012 && Math.abs(sq - rig.lastSq) < 0.0008) {
+    return;
+  }
+  rig.lastDx = dx;
+  rig.lastDy = dy;
+  rig.lastWx = wx;
+  rig.lastWy = wy;
+  rig.lastSq = sq;
+  const st = computeVulvaElastic(rig.variant, { dx, dy, wx, wy, sq }, rig.penetrated);
+  setEllipseCoords(rig.mons, st.monsCX, st.monsCY, st.monsRX, st.monsRY);
+  setEllipseCoords(rig.hollow, st.hollowCX, st.hollowCY, st.hollowRX);
+  rig.labiaMajL?.setAttribute("d", st.labiaMajLeftPath);
+  rig.labiaMajR?.setAttribute("d", st.labiaMajRightPath);
+  rig.labiaMinL?.setAttribute("d", st.labiaMinLeftPath);
+  rig.labiaMinR?.setAttribute("d", st.labiaMinRightPath);
+  rig.labiaMinClosed?.setAttribute("d", st.labiaMinClosedPath);
+  rig.hood?.setAttribute("d", st.hoodPath);
+  setEllipseCoords(rig.clit, st.clitCX, st.clitCY);
+  if (rig.clitHi) {
+    rig.clitHi.setAttribute("cx", fmtCoord(st.clitHiCX));
+    rig.clitHi.setAttribute("cy", fmtCoord(st.clitHiCY));
+  }
+  rig.cleftLine?.setAttribute("d", st.cleftLinePath);
+  rig.cleftSheen?.setAttribute("d", st.cleftSheenPath);
+  setEllipseCoords(rig.entryCavity, st.entryCavityCX, st.entryCavityCY, st.entryCavityRX);
+  rig.cuffOuter?.setAttribute("d", st.cuffOuterPath);
+  rig.cuffMid?.setAttribute("d", st.cuffMidPath);
+  rig.cuffHi?.setAttribute("d", st.cuffHiPath);
+}
+function applyElasticBladderPhallusDeform(s, rig, reset = false) {
+  const dx = reset ? 0 : s.x;
+  const dy = reset ? 0 : s.y;
+  const wx = reset ? 0 : s.waveX;
+  const wy = reset ? 0 : s.waveY;
+  const sq = reset ? 0 : s.sq;
+  const skipPaths = !reset && !s.grabbed && Math.abs(dx - rig.lastDx) < 0.012 && Math.abs(dy - rig.lastDy) < 0.012 && Math.abs(wx - rig.lastWx) < 0.012 && Math.abs(wy - rig.lastWy) < 0.012 && Math.abs(sq - rig.lastSq) < 0.0008;
+  const st = computeBladderPhallusElastic(rig.anatomy, { dx, dy, wx, wy, sq });
+  if (!skipPaths) {
+    rig.lastDx = dx;
+    rig.lastDy = dy;
+    rig.lastWx = wx;
+    rig.lastWy = wy;
+    rig.lastSq = sq;
+    rig.fleshShaftBase?.setAttribute("d", st.fleshShaftPath);
+    rig.fleshShaftRoot?.setAttribute("d", st.fleshShaftPath);
+    rig.fleshRootFlanks?.setAttribute("d", st.fleshRootFlanksPath);
+    rig.fleshGleam?.setAttribute("d", st.fleshGleamPath);
+    rig.fleshVein?.setAttribute("d", st.fleshVeinPath);
+    rig.fleshVeinTint?.setAttribute("d", st.fleshVeinTintPath);
+    rig.fleshScrotum?.setAttribute("d", st.fleshScrotumPath);
+    rig.fleshScrotumRaphe?.setAttribute("d", st.fleshScrotumRaphePath);
+    if (rig.fleshScrotumLobeL) {
+      setEllipseCoords(rig.fleshScrotumLobeL, st.fleshScrotumLobeLX, st.fleshScrotumLobeLY);
+      rig.fleshScrotumLobeL.setAttribute("transform", `rotate(6 ${fmtCoord(st.fleshScrotumLobeLX)} ${fmtCoord(st.fleshScrotumLobeLY)})`);
+    }
+    if (rig.fleshScrotumLobeR) {
+      setEllipseCoords(rig.fleshScrotumLobeR, st.fleshScrotumLobeRX, st.fleshScrotumLobeRY);
+      rig.fleshScrotumLobeR.setAttribute("transform", `rotate(-6 ${fmtCoord(st.fleshScrotumLobeRX)} ${fmtCoord(st.fleshScrotumLobeRY)})`);
+    }
+    rig.xrayShaft?.setAttribute("d", st.xrayShaftPath);
+    rig.xrayGleam?.setAttribute("d", st.xrayGleamPath);
+  }
+  const tipX = reset ? 0 : s.tipX * 0.35;
+  const tipY = reset ? 0 : s.tipY * 0.35;
+  const neckRestY = rig.anatomy === "futanari" ? 136.6 : 137.2;
+  if (rig.fleshGlansGroup) {
+    if (reset || Math.abs(st.fleshGlansTx) < 0.01 && Math.abs(st.fleshGlansTy) < 0.01 && Math.abs(st.fleshGlansRot) < 0.02 && Math.abs(tipX) < 0.01 && Math.abs(tipY) < 0.01) {
+      rig.fleshGlansGroup.style.transform = "";
+      rig.fleshGlansGroup.style.transformOrigin = "";
+    } else {
+      rig.fleshGlansGroup.style.transformOrigin = `50px ${neckRestY}px`;
+      rig.fleshGlansGroup.style.transform = `translate3d(${(st.fleshGlansTx + tipX).toFixed(2)}px, ${(st.fleshGlansTy + tipY).toFixed(2)}px, 0) rotate(${st.fleshGlansRot.toFixed(2)}deg)`;
+    }
+  }
+  if (rig.xrayGlansGroup) {
+    if (reset || Math.abs(st.xrayGlansTx) < 0.01 && Math.abs(st.xrayGlansTy) < 0.01 && Math.abs(st.xrayGlansRot) < 0.02 && Math.abs(tipX) < 0.01 && Math.abs(tipY) < 0.01) {
+      rig.xrayGlansGroup.style.transform = "";
+      rig.xrayGlansGroup.style.transformOrigin = "";
+    } else {
+      rig.xrayGlansGroup.style.transformOrigin = "50px 137.4px";
+      rig.xrayGlansGroup.style.transform = `translate3d(${(st.xrayGlansTx + tipX).toFixed(2)}px, ${(st.xrayGlansTy + tipY).toFixed(2)}px, 0) rotate(${st.xrayGlansRot.toFixed(2)}deg)`;
     }
   }
 }
@@ -26349,10 +27784,15 @@ function getOrCreateJiggleState(el) {
     }
   }
   const breastRefs = createBreastElasticRefs(el, kind);
+  const maleRig = getOrCreateMaleRig(el, kind);
+  const glutesRig = getOrCreateGlutesRig(el, kind);
+  const vulvaRig = createVulvaElasticRig(el, kind);
+  const bladderPhallusRig = createBladderPhallusElasticRig(el, kind);
+  const isSkinned = Boolean(breastRefs || maleRig || glutesRig || vulvaRig || bladderPhallusRig);
   const ownsLeaf = (node) => node.closest(".pt-jiggle-part") === el;
   const fluidEls = Array.from(el.querySelectorAll(".pt-jiggle-fluid")).filter(ownsLeaf);
-  const tipEls = breastRefs ? [] : Array.from(el.querySelectorAll(".pt-jiggle-tip")).filter(ownsLeaf);
-  const gleamRefs = Array.from(el.querySelectorAll(".pt-jiggle-gleam")).filter(ownsLeaf).map((node) => {
+  const tipEls = isSkinned ? [] : Array.from(el.querySelectorAll(".pt-jiggle-tip")).filter(ownsLeaf);
+  const gleamRefs = isSkinned ? [] : Array.from(el.querySelectorAll(".pt-jiggle-gleam")).filter(ownsLeaf).map((node) => {
     const svgTf = (node.getAttribute("transform") || "").trim();
     const rotMatch = svgTf.match(/^rotate\(\s*([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)[\s,]+([+-]?\d*\.?\d+)\s*\)$/i);
     const baseSuffix = rotMatch ? ` translate(${rotMatch[2]}px, ${rotMatch[3]}px) rotate(${rotMatch[1]}deg) translate(${-Number(rotMatch[2])}px, ${-Number(rotMatch[3])}px)` : "";
@@ -26381,6 +27821,10 @@ function getOrCreateJiggleState(el) {
     vRot: 0,
     vSq: 0,
     vSkew: 0,
+    waveX: 0,
+    waveY: 0,
+    vWaveX: 0,
+    vWaveY: 0,
     slosh: 0,
     vSlosh: 0,
     tipX: 0,
@@ -26395,9 +27839,31 @@ function getOrCreateJiggleState(el) {
     targetRot: 0,
     targetSq: 0,
     targetSkew: 0,
-    breastRefs
+    breastRefs,
+    maleRig,
+    glutesRig,
+    vulvaRig,
+    bladderPhallusRig
   };
   JIGGLE_STATES.set(el, state);
+  if (maleRig) {
+    if (kind === "penis")
+      maleRig.penis = state;
+    else if (kind === "scrotum")
+      maleRig.scrotum = state;
+    else if (kind === "testis-l")
+      maleRig.testisL = state;
+    else if (kind === "testis-r")
+      maleRig.testisR = state;
+  }
+  if (glutesRig) {
+    if (kind === "glute-l")
+      glutesRig.leftState = state;
+    else if (kind === "glute-r")
+      glutesRig.rightState = state;
+    else if (kind === "rosette")
+      glutesRig.rosetteState = state;
+  }
   return state;
 }
 function applyJiggleTransform(s) {
@@ -26405,6 +27871,18 @@ function applyJiggleTransform(s) {
   if (s.breastRefs) {
     s.el.style.transform = "";
     applyElasticBreastDeform(s, s.breastRefs, false);
+  } else if (s.maleRig) {
+    s.el.style.transform = "";
+    DIRTY_MALE_RIGS.add(s.maleRig);
+  } else if (s.glutesRig) {
+    s.el.style.transform = "";
+    DIRTY_GLUTES_RIGS.add(s.glutesRig);
+  } else if (s.vulvaRig) {
+    s.el.style.transform = "";
+    applyElasticVulvaDeform(s, s.vulvaRig, false);
+  } else if (s.bladderPhallusRig) {
+    s.el.style.transform = "";
+    applyElasticBladderPhallusDeform(s, s.bladderPhallusRig, false);
   } else {
     const sx = 1 + s.sq;
     const sy = 1 / Math.max(0.74, sx);
@@ -26449,6 +27927,10 @@ function clearJiggleTransform(s) {
   s.vRot = 0;
   s.vSq = 0;
   s.vSkew = 0;
+  s.waveX = 0;
+  s.waveY = 0;
+  s.vWaveX = 0;
+  s.vWaveY = 0;
   s.slosh = 0;
   s.vSlosh = 0;
   s.tipX = 0;
@@ -26459,6 +27941,14 @@ function clearJiggleTransform(s) {
   s.tugY = 0;
   if (s.breastRefs) {
     applyElasticBreastDeform(s, s.breastRefs, true);
+  } else if (s.maleRig) {
+    DIRTY_MALE_RIGS.add(s.maleRig);
+  } else if (s.glutesRig) {
+    DIRTY_GLUTES_RIGS.add(s.glutesRig);
+  } else if (s.vulvaRig) {
+    applyElasticVulvaDeform(s, s.vulvaRig, true);
+  } else if (s.bladderPhallusRig) {
+    applyElasticBladderPhallusDeform(s, s.bladderPhallusRig, true);
   }
   s.el.classList.remove("is-jiggling");
   s.el.style.transform = "";
@@ -26477,6 +27967,8 @@ function stepJiggleLoop(now) {
   const dt = Math.min(0.032, Math.max(0.004, rawDt));
   const subSteps = dt > 0.016 ? 2 : 1;
   const h = dt / subSteps;
+  DIRTY_MALE_RIGS.clear();
+  DIRTY_GLUTES_RIGS.clear();
   for (const s of Array.from(ACTIVE_JIGGLES)) {
     if (!s.el.isConnected) {
       ACTIVE_JIGGLES.delete(s);
@@ -26509,10 +28001,18 @@ function stepJiggleLoop(now) {
         aSq = (s.targetSq - s.sq) * 520 - s.vSq * 42;
         aSkew = (s.targetSkew - s.skew) * 490 - s.vSkew * 42;
       } else {
+        const dispX = s.x - s.tugX;
+        const dispY = s.y - s.tugY;
+        const nx = dispX / Math.max(1, p.maxX);
+        const ny = dispY / Math.max(1, p.maxY);
+        const r2 = Math.min(2.2, nx * nx + ny * ny);
+        const hyperK = k * (1 + p.strainStiff * r2);
+        const speedNorm = Math.hypot(s.vx, s.vy) / 140;
+        const viscC = c * (1 + Math.min(0.65, speedNorm * 0.44));
         const eqRot = s.tugX * p.rotFromX * 0.55 + s.tugY * p.rotFromY * 0.55;
         const eqSkew = softClamp(s.tugX * 0.5, p.maxSkew * 0.6);
-        ax = -k * (s.x - s.tugX) - c * s.vx;
-        ay = -k * (s.y - s.tugY) - c * s.vy;
+        ax = -hyperK * dispX - viscC * s.vx;
+        ay = -hyperK * dispY - viscC * s.vy;
         aRot = -rk * (s.rot - eqRot) - rc * s.vRot;
         aSq = -sk * s.sq - sc * s.vSq;
         aSkew = -rk * 1.15 * (s.skew - eqSkew) - rc * 1.1 * s.vSkew;
@@ -26527,6 +28027,14 @@ function stepJiggleLoop(now) {
       s.rot += s.vRot * h;
       s.sq += s.vSq * h;
       s.skew += s.vSkew * h;
+      if (p.waveGain > 0) {
+        const aWaveX = -p.waveStiff * s.waveX - p.waveDamp * s.vWaveX - ax * 0.14 * p.waveGain;
+        const aWaveY = -p.waveStiff * s.waveY - p.waveDamp * s.vWaveY - ay * 0.14 * p.waveGain;
+        s.vWaveX += aWaveX * h;
+        s.vWaveY += aWaveY * h;
+        s.waveX = softClamp(s.waveX + s.vWaveX * h, p.maxX * 0.54);
+        s.waveY = softClamp(s.waveY + s.vWaveY * h, p.maxY * 0.54);
+      }
       if (p.sloshGain > 0) {
         const sloshDrive = (-ax * 0.26 - s.rot * 56) * p.sloshGain;
         const aSlosh = -92 * s.slosh - 2.9 * s.vSlosh + sloshDrive;
@@ -26553,13 +28061,21 @@ function stepJiggleLoop(now) {
       applyJiggleTransform(s);
       continue;
     }
-    const energy = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.tugX) + Math.abs(s.tugY) + Math.abs(s.rot) * 0.25 + Math.abs(s.skew) * 0.2 + Math.abs(s.sq) * 20 + Math.abs(s.slosh) * 0.16 + Math.abs(s.tipX) + Math.abs(s.tipY) + (Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.vRot) * 0.15 + Math.abs(s.vSq) * 8 + Math.abs(s.vSlosh) * 0.04 + Math.abs(s.vTipX) * 0.1 + Math.abs(s.vTipY) * 0.1) * 0.08;
+    const energy = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.tugX) + Math.abs(s.tugY) + Math.abs(s.waveX) * 0.65 + Math.abs(s.waveY) * 0.65 + Math.abs(s.rot) * 0.25 + Math.abs(s.skew) * 0.2 + Math.abs(s.sq) * 20 + Math.abs(s.slosh) * 0.16 + Math.abs(s.tipX) + Math.abs(s.tipY) + (Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.vWaveX) * 0.35 + Math.abs(s.vWaveY) * 0.35 + Math.abs(s.vRot) * 0.15 + Math.abs(s.vSq) * 8 + Math.abs(s.vSlosh) * 0.04 + Math.abs(s.vTipX) * 0.1 + Math.abs(s.vTipY) * 0.1) * 0.08;
     if (energy < 0.032) {
       clearJiggleTransform(s);
       ACTIVE_JIGGLES.delete(s);
     } else {
       applyJiggleTransform(s);
     }
+  }
+  for (const rig of DIRTY_MALE_RIGS) {
+    const anyActive = rig.penis && ACTIVE_JIGGLES.has(rig.penis) || rig.scrotum && ACTIVE_JIGGLES.has(rig.scrotum) || rig.testisL && ACTIVE_JIGGLES.has(rig.testisL) || rig.testisR && ACTIVE_JIGGLES.has(rig.testisR);
+    flushMaleRig(rig, !anyActive);
+  }
+  for (const rig of DIRTY_GLUTES_RIGS) {
+    const anyActive = rig.leftState && ACTIVE_JIGGLES.has(rig.leftState) || rig.rightState && ACTIVE_JIGGLES.has(rig.rightState) || rig.rosetteState && ACTIVE_JIGGLES.has(rig.rosetteState);
+    flushGlutesRig(rig, !anyActive);
   }
   if (ACTIVE_JIGGLES.size > 0) {
     jiggleRafId = window.requestAnimationFrame(stepJiggleLoop);
@@ -26588,10 +28104,14 @@ function impulseJigglePart(el, ivx, ivy, isq = 0, iRot) {
   s.vSkew = Math.max(-140, Math.min(140, s.vSkew + ivx * 0.42));
   const sqKick = isq || -ivy * 0.013 + Math.abs(ivx) * 0.006;
   s.vSq = Math.max(-4.8, Math.min(4.8, s.vSq + sqKick));
+  if (p.waveGain > 0) {
+    s.vWaveX = Math.max(-110, Math.min(110, s.vWaveX - ivx * 0.24 * p.waveGain));
+    s.vWaveY = Math.max(-110, Math.min(110, s.vWaveY - ivy * 0.24 * p.waveGain));
+  }
   if (p.sloshGain > 0) {
     s.vSlosh = Math.max(-240, Math.min(240, s.vSlosh - ivx * 1.6 * p.sloshGain));
   }
-  if (!s.breastRefs)
+  if (!isContinuumSkinned(s))
     s.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(s);
   ensureJiggleLoop();
@@ -26605,7 +28125,7 @@ function setNeighborTug(el, tx, ty, bucket) {
   n.tugX = softClamp(tx, n.preset.maxX * 0.55);
   n.tugY = softClamp(ty, n.preset.maxY * 0.55);
   bucket.add(n);
-  if (!n.breastRefs)
+  if (!isContinuumSkinned(n))
     n.el.classList.add("is-jiggling");
   ACTIVE_JIGGLES.add(n);
   ensureJiggleLoop();
@@ -26622,21 +28142,40 @@ function applySympatheticDragTension(source, bucket) {
     case "breast-r":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="breast-l"]'), tx * 0.16, ty * 0.2, bucket);
       break;
+    case "glute-l":
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-r"]'), tx * 0.22, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="prostate"]'), tx * 0.16, ty * 0.18, bucket);
+      break;
+    case "glute-r":
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-l"]'), tx * 0.22, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="prostate"]'), tx * 0.16, ty * 0.18, bucket);
+      break;
+    case "rosette":
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-l"]'), -Math.abs(ty) * 0.24 + tx * 0.2, ty * 0.22, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-r"]'), Math.abs(ty) * 0.24 + tx * 0.2, ty * 0.22, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="prostate"]'), tx * 0.22, ty * 0.22, bucket);
+      break;
     case "penis":
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="scrotum"]'), tx * 0.28, ty * 0.34, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="scrotum"]'), tx * 0.24, ty * 0.3, bucket);
+      break;
+    case "scrotum":
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="penis"]'), tx * 0.12, ty * 0.16, bucket);
       break;
     case "testis-l":
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="testis-r"]'), tx * 0.26, ty * 0.24, bucket);
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="penis"]'), tx * 0.14, ty * 0.16, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="testis-r"]'), tx * 0.24, ty * 0.22, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="scrotum"]'), tx * 0.22, ty * 0.26, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="penis"]'), tx * 0.1, ty * 0.14, bucket);
       break;
     case "testis-r":
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="testis-l"]'), tx * 0.26, ty * 0.24, bucket);
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="penis"]'), tx * 0.14, ty * 0.16, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="testis-l"]'), tx * 0.24, ty * 0.22, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="scrotum"]'), tx * 0.22, ty * 0.26, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="penis"]'), tx * 0.1, ty * 0.14, bucket);
       break;
     case "womb":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="ovary-l"]'), tx * 0.34, ty * 0.38, bucket);
       setNeighborTug(svg.querySelector('[data-pt-jiggle="ovary-r"]'), tx * 0.34, ty * 0.38, bucket);
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="vagina"]'), tx * 0.2, ty * 0.24, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="vagina"]'), tx * 0.14, ty * 0.2, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="vulva"]'), 0, ty * 0.18, bucket);
       break;
     case "ovary-l":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="womb"]'), tx * 0.24, ty * 0.26, bucket);
@@ -26647,27 +28186,37 @@ function applySympatheticDragTension(source, bucket) {
       setNeighborTug(svg.querySelector('[data-pt-jiggle="ovary-l"]'), tx * 0.1, ty * 0.1, bucket);
       break;
     case "vagina":
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="womb"]'), tx * 0.26, ty * 0.3, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="womb"]'), tx * 0.24, ty * 0.28, bucket);
+      break;
+    case "vulva":
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="womb"]'), tx * 0.14, ty * 0.24, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="bladder"]'), tx * 0.12, ty * 0.22, bucket);
       break;
     case "vag-shaft":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="womb"]'), tx * 0.32, Math.min(0, ty) * 0.48 + ty * 0.14, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="vulva"]'), tx * 0.18, ty * 0.26, bucket);
       break;
     case "anal":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="prostate"]'), tx * 0.28, ty * 0.26, bucket);
       break;
     case "prostate":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="anal"]'), tx * 0.24, ty * 0.22, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-l"]'), tx * 0.16, ty * 0.18, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-r"]'), tx * 0.16, ty * 0.18, bucket);
       break;
     case "anal-shaft":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="prostate"]'), -Math.abs(ty) * 0.22 + tx * 0.3, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-l"]'), -Math.abs(ty) * 0.2 + tx * 0.18, ty * 0.24, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="glute-r"]'), Math.abs(ty) * 0.2 + tx * 0.18, ty * 0.24, bucket);
       break;
     case "bladder":
       setNeighborTug(svg.querySelector('[data-pt-jiggle="kidney-l"]'), tx * 0.18, Math.max(0, ty) * 0.24, bucket);
       setNeighborTug(svg.querySelector('[data-pt-jiggle="kidney-r"]'), tx * 0.18, Math.max(0, ty) * 0.24, bucket);
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="bladder-phallus"]'), tx * 0.3, ty * 0.26, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="bladder-phallus"]'), tx * 0.28, ty * 0.24, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="vulva"]'), 0, ty * 0.16, bucket);
       break;
     case "bladder-phallus":
-      setNeighborTug(svg.querySelector('[data-pt-jiggle="bladder"]'), tx * 0.24, ty * 0.28, bucket);
+      setNeighborTug(svg.querySelector('[data-pt-jiggle="bladder"]'), tx * 0.22, ty * 0.26, bucket);
       break;
     case "kidney-l":
     case "kidney-r":
@@ -26693,30 +28242,46 @@ function triggerSympatheticJiggle(sourceEl, kind, ivx, ivy, isq) {
     case "breast-r":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="breast-l"]'), ivx * 0.26, ivy * 0.3, isq * 0.24);
       break;
+    case "glute-l":
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-r"]'), ivx * 0.32, ivy * 0.36, isq * 0.28);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="prostate"]'), ivx * 0.18, ivy * 0.2, isq * 0.18);
+      break;
+    case "glute-r":
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-l"]'), ivx * 0.32, ivy * 0.36, isq * 0.28);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="prostate"]'), ivx * 0.18, ivy * 0.2, isq * 0.18);
+      break;
+    case "rosette": {
+      const squeeze = Math.max(22, Math.abs(ivy) * 0.55);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-l"]'), squeeze, ivy * 0.38, 0.72);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-r"]'), -squeeze, ivy * 0.38, 0.72);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="prostate"]'), ivx * 0.22, ivy * 0.22, isq * 0.24);
+      break;
+    }
     case "testis-l":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.34, ivy * 0.3, isq * 0.26);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.4, ivy * 0.36, isq * 0.25);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.18, ivy * 0.2, isq * 0.16);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.36, ivy * 0.32, isq * 0.22);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.14);
       break;
     case "testis-r":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.34, ivy * 0.3, isq * 0.26);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.4, ivy * 0.36, isq * 0.25);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.18, ivy * 0.2, isq * 0.16);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.36, ivy * 0.32, isq * 0.22);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.16, ivy * 0.18, isq * 0.14);
       break;
     case "scrotum":
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.3, ivy * 0.34, isq * 0.28);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.3, ivy * 0.34, isq * 0.28);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.26, ivy * 0.26, isq * 0.22);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.28, ivy * 0.32, isq * 0.26);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.28, ivy * 0.32, isq * 0.26);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.22, ivy * 0.22, isq * 0.18);
       break;
     case "penis":
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.36, ivy * 0.38, isq * 0.26);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.22, ivy * 0.26, isq * 0.2);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.22, ivy * 0.26, isq * 0.2);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="scrotum"]'), ivx * 0.34, ivy * 0.34, isq * 0.24);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-l"]'), ivx * 0.2, ivy * 0.24, isq * 0.18);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="testis-r"]'), ivx * 0.2, ivy * 0.24, isq * 0.18);
       break;
     case "womb":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="ovary-l"]'), ivx * 0.34, ivy * 0.36, isq * 0.24);
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="ovary-r"]'), ivx * 0.34, ivy * 0.36, isq * 0.24);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="vagina"]'), ivx * 0.22, ivy * 0.26, isq * 0.2);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="vagina"]'), ivx * 0.18, ivy * 0.22, isq * 0.18);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="vulva"]'), 0, ivy * 0.2, isq * 0.22);
       break;
     case "ovary-l":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="womb"]'), ivx * 0.28, ivy * 0.3, isq * 0.22);
@@ -26727,14 +28292,21 @@ function triggerSympatheticJiggle(sourceEl, kind, ivx, ivy, isq) {
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="ovary-l"]'), ivx * 0.16, ivy * 0.16, isq * 0.14);
       break;
     case "vagina":
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="womb"]'), ivx * 0.32, ivy * 0.34, isq * 0.26);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="womb"]'), ivx * 0.28, ivy * 0.32, isq * 0.24);
+      break;
+    case "vulva":
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="womb"]'), ivx * 0.18, ivy * 0.26, isq * 0.22);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="bladder"]'), ivx * 0.14, ivy * 0.22, isq * 0.18);
       break;
     case "vag-shaft":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="womb"]'), ivx * 0.36, -Math.abs(ivy) * 0.48 - 18, 0.85);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="vagina"]'), ivx * 0.28, ivy * 0.3, isq * 0.28);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="vagina"]'), ivx * 0.22, ivy * 0.28, isq * 0.26);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="vulva"]'), ivx * 0.14, ivy * 0.26, 0.52);
       break;
     case "prostate":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="anal"]'), ivx * 0.26, ivy * 0.26, isq * 0.22);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-l"]'), 16, ivy * 0.24, 0.45);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-r"]'), -16, ivy * 0.24, 0.45);
       if (page) {
         impulseJigglePart(page.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.34, -Math.abs(ivy) * 0.45 - 26, -0.8);
       }
@@ -26744,7 +28316,9 @@ function triggerSympatheticJiggle(sourceEl, kind, ivx, ivy, isq) {
       break;
     case "anal-shaft":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="prostate"]'), -Math.abs(ivy) * 0.32 + ivx * 0.26, ivy * 0.32, 0.75);
-      impulseJigglePart(svg.querySelector('[data-pt-jiggle="anal"]'), ivx * 0.3, ivy * 0.32, isq * 0.3);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="anal"]'), ivx * 0.28, ivy * 0.3, isq * 0.28);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-l"]'), -Math.abs(ivy) * 0.28 + ivx * 0.2, ivy * 0.32, 0.65);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="glute-r"]'), Math.abs(ivy) * 0.28 + ivx * 0.2, ivy * 0.32, 0.65);
       if (page) {
         impulseJigglePart(page.querySelector('[data-pt-jiggle="penis"]'), ivx * 0.24, -Math.abs(ivy) * 0.36 - 18, -0.65);
       }
@@ -26753,6 +28327,7 @@ function triggerSympatheticJiggle(sourceEl, kind, ivx, ivy, isq) {
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="kidney-l"]'), ivx * 0.22, ivy * 0.24, isq * 0.18);
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="kidney-r"]'), ivx * 0.22, ivy * 0.24, isq * 0.18);
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="bladder-phallus"]'), ivx * 0.36, ivy * 0.32, isq * 0.22);
+      impulseJigglePart(svg.querySelector('[data-pt-jiggle="vulva"]'), 0, ivy * 0.22, isq * 0.22);
       break;
     case "bladder-phallus":
       impulseJigglePart(svg.querySelector('[data-pt-jiggle="bladder"]'), ivx * 0.28, Math.abs(ivy) * 0.28 + 12, 0.55);
@@ -27299,6 +28874,7 @@ function bindPulseThreadInteractions(host) {
         triggerZoneTransientClass(zone, "pt-fx-ovary", 860);
         break;
       case "vagina":
+      case "vulva":
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
         break;
       case "penis":
@@ -27321,6 +28897,9 @@ function bindPulseThreadInteractions(host) {
         }
         break;
       case "anal":
+      case "glute-l":
+      case "glute-r":
+      case "rosette":
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
         break;
       case "bladder":
@@ -27396,7 +28975,7 @@ function bindPulseThreadInteractions(host) {
     state.targetSq = softClamp(state.sq + 0.032, state.preset.maxSq);
     state.targetSkew = state.skew;
     jiggleEl.classList.add("is-grabbed");
-    if (!state.breastRefs)
+    if (!isContinuumSkinned(state))
       jiggleEl.classList.add("is-jiggling");
     state.zone?.classList.add("has-grabbed-part");
     triggerSvgTouchRipple(svg, pointer.clientX, pointer.clientY);
@@ -27528,9 +29107,10 @@ function bindPulseThreadInteractions(host) {
       const relX = rect.width > 0 ? (pointer.clientX - (rect.left + rect.width / 2)) / (rect.width / 2) : 0;
       const relY = rect.height > 0 ? (pointer.clientY - (rect.top + rect.height / 2)) / (rect.height / 2) : 0;
       const isUpwardOrgan = state.kind === "penis" || state.kind === "vag-shaft" || state.kind === "anal-shaft";
-      const pokeX = -relX * 44 + (Math.random() - 0.5) * 12;
-      const pokeY = isUpwardOrgan ? -54 - relY * 18 : 58 - relY * 22;
-      const pokeSq = isUpwardOrgan ? -1.45 : 1.85;
+      const isGroundedPad = state.kind === "vulva" || state.kind === "rosette";
+      const pokeX = isGroundedPad ? -relX * 14 : -relX * 44 + (Math.random() - 0.5) * 12;
+      const pokeY = isUpwardOrgan ? -54 - relY * 18 : isGroundedPad ? 24 - relY * 10 : 58 - relY * 22;
+      const pokeSq = isUpwardOrgan ? -1.45 : isGroundedPad ? 1.65 : 1.85;
       impulseJigglePart(state.el, pokeX, pokeY, pokeSq);
       triggerSympatheticJiggle(state.el, state.kind, pokeX, pokeY, pokeSq);
       playOrganReleaseSlapFoley(state.el, state.kind, zone, 0.42, 48, false);
@@ -27591,10 +29171,14 @@ function bindPulseThreadInteractions(host) {
     unlockOrganAudio();
     playActionReflexFoley(action, actionEl);
     switch (action) {
-      case "clench-vag":
+      case "clench-vag": {
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
         showZoneHud(zone, "Reflex · Peristaltic Clench", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector('[data-pt-jiggle="vulva"]'), 0, 14, 0.95);
+        }
         break;
+      }
       case "pulse-cervix":
         triggerZoneTransientClass(zone, "pt-fx-cervix", 820);
         showZoneHud(zone, "Reflex · Cervical Spasm", 1150);
@@ -27624,10 +29208,15 @@ function bindPulseThreadInteractions(host) {
           }
         }
         break;
-      case "clench-anal":
+      case "clench-anal": {
         triggerZoneTransientClass(zone, "pt-fx-clench", 760);
         showZoneHud(zone, "Reflex · Sphincter Clamp", 1150);
+        if (zone) {
+          impulseJigglePart(zone.querySelector('[data-pt-jiggle="glute-l"]'), 24, 14, 0.72);
+          impulseJigglePart(zone.querySelector('[data-pt-jiggle="glute-r"]'), -24, 14, 0.72);
+        }
         break;
+      }
       case "pulse-prostate":
         triggerZoneTransientClass(zone, "pt-fx-prostate", 880);
         showZoneHud(zone, "Reflex · Prostate Shockwave", 1150);
@@ -27719,7 +29308,7 @@ function bindPulseThreadInteractions(host) {
           if (state.zone) {
             arousalWetness = Math.min(1, getMaleStim(state.zone).charge);
           }
-        } else if (state.kind === "vag-shaft" || state.kind === "vagina" || state.kind === "anal-shaft" || state.kind === "anal" || state.kind === "prostate") {
+        } else if (state.kind === "vag-shaft" || state.kind === "vagina" || state.kind === "vulva" || state.kind === "anal-shaft" || state.kind === "anal" || state.kind === "rosette" || state.kind === "prostate") {
           const vertSpeedSvg = Math.hypot(activeDrag.velX * activeDrag.scaleX * 0.45, instVySvg);
           if (activeDrag.strokeDir === 0) {
             if (Math.abs(svgDy) >= 2.6) {
@@ -27817,12 +29406,13 @@ function bindPulseThreadInteractions(host) {
           const prevAt = lastPartBrushAt.get(jiggleEl) || 0;
           if (now - prevAt > 105) {
             lastPartBrushAt.set(jiggleEl, now);
-            const { sx, sy } = svgMetricsFor(jiggleEl);
-            const ivx = Math.max(-72, Math.min(72, bvx * sx * 0.1));
-            const ivy = Math.max(-72, Math.min(72, bvy * sy * 0.1));
-            const isq = Math.max(-1.3, Math.min(1.3, -ivy * 0.012));
-            impulseJigglePart(jiggleEl, ivx, ivy, isq);
             const kind = jiggleEl.getAttribute("data-pt-jiggle") || "";
+            const gain = JIGGLE_PRESETS[kind]?.brushGain ?? 0.85;
+            const { sx, sy } = svgMetricsFor(jiggleEl);
+            const ivx = Math.max(-72, Math.min(72, bvx * sx * 0.1 * gain));
+            const ivy = Math.max(-72, Math.min(72, bvy * sy * 0.1 * gain));
+            const isq = Math.max(-1.3, Math.min(1.3, -ivy * 0.012 * gain));
+            impulseJigglePart(jiggleEl, ivx, ivy, isq);
             triggerSympatheticJiggle(jiggleEl, kind, ivx * 0.65, ivy * 0.65, isq * 0.55);
           }
         }
@@ -28492,6 +30082,8 @@ function buildTemplateData(data, preset, previousData) {
       inactiveReason: Number(stats.inactiveReason || 0)
     };
     const prevStats = prevCharByName.get(name) || null;
+    const bAnatomy = bladderAnatomy(resolvedStats);
+    const frame = bodyFrame(resolvedStats);
     return {
       name,
       characterName: name,
@@ -28499,6 +30091,11 @@ function buildTemplateData(data, preset, previousData) {
       currentTime,
       stats: resolvedStats,
       breastGeometry: computeBreastGeometry(resolvedStats),
+      maleGeometry: computeMaleGenitalElastic(ZERO_DEFLECTION, ZERO_DEFLECTION, ZERO_DEFLECTION, ZERO_DEFLECTION, semenPercent(resolvedStats)),
+      glutesGeometry: computeGlutesElastic(frame, ZERO_DEFLECTION, ZERO_DEFLECTION, clampPercent(resolvedStats.anal_depth_pct) > 0),
+      vulvaGeometry: computeVulvaElastic("womb", ZERO_DEFLECTION, vagDepthValue(resolvedStats) > 0),
+      bladderVulvaGeometry: computeVulvaElastic("bladder", ZERO_DEFLECTION, false),
+      bladderPhallusGeometry: computeBladderPhallusElastic(bAnatomy === "futanari" ? "futanari" : "male", ZERO_DEFLECTION),
       physiology: computePulsePhysiology(resolvedStats, prevStats),
       skinPalette: computeSkinPalette(resolvedStats),
       bgColor,
