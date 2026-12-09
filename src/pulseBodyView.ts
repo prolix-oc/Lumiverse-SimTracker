@@ -6,6 +6,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneRig } from "three/addons/utils/SkeletonUtils.js";
+import { StandingRig, standingIdle, standingSeed } from "./pulseStandingIdle";
 import { PelvicMotion, type PelvicPart } from "./pulsePelvicMotion";
 import packedModel from "./assets/pulse-body.glb.gz";
 import { configureSkin, makeSkinDetail, type SkinTexture } from "./pulseSkin";
@@ -20,6 +21,7 @@ export interface BodyState {
   abdomen: number;
   mass: number;
   sacMass: number;
+  idleSeed?: number;
   skin: string;
   texture: SkinTexture;
 }
@@ -32,6 +34,7 @@ function loadBody(): Promise<Group> {
       const data = Uint8Array.from(atob(packedModel), c => c.charCodeAt(0));
       const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"));
       const gltf = await new GLTFLoader().parseAsync(await new Response(stream).arrayBuffer(), "");
+      gltf.scene.animations = gltf.animations;
       return gltf.scene;
     })().catch(error => { baseModel = undefined; throw error; });
   }
@@ -46,6 +49,7 @@ class BodyView {
   private renderer?: WebGLRenderer;
   private scene = new Scene();
   private camera = new OrthographicCamera(-1, 1, 1, -1, .01, 20);
+  private cameraOffset = new Vector3();
   private body = new Group();
   private meshes: Mesh[] = [];
   private skin = new MeshStandardMaterial();
@@ -75,6 +79,9 @@ class BodyView {
   private pitch = 0;
   private framing: "body" | "torso" | "pelvis" = "body";
   private pelvic?: PelvicMotion;
+  private standing?: StandingRig;
+  private paused = false;
+  private idleButton?: HTMLButtonElement;
   private drag?: {
     id: number; x: number; y: number; travel: number; pick?: Pick;
     move?: (offset: Vector3) => void; origin?: Vector3;
@@ -128,6 +135,12 @@ class BodyView {
     const previousIndex = Array.from(this.select.options).findIndex(o => o.text === this.selectedName);
     if (previousIndex >= 0) this.select.selectedIndex = previousIndex;
     this.select.addEventListener("change", () => this.selectCharacter(), options);
+    this.idleButton = root.querySelector<HTMLButtonElement>("[data-body-idle]") ?? undefined;
+    this.idleButton?.addEventListener("click", () => {
+      this.paused = !this.paused;
+      this.updateIdleControl();
+      this.wake();
+    }, options);
     this.button.textContent = this.nextViewLabel();
     this.button.addEventListener("click", () => {
       this.framing = this.framing === "body" ? "torso" : this.framing === "torso" ? "pelvis" : "body";
@@ -158,6 +171,7 @@ class BodyView {
         const s = JSON.parse(raw || "");
         if (![s.frame, s.chest, s.abdomen, s.mass].every(Number.isFinite) || !/^#[0-9a-f]{6}$/i.test(s.skin)) return;
         return { labia: s.labia === true, phallus: s.phallus === true, frame: clamp(s.frame, 0, 1), chest: clamp(s.chest, -1, 1.18), abdomen: clamp(s.abdomen, 0, 1.2),
+          idleSeed: Number.isInteger(s.idleSeed) ? s.idleSeed >>> 0 : standingSeed(null, option.text),
           mass: clamp(s.mass, .65, 1.65), sacMass: Number.isFinite(s.sacMass) ? clamp(s.sacMass, .85, 1.5) : .85, skin: s.skin,
           texture: s.texture === "smooth" || s.texture === "freckled" ? s.texture : "natural" };
       } catch { return; }
@@ -174,6 +188,7 @@ class BodyView {
     }
     this.selectedName = option.text;
     this.target = next;
+    this.updateIdleControl();
     this.pelvicTissues.set(Number(next.labia), Number(next.phallus));
     this.tone.set(next.skin);
     if (this.texture !== next.texture && this.renderer) this.applyTexture();
@@ -195,12 +210,24 @@ class BodyView {
     const status = this.stage?.querySelector<HTMLElement>('[role="status"]');
     if (status) status.textContent = message;
     if (this.button) this.button.disabled = !!message;
+    if (this.idleButton) this.idleButton.disabled = !!message;
     const hint = this.stage?.querySelector("small");
     if (hint) hint.hidden = !!message;
   }
 
   private onVisibility = () => { if (document.hidden) this.stop(); else this.wake(); };
-  private onMotionPreference = () => { this.resetMotion(); this.wake(); };
+  private onMotionPreference = () => { this.resetMotion(); this.updateIdleControl(); this.wake(); };
+
+  private updateIdleControl() {
+    if (!this.target) return;
+    const idle = standingIdle(this.target.frame);
+    if (this.root) this.root.dataset.idlePose = idle;
+    if (this.idleButton) {
+      this.idleButton.textContent = this.paused ? "Resume idle" : "Pause idle";
+      this.idleButton.title = idle;
+      this.idleButton.hidden = this.reduced.matches;
+    }
+  }
 
   private pointer(x: number, y: number) {
     const bounds = this.renderer!.domElement.getBoundingClientRect();
@@ -209,7 +236,9 @@ class BodyView {
 
   private pointerInBody(x: number, y: number) {
     const p = this.pointer(x, y);
-    return this.pelvic!.surface.worldToLocal(new Vector3(p.x, p.y, 0).unproject(this.camera));
+    const pick = this.drag?.pick;
+    return this.standing!.localPointer(new Vector3(p.x, p.y, 0).unproject(this.camera),
+      pick?.kind === "lobe" && pick.near.region === "chest");
   }
 
   private hitAt(x: number, y: number) {
@@ -344,6 +373,7 @@ class BodyView {
           configureSkin(this.skin, this.pelvicTissues, node.morphTargetDictionary!);
           node.material = this.skin;
           this.pelvic = new PelvicMotion(node as SkinnedMesh);
+          this.standing = new StandingRig(node as SkinnedMesh, base.animations);
         } else {
           node.material = m.clone();
           node.material.color.set(m.name === "iris" ? 0x403e34 : 0xdbd7c6);
@@ -376,7 +406,8 @@ class BodyView {
     try {
       if (!this.renderer) this.init();
       if (!this.meshes.length || this.renderer!.getContext().isContextLost()) return;
-      const dt = this.last ? clamp((now - this.last) / 1000, 0, 1 / 15) : 1 / 60;
+      const elapsed = this.last ? Math.max(0, (now - this.last) / 1000) : 1 / 60;
+      const dt = Math.min(elapsed, 1 / 15);
       this.last = now;
       const target = this.target!, current = this.current!;
       const mix = this.reduced.matches ? 1 : 1 - Math.exp(-dt * 8);
@@ -417,6 +448,21 @@ class BodyView {
         w[keys.combinedLabialRecoil] = target.labia && target.phallus ? this.labialSpring.position : 0;
         for (const lobe of this.lobes) lobe.write(mesh);
       }
+      const playing = !this.reduced.matches && !this.paused && !this.drag;
+      this.standing?.apply(current.frame, target.frame, target.idleSeed!, playing ? elapsed : 0);
+      if (playing && this.standing) {
+        for (const lobe of this.lobes) {
+          const chest = lobe.region === "chest";
+          const dv = (chest ? this.standing.chest : this.standing.hips).impulse;
+          lobe.sway.impulse(dv.x / .014);
+          lobe.lift.impulse(dv.y / .018, dv.z / (chest ? .019 : -.022));
+        }
+        if (target.phallus && this.pelvic) {
+          const dv = this.standing.hips.impulse;
+          this.pelvic.shaft.impulse(dv.x/.085, dv.z/.085);
+          this.pelvic.sac.impulse(dv.x/.065, dv.z/.065);
+        }
+      }
       if (this.pelvic) {
         if (this.reduced.matches || !target.phallus) this.pelvic.reset();
         else moving = this.pelvic.advance(dt, target.sacMass) || moving;
@@ -434,24 +480,29 @@ class BodyView {
       const torso = this.framing === "torso";
       const half = pelvic ? Math.max(.145, .19 / aspect) : Math.max(torso ? .48 : .91, .59 / aspect);
       const center = pelvic ? -.055 : torso ? .31 : -.025;
+      this.cameraOffset.set(0, 0, 0);
+      if ((pelvic || torso) && this.standing) {
+        this.standing.pelvisTravel(this.cameraOffset, current.frame).applyQuaternion(this.body.quaternion);
+      }
       Object.assign(this.camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
-      this.camera.position.set(0, center + (pelvic ? -.95 : .16) + this.pitch * (pelvic ? 8 : 3), 3.1);
-      this.camera.lookAt(0, center, .08);
+      this.camera.position.set(0, center + (pelvic ? -.95 : .16) + this.pitch * (pelvic ? 8 : 3), 3.1).add(this.cameraOffset);
+      this.camera.lookAt(this.cameraOffset.x, center + this.cameraOffset.y, .08 + this.cameraOffset.z);
       this.camera.updateProjectionMatrix();
       this.renderer!.render(this.scene, this.camera);
-      if (moving) this.wake();
+      if (playing || moving) this.wake();
       else this.last = 0;
     } catch (error) { this.fail(error); }
   };
 
   private endDrag() {
-    if (this.drag?.move) {
+    if (!this.drag) return;
+    if (this.drag.move) {
       const pick = this.drag.pick!;
       if (pick.kind === "pendulum") this.pelvic![pick.part].release();
       if (pick.kind === "lobe") { pick.near.release(); pick.far.release(); }
-      this.wake();
     }
     this.drag = undefined;
+    this.wake();
   }
 
   private resetMotion() {
@@ -464,6 +515,7 @@ class BodyView {
   private stop() {
     cancelAnimationFrame(this.frame);
     this.frame = this.last = 0;
+    this.standing?.suspend();
     this.resetMotion();
   }
 

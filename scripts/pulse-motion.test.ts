@@ -4,6 +4,7 @@ import { gunzipSync } from "node:zlib";
 import { Mesh, SkinnedMesh, Vector2, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PelvicMotion } from "../src/pulsePelvicMotion";
+import { StandingRig, standingIdle, standingSeed } from "../src/pulseStandingIdle";
 import { CHEST_SPRING, HIP_SPRING, TissueSpring } from "../src/pulseSprings";
 
 for (const [name, preset] of [["breast", CHEST_SPRING], ["glute", HIP_SPRING]] as const) {
@@ -34,15 +35,90 @@ for (const [name, preset] of [["breast", CHEST_SPRING], ["glute", HIP_SPRING]] a
   });
 }
 
-test("the bundled rig bends the morphed surface, pins its attachments and settles", async () => {
+async function loadModel() {
   const bytes = gunzipSync(await Bun.file(new URL("../src/assets/pulse-body.glb.gz", import.meta.url)).arrayBuffer());
   // Exercise the shipped geometry and skeleton without a browser image decoder.
   const size = bytes.readUInt32LE(12);
   const metadata = JSON.parse(bytes.toString("utf8", 20, 20 + size));
   delete metadata.materials[0].pbrMetallicRoughness.baseColorTexture;
   bytes.write(JSON.stringify(metadata).padEnd(size), 20, size);
-  const { scene } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
+  const { scene, animations } = await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer, "");
   const skin = scene.getObjectByProperty("isSkinnedMesh", true) as SkinnedMesh;
+  return { scene, skin, animations };
+}
+
+test("the frame selects the ActorCore take and a turn has a stable entry time", () => {
+  expect(standingIdle(0)).toBe("Female Idle");
+  expect(standingIdle(1)).toBe("Male Relax Idle");
+  expect(standingSeed("turn-1", "Aster")).toBe(standingSeed("turn-1", "Aster"));
+  expect(standingSeed("turn-1", "Rowan")).not.toBe(standingSeed("turn-1", "Aster"));
+  expect(standingSeed("turn-2", "Aster")).not.toBe(standingSeed("turn-1", "Aster"));
+});
+
+test("both 60 Hz captures loop, animate the retargeted skeleton and maintain floor contact", async () => {
+  const { scene, skin, animations } = await loadModel();
+  const position = skin.geometry.getAttribute("position");
+  const feet = Array.from({length: position.count}, (_, i) => i).filter(i => position.getY(i) < -.78);
+  const at = new Vector3();
+  expect(animations.map(clip => clip.name)).toEqual(["Female Idle", "Male Relax Idle"]);
+  for (const [frame, clip] of animations.entries()) {
+    const standing = new StandingRig(skin, animations);
+    const count = frame === 0 ? 920 : 1061;
+    expect(clip.duration).toBeCloseTo((count-1)/60, 5);
+    for (const track of clip.tracks) {
+      expect(track.times.length).toBe(count);
+      expect(track.times[1]).toBeCloseTo(1/60, 7);
+      const width = track.getValueSize();
+      const last = track.values.length - width;
+      const sign = track.name.endsWith(".quaternion") && track.values[3]*track.values[last+3] < 0 ? -1 : 1;
+      for (let i = 0; i < width; i++) expect(Math.abs(track.values[i] - sign*track.values[last+i])).toBeLessThan(.0001);
+    }
+    skin.morphTargetInfluences![skin.morphTargetDictionary!.frame] = frame;
+    const floor = Math.min(...feet.map(i => Mesh.prototype.getVertexPosition.call(skin, i, at).y));
+    const joints = ["Head", "RightWrist", "LeftFinger3", "LeftFoot"].map(name => skin.skeleton.getBoneByName(name)!);
+    standing.apply(frame, frame, 0, 0);
+    const first = joints.map(j => j.quaternion.clone());
+    const head = joints[0], step = clip.duration/48;
+    let headTravel = 0;
+    for (let i = 0; i < 48; i++) {
+      standing.apply(frame, frame, 0, step);
+      scene.updateMatrixWorld(true);
+      const lowest = Math.min(...feet.map(i => skin.getVertexPosition(i, at).y));
+      expect(Math.abs(lowest-floor)).toBeLessThan(.002);
+      headTravel = Math.max(headTravel, head.quaternion.angleTo(first[0]));
+    }
+    expect(headTravel).toBeGreaterThan(.05);
+    joints.forEach((j, i) => expect(j.quaternion.angleTo(first[i])).toBeLessThan(.0001));
+    const frozen = head.quaternion.clone();
+    standing.apply(frame, frame, 0, 0);
+    expect(head.quaternion.angleTo(frozen)).toBeLessThan(1e-6);
+  }
+});
+
+test("switching captures blends from the displayed posture and resumes cleanly after suspension", async () => {
+  const { skin, animations } = await loadModel();
+  const rig = new StandingRig(skin, animations);
+  const head = skin.skeleton.getBoneByName("Head")!;
+  const travel = new Vector3();
+  rig.apply(0, 0, 0, 2);
+  const previous = head.quaternion.clone();
+  rig.apply(.1, 1, 123456, 1/60);
+  expect(head.quaternion.angleTo(previous)).toBeLessThan(.01);
+  let impulse = 0;
+  for (let i = 0; i < 90; i++) {
+    rig.apply(Math.min(1, .1+i/50), 1, 123456, 1/60);
+    impulse = Math.max(impulse, rig.chest.impulse.length(), rig.hips.impulse.length());
+  }
+  expect(head.quaternion.angleTo(previous)).toBeGreaterThan(.01);
+  expect(impulse).toBeGreaterThan(0);
+  expect(rig.pelvisTravel(travel, 1).length()).toBeLessThan(.35);
+  rig.suspend();
+  rig.apply(1, 1, 123456, 1/60);
+  expect(rig.chest.impulse.length() + rig.hips.impulse.length()).toBe(0);
+});
+
+test("the bundled rig bends the morphed surface, pins its attachments and settles", async () => {
+  const { scene, skin } = await loadModel();
   const rig = new PelvicMotion(skin);
   const weights = skin.morphTargetInfluences!, keys = skin.morphTargetDictionary!;
   weights[keys.phallus] = 1;

@@ -30,6 +30,8 @@ A Lumiverse extension that renders visually rich tracker cards from structured d
 
 Select **Pulse Thread 3D** in the template picker to render the selected character as an anatomical reference. Drag the background or use the arrow keys to rotate. Tap or drag a breast or glute and release to see the local recoil. In pelvis view, the shaft and scrotum can each be nudged or dragged, and the labial folds respond to a tap. The canvas respects the system’s reduced-motion setting.
 
+Feminine frames play ActorCore’s **Female Idle** and masculine frames play **Male Relax Idle**. Each character starts at a repeatable point in the clip for that turn. Choose **Pause idle** to hold the current posture while you rotate or inspect the model.
+
 The preset reads the existing Pulse Thread schema. The pelvic mesh includes the labia majora and minora, phallus, and scrotum. The character’s sex and reproductive fields select the female, male, or combined anatomy independently of body frame. When those fields are absent, the pelvic surface stays neutral. Body frame, cup size, breast fullness, milk storage, pregnancy progression, womb fullness, and bladder fullness drive the shape. `skin_tone` tints the anatomical skin map, and `skin_texture` accepts `natural` (default), `smooth`, or `freckled`. The mesh and textures ship in the extension. [Model and asset credits](docs/pulse-body-assets.md)
 
 ### Wire format

@@ -10008,7 +10008,10 @@ var pulse_thread_3d_default = `<style>
           {{#if stats.tp includeZero=true}}<span>Trust {{stats.tp}}</span>{{/if}}
         </div>
       {{/each}}
-      <button type="button" data-body-view>Torso view</button>
+      <div>
+        <button type="button" data-body-idle>Pause idle</button>
+        <button type="button" data-body-view>Torso view</button>
+      </div>
     </div>
   {{else}}
     <div class="pt-body-footer">No characters in this turn.</div>

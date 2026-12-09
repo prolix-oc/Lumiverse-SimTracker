@@ -1,4 +1,5 @@
 import { CHEST_SPRING, HIP_SPRING, LABIAL_SPRING, SAC_SWING, SHAFT_SWING, springMassScales, strainStiffness } from "./pulseSprings";
+import { standingSeed } from "./pulseStandingIdle";
 import { bindBodyView, disposeBodyViews, releaseBodyView, type BodyState } from "./pulseBodyView";
 import Handlebars from "handlebars";
 import type { SpindleFrontendContext, SpindleModelComboboxHandle } from "lumiverse-spindle-types";
@@ -5675,6 +5676,7 @@ function buildTemplateData(
   data: TrackerData,
   preset: TemplatePreset,
   previousData: TrackerData | null,
+  messageId: string | null,
 ): {
   renderMode: "single" | "tabbed" | "tracker";
   input: Record<string, unknown>;
@@ -5750,7 +5752,7 @@ function buildTemplateData(
       name,
       characterName: name,
       ...(body && {
-        body3d: JSON.stringify(body),
+        body3d: JSON.stringify({ ...body, idleSeed: standingSeed(messageId, name) }),
         previousBody3d: prevStats ? JSON.stringify(bodyState(prevStats)) : "",
         textureLabel: body.texture,
       }),
@@ -5825,13 +5827,14 @@ function renderTracker(
   raw: string,
   preset: TemplatePreset,
   previousData: TrackerData | null,
+  messageId: string | null,
   injectSanitized: (html: string) => void,
 ): void {
   const body = byId<HTMLElement>("sst-lumi-body");
   if (!body) return;
   body.innerHTML = "";
 
-  const markup = buildTrackerMarkup(data, preset, previousData);
+  const markup = buildTrackerMarkup(data, preset, previousData, messageId);
   if (!markup.html) {
     renderEmpty(raw);
     return;
@@ -5844,6 +5847,7 @@ function buildTrackerMarkup(
   data: TrackerData,
   preset: TemplatePreset,
   previousData: TrackerData | null,
+  messageId: string | null,
 ): { html: string | null; fallbackRaw: string } {
 
   const compiled = compileTemplate(preset);
@@ -5851,7 +5855,7 @@ function buildTrackerMarkup(
     return { html: null, fallbackRaw: rawJson(data) };
   }
 
-  const prep = buildTemplateData(data, preset, previousData);
+  const prep = buildTemplateData(data, preset, previousData, messageId);
   try {
     let cardsHtml = "";
     if (prep.renderMode !== "single") {
@@ -6376,8 +6380,9 @@ export function setup(ctx: SpindleFrontendContext) {
     preset: TemplatePreset,
     previousData: TrackerData | null,
     mode: TrackerMountMode,
+    messageId: string | null,
   ) => {
-    const markup = buildTrackerMarkup(data, preset, previousData);
+    const markup = buildTrackerMarkup(data, preset, previousData, messageId);
     if (!markup.html) return;
 
     const side = mode === "side_left" ? "left" : "right";
@@ -6589,7 +6594,7 @@ export function setup(ctx: SpindleFrontendContext) {
     // Warm path: mount is still in place, only the payload changed. Swap
     // the innerHTML so there's no detach/attach gap in the paint pipeline.
     if (stillMounted && cachedInputs && cachedInputs.preset.id === preset.id && cachedInputs.mode === mode) {
-      const markup = buildTrackerMarkup(data, preset, previousData);
+      const markup = buildTrackerMarkup(data, preset, previousData, messageId);
       if (!markup.html) return;
       const prevUi = snapshotPulseUiState(existingMount!);
       existingMount!.innerHTML = markup.html;
@@ -6614,7 +6619,7 @@ export function setup(ctx: SpindleFrontendContext) {
       || (messageNode.querySelector('div[class*="bubble"]') as Element | null)
       || (messageNode as Element);
 
-    const markup = buildTrackerMarkup(data, preset, previousData);
+    const markup = buildTrackerMarkup(data, preset, previousData, messageId);
     if (!markup.html) return;
     const host = `<div class="sst-message-tracker-host" data-sst-message-tracker-id="${messageId}">${markup.html}</div>`;
     const insertPos: InsertPosition = mode === "message_top" ? "afterbegin" : "beforeend";
@@ -6666,7 +6671,7 @@ export function setup(ctx: SpindleFrontendContext) {
     latestTrackerRaw = raw;
     latestTrackerSourceContent = sourceContent;
     setStatus(`Tracker updated (${preset.templateName})`);
-    renderTracker(parsed, raw, preset, comparisonData, (html) => {
+    renderTracker(parsed, raw, preset, comparisonData, messageId, (html) => {
       injectIntoPanelBody(html);
     });
     // In-message rendering MUST use the messageId for *this* payload. The
@@ -6681,7 +6686,7 @@ export function setup(ctx: SpindleFrontendContext) {
     // template switch) must now pass the messageId explicitly.
     if (mountMode === "side_left" || mountMode === "side_right") {
       clearLatestMessageRenderIntent();
-      renderTrackerInSidebar(parsed, preset, comparisonData, mountMode);
+      renderTrackerInSidebar(parsed, preset, comparisonData, mountMode, messageId);
       pruneNonLatestMessageTrackers();
       if (messageId) clearMessageTrackerRender(messageId);
     } else if (messageId) {

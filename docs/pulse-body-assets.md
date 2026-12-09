@@ -8,10 +8,12 @@ Breast and glute motion uses separate left and right lift, lateral sway, and dep
 
 The skin material takes broad pelvic coloration from the shared body atlas. It projects fine detail onto each anatomical shape at a 52 mm repeat and blends back into the UV-mapped skin across the groin. Pigment and pore height occupy separate channels of a mipmapped tile. A scrotal skin mask adds shallow folds over the two asymmetric lower contours and fades them into the attachment. Frame and abdomen changes, secondary motion, and camera rotation preserve the placement of that detail.
 
-The Bun build embeds the prepacked model in the frontend. To rebuild it from those source assets, run the following with Python 3 and ImageMagick installed.
+The standing motions come from the supplied Reallusion ActorCore Blender exports. Archive `391107` contains `idle-378963.fbx` (female, 920 samples) and `402017` contains `relax-378947.fbx` (male, 1,061 samples). The exporter retargets both takes at 60 samples per second using the hm08 joint landmarks and the FBX bind poses. A two-link leg solve preserves the captured foot placements at the tracker’s proportions. The hands and fingers follow the capture, and chest and pelvis acceleration feed the secondary-motion springs.
+
+The Bun build embeds the prepacked model and both clips in the frontend. To regenerate the asset, install the project’s Bun dependencies and run the following with Python 3 and ImageMagick installed.
 
 ```sh
-python3 scripts/pack-pulse-body.py /path/to/makehuman/makehuman/data /path/to/makehuman_system_assets_cc0.zip
+python3 scripts/pack-pulse-body.py /path/to/makehuman/makehuman/data /path/to/makehuman_system_assets_cc0.zip /path/to/Actorcore-Blender-1209-391107.zip /path/to/Actorcore-Blender-1209-402017.zip
 bun run build
 ```
 

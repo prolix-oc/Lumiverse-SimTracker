@@ -1,6 +1,6 @@
 """Build the embedded GLB from a MakeHuman checkout and system asset pack.
 
-python3 scripts/pack-pulse-body.py /path/to/makehuman/makehuman/data /path/to/makehuman_system_assets_cc0.zip
+python3 scripts/pack-pulse-body.py MAKEHUMAN_DATA SYSTEM_SKIN_ZIP FEMALE_IDLE_ZIP MALE_RELAX_ZIP
 Uses ImageMagick to downsample and neutralize the UV atlas for tinting.
 Source revision a8bc2d54ff0ac92e78ff71431b1023eda42bf482, CC0-1.0.
 Coordinates throughout the authoring pass use the original decimetres.
@@ -12,12 +12,18 @@ from pathlib import Path
 import struct
 import sys
 import subprocess
+import tempfile
 import zipfile
 
 from pulse_pelvis import add_pelvic_topology, interpolate, pelvic_quads, smoothstep
+from pulse_pose import BONES, RIG, body_weights, rig_nodes, rig_pivots
+
+if len(sys.argv) != 5:
+    sys.exit(__doc__)
 
 source = Path(sys.argv[1])
 positions, texcoords, faces, body_quads = [], [], [], []
+markers = {}
 group = ""
 for line in (source / "3dobjs/base.obj").read_text().splitlines():
     row = line.split()
@@ -29,6 +35,8 @@ for line in (source / "3dobjs/base.obj").read_text().splitlines():
         texcoords.append(tuple(map(float, row[1:3])))
     elif row[0] == "g":
         group = row[1]
+    elif row[0] == "f" and group.startswith("joint-"):
+        markers.setdefault(group[6:], set()).update(int(v.split("/")[0]) - 1 for v in row[1:])
     elif row[0] == "f" and group in ("body", "helper-l-eye", "helper-r-eye"):
         corners = [tuple(int(i) - 1 for i in token.split("/")[:2]) for token in row[1:]]
         if group == "body" and len(corners) == 4:
@@ -215,7 +223,7 @@ def view(data):
 
 def accessor(rows, kind, sparse=False):
     width = len(rows[0])
-    spec = dict(count=len(rows), componentType=5123 if kind == "H" else 5126,
+    spec = dict(count=len(rows), componentType={"H": 5123, "h": 5122, "f": 5126}[kind],
                 type={1: "SCALAR", 2: "VEC2", 3: "VEC3", 4: "VEC4"}[width],
                 min=list(map(min, zip(*rows))), max=list(map(max, zip(*rows))))
     pack = struct.Struct("<" + str(width) + kind).pack
@@ -230,6 +238,7 @@ def accessor(rows, kind, sparse=False):
     return len(accessors) - 1
 
 
+pivots = rig_pivots(markers, base, male)
 materials = ["skin", "eye", "iris"]
 parts = []
 for mat, material in enumerate(materials):
@@ -244,8 +253,9 @@ for mat, material in enumerate(materials):
     if material == "skin":
         attrs["_PELVIC_TINT"] = accessor([pigment[i] for i in verts], "f")
         attrs["_SCROTAL_SKIN"] = accessor([(scrotal_skin[i],) for i in verts], "f", True)
-        attrs["JOINTS_0"] = accessor([(0, j, j+1, 0) for j, _, _ in (joints[i] for i in verts)], "H")
-        attrs["WEIGHTS_0"] = accessor([(max(0., 1-a-b), a, b, 0.) for _, a, b in (joints[i] for i in verts)], "f")
+        weights = [body_weights(base[i], joints[i], pivots) for i in verts]
+        attrs["JOINTS_0"] = accessor([indices for indices, _ in weights], "H")
+        attrs["WEIGHTS_0"] = accessor([values for _, values in weights], "f")
         vertex_index = {v: i for i, v in enumerate(verts)}
         centers = {name: [[vertex_index[v] for v in ring] for ring in rings] for name, rings in landmarks.items()}
     shapes = [dict(POSITION=accessor([tuple(x / 10 for x in delta[i]) for i in verts], "f", True),
@@ -260,13 +270,53 @@ atlas = subprocess.run([
     "+channel", "-strip", "-quality", "86", "jpg:-",
 ], input=diffuse, capture_output=True, check=True).stdout
 image_view = view(atlas)
-gltf = dict(asset=dict(version="2.0", copyright="MakeHuman hm08 and adult targets (CC0-1.0)"),
-            scene=0, scenes=[dict(nodes=[0, 1, 2])],
-            nodes=[dict(mesh=0, skin=0), dict(mesh=1), dict(name="Pelvis", children=[3, 5]),
-                   dict(name="ShaftRoot", children=[4]), dict(name="ShaftTip"),
-                   dict(name="SacRoot", children=[6]), dict(name="SacTip")],
-            skins=[dict(joints=[2, 3, 4, 5, 6], skeleton=2)],
-            meshes=[dict(primitives=parts[:1], extras=dict(targetNames=list(targets), pelvicLandmarks=centers)),
+
+
+def actorcore_clip(archive_path, member, label, frame):
+    with zipfile.ZipFile(archive_path) as archive, tempfile.TemporaryDirectory() as temp:
+        fbx = Path(temp) / "motion.fbx"
+        fbx.write_bytes(archive.read(member))
+        points = male if frame else base
+        floor = min(points[i][1] for i in body_vertices) / 10
+        soles = {"Left": [], "Right": []}
+        for i in sorted(body_vertices):
+            x, y, z = (v / 10 for v in points[i])
+            if y > floor + .04:
+                continue
+            side = "Left" if x > 0 else "Right"
+            indices, weights = body_weights(base[i], joints[i], pivots)
+            toe = sum(w for j, w in zip(indices, weights) if j == BONES[side+"Toe"])
+            soles[side].append((x, y, z, toe))
+        rig = dict(pivots={k: v[frame] for k, v in pivots.items()}, parents={k: p for k, p, _ in RIG},
+                   soles=soles, floor=floor, armClearance=4 if frame else 3, shoulderWidth=.021 if frame else 0)
+        result = subprocess.run(["bun", str(Path(__file__).with_name("bake-pulse-idle.mjs")), str(fbx)],
+                                input=json.dumps(rig), stdout=subprocess.PIPE, text=True, check=True)
+    baked = json.loads(result.stdout)
+    fps, frames = baked["fps"], baked["frames"]
+    times = accessor([(i / fps,) for i in range(frames)], "f")
+    animation = dict(name=label, samplers=[], channels=[],
+                     extras=dict(source=member, sampleRate=fps, sourceFrames=frames))
+    for name, tracks in baked["channels"].items():
+        for path, values in tracks.items():
+            if path == "rotation":
+                output = accessor([tuple(round(v*32767) for v in q) for q in values], "h")
+                accessors[output]["normalized"] = True
+            else:
+                output = accessor(values, "f")
+            sampler = len(animation["samplers"])
+            animation["samplers"].append(dict(input=times, output=output, interpolation="LINEAR"))
+            animation["channels"].append(dict(sampler=sampler, target=dict(node=2+BONES[name], path=path)))
+    return animation
+
+
+animations = [actorcore_clip(sys.argv[3], "Motion/idle-378963.fbx", "Female Idle", 0),
+              actorcore_clip(sys.argv[4], "Motion/relax-378947.fbx", "Male Relax Idle", 1)]
+gltf = dict(asset=dict(version="2.0", copyright="MakeHuman geometry and skin (CC0-1.0). Standing motions from Reallusion ActorCore."),
+            animations=animations,
+            scene=0, scenes=[dict(nodes=[0, 2+BONES["Ground"]])], nodes=rig_nodes(),
+            skins=[dict(joints=list(range(2, 2+len(BONES))), skeleton=2+BONES["Ground"])],
+            meshes=[dict(primitives=parts[:1], extras=dict(targetNames=list(targets), pelvicLandmarks=centers,
+                                                           standingPivots=pivots)),
                     dict(primitives=parts[1:], extras=dict(targetNames=list(targets)))],
             images=[dict(mimeType="image/jpeg", bufferView=image_view)], textures=[dict(source=0)],
             materials=[dict(name=m, pbrMetallicRoughness=dict(metallicFactor=0, **(
