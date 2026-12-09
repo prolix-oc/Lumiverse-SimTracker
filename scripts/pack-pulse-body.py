@@ -52,7 +52,25 @@ def adult_frame(sex):
             for vectors in zip(positions, *targets)]
 
 
-base = adult_frame("female")
+def feminine_contour(point):
+    x, y, z = point
+    side = abs(x)
+    # The hm08 arms sit outside the torso at these heights. Fade lateral
+    # shaping out before the inner thighs and the welded pelvic patch.
+    if side >= 2.05 or y <= -3.1 or y >= 3.0:
+        return point
+    flank = smoothstep((side - .45) / .88) * smoothstep((2.05 - side) / .15)
+    waist = 1 - smoothstep(abs(y - 2.04) / .96)
+    hip = 1 - smoothstep(abs(y + .36) / 2.7)
+    dx = flank * (.105 * hip - .055 * waist)
+    # Round the back of each glute, fading into the sacrum and thigh.
+    seat = (1 - smoothstep(abs(y + .09) / 1.42)) * smoothstep((-.22 - z) / .49)
+    dz = .065 * seat * smoothstep((side - .15) / .52) * smoothstep((1.83 - side) / .52)
+    return x + math.copysign(1., x) * dx, y, z - dz
+
+
+reference = adult_frame("female")
+base = [feminine_contour(p) for p in reference]
 male = adult_frame("male")
 cup = "breast/female-young-averagemuscle-averageweight-"
 # Anchor both frames at the same floor and stature. The tracker specifies
@@ -78,7 +96,8 @@ for region, cx, cy, cz, rx, ry, rz in [
     ("hip", .85, -.16, -.69, .97, 1.18, .74),
 ]:
     lateral, vertical, recoil = [], [], []
-    for x, y, z in base:
+    # Keep the existing motion weights attached to their reference vertices.
+    for x, y, z in reference:
         radius = ((abs(x) - cx) / rx)**2 + ((y - cy) / ry)**2 + ((z - cz) / rz)**2
         w = max(0., 1. - radius)**2
         lateral.append((.14 * w, 0., 0.))
@@ -100,7 +119,7 @@ for region, cx, cy, cz, rx, ry, rz in [
 pelvic_cage = {i for cell in pelvic_quads(body_quads, base).values() for i, _ in cell}
 for side, sign in [("Left", 1), ("Right", -1)]:
     offsets = []
-    for i, (x, y, z) in enumerate(base):
+    for i, (x, y, z) in enumerate(reference):
         fade = (smoothstep((-.75-y)/.23) * smoothstep((y+2.35)/.65)
                 * smoothstep((.72-abs(x))/.42) * smoothstep((z-.03)/.41)
                 * smoothstep((1.28-z)/.4))
