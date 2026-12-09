@@ -1,3 +1,5 @@
+import { CHEST_SPRING, HIP_SPRING, LABIAL_SPRING, SAC_SWING, SHAFT_SWING, springMassScales, strainStiffness } from "./pulseSprings";
+import { bindBodyView, disposeBodyViews, releaseBodyView, type BodyState } from "./pulseBodyView";
 import Handlebars from "handlebars";
 import type { SpindleFrontendContext, SpindleModelComboboxHandle } from "lumiverse-spindle-types";
 import { getTemplatePresets, mergeTemplatePresets, type TemplatePreset } from "./templatePresets";
@@ -504,7 +506,7 @@ function sanitizeCupSize(raw: unknown): string {
   if (!cleaned) return "";
   const aliased = CUP_SIZE_ALIASES[cleaned];
   if (aliased) return aliased;
-  return CUP_SIZE_SCALE[cleaned] ? cleaned : "";
+  return Object.hasOwn(CUP_SIZE_SCALE, cleaned) ? cleaned : "";
 }
 
 function cupScaleFor(stats: unknown): { x: number; y: number } {
@@ -773,7 +775,7 @@ function computeSkinPalette(stats: unknown): SkinPalette {
   const hexMatch = raw.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/);
   if (hexMatch) return buildCustomHexSkinPalette(hexMatch[0]);
   const lower = raw.toLowerCase();
-  if (SKIN_PALETTES[lower]) return SKIN_PALETTES[lower];
+  if (Object.hasOwn(SKIN_PALETTES, lower)) return SKIN_PALETTES[lower];
   for (const [terms, key] of SKIN_TONE_KEYWORDS) {
     if (terms.some((t) => lower.includes(t))) return SKIN_PALETTES[key];
   }
@@ -1023,6 +1025,10 @@ function analFillTop(value: unknown): number {
 function analFillHeight(value: unknown): number {
   const pct = clampPercent(value);
   return (pct / 100) * 90;
+}
+
+function scrotalMass(semenPct: number) {
+  return roundCoord(.85 + semenPct * .0065);
 }
 
 function semenFillTop(value: unknown): number {
@@ -1453,7 +1459,7 @@ function computePulsePhysiology(
     bladderBellyScale,
     bladderBellyGlow,
     scrotumFullScale,
-    scrotumMass: roundCoord(0.85 + (semenPct / 100) * 0.65),
+    scrotumMass: scrotalMass(semenPct),
     wombMass: roundCoord(0.85 + (wombFull / 100) * 0.55 + (conceived ? 0.2 : 0)),
     bladderMass: roundCoord(0.8 + (bladderFull / 100) * 0.7),
   };
@@ -1498,12 +1504,7 @@ interface JigglePreset {
 
 const JIGGLE_PRESETS: Record<string, JigglePreset> = {
   "breast-l": {
-    stiffness: 98,
-    damping: 2.55,
-    strainStiff: 0.48,
-    waveGain: 0.96,
-    waveStiff: 186,
-    waveDamp: 3.3,
+    ...CHEST_SPRING,
     rotStiffness: 102,
     rotDamping: 3.1,
     sqStiffness: 148,
@@ -1523,12 +1524,7 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     hudLabel: "Recoil · Left Breast",
   },
   "breast-r": {
-    stiffness: 98,
-    damping: 2.55,
-    strainStiff: 0.48,
-    waveGain: 0.96,
-    waveStiff: 186,
-    waveDamp: 3.3,
+    ...CHEST_SPRING,
     rotStiffness: 102,
     rotDamping: 3.1,
     sqStiffness: 148,
@@ -1554,8 +1550,7 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     waveGain: 0.88,
     waveStiff: 158,
     waveDamp: 3.1,
-    rotStiffness: 82,
-    rotDamping: 2.6,
+    ...SAC_SWING,
     sqStiffness: 136,
     sqDamping: 3.6,
     maxX: 9.6,
@@ -1629,8 +1624,7 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     waveGain: 0.92,
     waveStiff: 228,
     waveDamp: 3.6,
-    rotStiffness: 138,
-    rotDamping: 3.2,
+    ...SHAFT_SWING,
     sqStiffness: 185,
     sqDamping: 4.4,
     maxX: 9.8,
@@ -1648,12 +1642,7 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     hudLabel: "Spring · Phallus",
   },
   "glute-l": {
-    stiffness: 94,
-    damping: 2.48,
-    strainStiff: 0.46,
-    waveGain: 1.02,
-    waveStiff: 178,
-    waveDamp: 3.2,
+    ...HIP_SPRING,
     rotStiffness: 98,
     rotDamping: 3.1,
     sqStiffness: 142,
@@ -1673,12 +1662,7 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     hudLabel: "Wave · Left Glute",
   },
   "glute-r": {
-    stiffness: 94,
-    damping: 2.48,
-    strainStiff: 0.46,
-    waveGain: 1.02,
-    waveStiff: 178,
-    waveDamp: 3.2,
+    ...HIP_SPRING,
     rotStiffness: 98,
     rotDamping: 3.1,
     sqStiffness: 142,
@@ -1723,9 +1707,7 @@ const JIGGLE_PRESETS: Record<string, JigglePreset> = {
     hudLabel: "Clench · Rosette",
   },
   vulva: {
-    stiffness: 162,
-    damping: 4.4,
-    strainStiff: 0.80,
+    ...LABIAL_SPRING,
     waveGain: 0.58,
     waveStiff: 225,
     waveDamp: 4.8,
@@ -3159,8 +3141,7 @@ function stepJiggleLoop(now: number): void {
       continue;
     }
     const p = s.preset;
-    const kScale = 1 / Math.pow(s.mass, 0.72);
-    const dScale = 1 / Math.pow(s.mass, 0.34);
+    const { stiffness: kScale, damping: dScale } = springMassScales(s.mass);
     const k = p.stiffness * kScale;
     const c = p.damping * dScale;
     const rk = p.rotStiffness * kScale;
@@ -3188,8 +3169,7 @@ function stepJiggleLoop(now: number): void {
         // Gentle hyperelastic collagen stiffening: plush & free across normal bounce, smooth resistance at peak stretch
         const nx = dispX / Math.max(1, p.maxX);
         const ny = dispY / Math.max(1, p.maxY);
-        const r2 = Math.min(2.0, nx * nx + ny * ny);
-        const hyperK = k * (1 + p.strainStiff * r2);
+        const hyperK = strainStiffness(k, p.strainStiff, nx * nx + ny * ny);
         // Light velocity-adaptive damping preserves 3.5-5 lush oscillations after flick/release
         const speedNorm = Math.hypot(s.vx, s.vy) / 220;
         const viscC = c * (1 + Math.min(0.35, speedNorm * 0.25));
@@ -3951,6 +3931,7 @@ function describeCycleDay(day: number): { phase: string; shortPhase: string; ris
 }
 function bindPulseThreadInteractions(host: Element | null): void {
   if (!host) return;
+  bindBodyView(host);
   // Always re-bind freshly rendered tab bars, SFX state, and viewport visibility observer
   bindHorizontalTabBars(host);
   syncOrganSfxCheckboxes(host);
@@ -5308,6 +5289,7 @@ function renderCapabilities(
 function renderEmpty(message: string): void {
   const body = byId<HTMLElement>("sst-lumi-body");
   if (!body) return;
+  releaseBodyView(body);
   body.innerHTML = "";
   const p = document.createElement("p");
   p.className = "sst-lumi-raw";
@@ -5662,6 +5644,33 @@ function compileTemplate(preset: TemplatePreset): Handlebars.TemplateDelegate | 
   }
 }
 
+function bodyState(stats: CharacterStats): BodyState {
+  const chest = cupScaleFor(stats);
+  const hasChest = hasLactationTracking(stats) || Boolean(cupSizeLabel(stats)) || bladderAnatomy(stats) !== "male";
+  const fill = Math.max(clampPercent(stats.breast_fullness_pct), milkPercent(stats)) / 100;
+  const size = hasChest ? (chest.y - 0.89) / (chest.y < 0.89 ? 0.33 : 0.59) : -1;
+  const pregnant = stats.preg === true || cycleStage(stats) === "pregnancy";
+  const days = Number(stats.days_preg);
+  const gestation = pregnant && Number.isFinite(days) ? Math.max(0, Math.min(1, days / 280)) : 0;
+  const texture = String(stats.skin_texture ?? "").trim().toLowerCase();
+  // Body frame and chest fields can vary independently of external anatomy.
+  // Legacy records can omit sex but retain one or both reproductive groups.
+  const phallus = hasMaleBiology(stats) || hasExplicitMaleReproductiveData(stats);
+  const labia = hasFemaleBiology(stats) || hasExplicitFemaleReproductiveData(stats);
+  return {
+    phallus,
+    labia,
+    frame: bodyFrame(stats) === "masc" ? 1 : 0,
+    chest: Math.min(1.18, size + fill * 0.2),
+    abdomen: Math.min(1.2, gestation ** 1.4 + clampPercent(stats.womb_fullness_pct) * 0.0014
+      + clampPercent(stats.bladder_fullness_pct) * 0.0008),
+    mass: Math.max(0.65, Math.min(1.65, chest.x * chest.y * 0.85 + fill * 0.35)),
+    sacMass: scrotalMass(semenPercent(stats)),
+    skin: computeSkinPalette(stats).base,
+    texture: texture === "smooth" || texture === "freckled" ? texture : "natural",
+  };
+}
+
 function buildTemplateData(
   data: TrackerData,
   preset: TemplatePreset,
@@ -5734,11 +5743,17 @@ function buildTemplateData(
 
     const prevStats = prevCharByName.get(name) || null;
 
+    const body = preset.extSettings?.body3d ? bodyState(resolvedStats) : null;
     const bAnatomy = bladderAnatomy(resolvedStats);
     const frame = bodyFrame(resolvedStats);
     return {
       name,
       characterName: name,
+      ...(body && {
+        body3d: JSON.stringify(body),
+        previousBody3d: prevStats ? JSON.stringify(bodyState(prevStats)) : "",
+        textureLabel: body.texture,
+      }),
       currentDate,
       currentTime,
       stats: resolvedStats,
@@ -6278,6 +6293,7 @@ export function setup(ctx: SpindleFrontendContext) {
   const clearMessageTrackerRender = (messageId: string) => {
     const mount = trackerMessageMounts.get(messageId);
     if (mount) {
+      releaseBodyView(mount);
       ctx.dom.uninject(mount);
       trackerMessageMounts.delete(messageId);
     }
@@ -6290,6 +6306,7 @@ export function setup(ctx: SpindleFrontendContext) {
     const latestId = latestTrackerMessageId;
     for (const [id, mount] of trackerMessageMounts) {
       if (id === latestId) continue;
+      releaseBodyView(mount);
       ctx.dom.uninject(mount);
       trackerMessageMounts.delete(id);
       trackerMessageRenders.delete(id);
@@ -6318,10 +6335,12 @@ export function setup(ctx: SpindleFrontendContext) {
 
   const clearSideTrackerRender = () => {
     if (sideTrackerMount) {
+      releaseBodyView(sideTrackerMount);
       sideTrackerMount.remove();
       sideTrackerMount = null;
     }
     if (sideAppMount) {
+      releaseBodyView(sideAppMount.mount.root);
       try { sideAppMount.mount.destroy(); } catch { /* already cleaned up */ }
       sideAppMount = null;
     }
@@ -6407,7 +6426,7 @@ export function setup(ctx: SpindleFrontendContext) {
     const wrapped = `<div class="sst-side-tracker-root ${sideClass}">${markup.html}</div>`;
     sideTrackerMount = ctx.dom.inject(sidebarRoot, wrapped, "beforeend");
     bindSidePanelTabs(sidebarRoot);
-    bindPulseThreadInteractions(sidebarRoot);
+    bindPulseThreadInteractions(sideTrackerMount);
   };
 
   // Pulse Thread (and similar CSS-only tab templates) gate visibility on
@@ -6563,6 +6582,7 @@ export function setup(ctx: SpindleFrontendContext) {
     // still in the DOM ⇒ skip entirely. This is what cuts the per-token
     // re-render flicker during streaming.
     if (stillMounted && sameRenderInputs(cachedInputs, data, preset, previousData, mode)) {
+      if (preset.extSettings?.body3d) bindBodyView(existingMount!);
       return;
     }
 
@@ -7129,7 +7149,10 @@ export function setup(ctx: SpindleFrontendContext) {
     latestMessageRenderIntent = null;
     trackerMessageIds.clear();
     updateRegenerateButton();
-    for (const mount of trackerMessageMounts.values()) ctx.dom.uninject(mount);
+    for (const mount of trackerMessageMounts.values()) {
+      releaseBodyView(mount);
+      ctx.dom.uninject(mount);
+    }
     trackerMessageMounts.clear();
     trackerMessageRenders.clear();
     hideAllGeneratingIndicators();
@@ -7383,11 +7406,15 @@ export function setup(ctx: SpindleFrontendContext) {
     if (removeHideStyle) removeHideStyle();
     if (removeTagInterceptor) removeTagInterceptor();
     clearSideTrackerRender();
-    for (const mount of trackerMessageMounts.values()) ctx.dom.uninject(mount);
+    for (const mount of trackerMessageMounts.values()) {
+      releaseBodyView(mount);
+      ctx.dom.uninject(mount);
+    }
     trackerMessageMounts.clear();
     trackerMessageRenders.clear();
     hideAllGeneratingIndicators();
     inlineProcessor.destroy();
+    disposeBodyViews();
     disposePulseVisibilityObserver();
     removePanelStyle();
     ctx.dom.cleanup();

@@ -9921,6 +9921,100 @@ TEMPLATE VARIABLES (tabbed mode):
     templateFile: "pulse-thread-tracker.html"
   }
 };
+
+// tracker-card-templates/pulse-thread-3d.html
+var pulse_thread_3d_default = `<style>
+.pt-body-card {
+  color-scheme: dark;
+  overflow: hidden;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: #e4ede9;
+  background: #182322;
+  border: 1px solid #394b47;
+  border-radius: 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.pt-body-card header, .pt-body-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  justify-content: space-between;
+  padding: .7rem 1rem;
+}
+.pt-body-card header strong { font-weight: 600; letter-spacing: .025em }
+.pt-body-card select, .pt-body-card button {
+  font: inherit;
+  color: inherit;
+  background: #243531;
+  border: 1px solid #51645d;
+  border-radius: 6px;
+  padding: .25rem .55rem;
+  max-width: 100%;
+}
+.pt-body-stage {
+  position: relative;
+  height: clamp(270px, 46vh, 460px);
+  background: radial-gradient(ellipse at 50% 45%, #485a52, #243330 65%, #1d2927);
+  display: grid;
+  place-items: center;
+}
+.pt-body-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.pt-body-stage canvas:active { cursor: grabbing }
+.pt-body-stage canvas:focus-visible { outline: 2px solid #ace1bf; outline-offset: -3px }
+.pt-body-stage small {
+  color: #dae7df;
+  position: absolute;
+  bottom: .4rem;
+  left: .6rem;
+  z-index: 1;
+  background: #182322db;
+  border-radius: 4px;
+  padding: .12rem .35rem;
+  pointer-events: none;
+}
+.pt-body-info { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .85rem }
+.pt-body-info[hidden] { display: none }
+</style>
+<section class="pt-body-card">
+  <header>
+    <strong>Pulse Thread 3D</strong>
+    {{#if characters.length}}
+      <select aria-label="Displayed character">
+        {{#each characters}}
+          <option value="{{@index}}" data-body="{{body3d}}" data-previous="{{previousBody3d}}">{{name}}</option>
+        {{/each}}
+      </select>
+    {{/if}}
+  </header>
+  {{#if characters.length}}
+    <div class="pt-body-stage">
+      <span role="status">Loading body\u2026</span>
+      <small>Drag background to turn \xB7 Tap or drag soft tissue</small>
+    </div>
+    <div class="pt-body-footer">
+      {{#each characters}}
+        <div class="pt-body-info" {{#unless @first}}hidden{{/unless}}>
+          <span>{{skinPalette.label}} \xB7 {{textureLabel}}</span>
+          {{#if stats.ap includeZero=true}}<span>Affection {{stats.ap}}</span>{{/if}}
+          {{#if stats.tp includeZero=true}}<span>Trust {{stats.tp}}</span>{{/if}}
+        </div>
+      {{/each}}
+      <button type="button" data-body-view>Torso view</button>
+    </div>
+  {{else}}
+    <div class="pt-body-footer">No characters in this turn.</div>
+  {{/if}}
+</section>
+`;
 // tracker-card-templates/narrative-weave-simtracker.json
 var narrative_weave_simtracker_default = {
   templateName: "Narrative Weave SimTracker",
@@ -11244,6 +11338,19 @@ var PRESETS = [
   {
     id: "pulse-thread-tracker",
     ...pulse_thread_tracker_default
+  },
+  {
+    ...pulse_thread_tracker_default,
+    id: "pulse-thread-3d",
+    templateName: "Pulse Thread 3D",
+    trackerDesc: "A morphable full-body view driven by Pulse Thread fields.",
+    htmlTemplate: pulse_thread_3d_default,
+    sysPrompt: pulse_thread_tracker_default.sysPrompt + "\n- `skin_texture` \u2014 use `natural`, `smooth`, or `freckled` according to the character description. Preserve it across turns unless it changes.",
+    customFields: [...pulse_thread_tracker_default.customFields, {
+      key: "skin_texture",
+      description: "[string] Skin surface: natural (default), smooth, or freckled. Preserve across turns."
+    }],
+    extSettings: { ...pulse_thread_tracker_default.extSettings, templateFile: "pulse-thread-3d.html", renderMode: "tracker", body3d: true }
   },
   {
     id: "narrative-weave-simtracker",

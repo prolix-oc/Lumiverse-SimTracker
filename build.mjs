@@ -51,6 +51,18 @@ export const binary = {
   },
 };
 
+// Spindle imports the frontend from a blob URL, so the model must travel in
+// the entry bundle. Keep it compressed until a visible viewer needs it.
+const pulseBodyAsset = {
+  name: "pulse-body-asset",
+  setup(build) {
+    build.onLoad({ filter: /pulse-body\.glb\.gz$/ }, async ({ path }) => ({
+      contents: Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64"),
+      loader: "text",
+    }));
+  },
+};
+
 const targets = [
   { entrypoint: "src/backend.ts", target: "bun" },
   { entrypoint: "src/frontend.ts", target: "browser" },
@@ -62,7 +74,7 @@ for (const t of targets) {
     entrypoints: [t.entrypoint],
     outdir: "dist",
     target: t.target,
-    plugins: [yamlForSpindle],
+    plugins: [yamlForSpindle, pulseBodyAsset],
   });
 
   if (!result.success) {
