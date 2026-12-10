@@ -93,6 +93,26 @@ pivots = rig_pivots(markers, base, male)
 pelvic_cage = {i for cell in pelvic_quads(body_quads, base).values() for i, _ in cell}
 
 
+def soften_gluteal_cleft():
+    # Follow the existing hm08 crease from the sacrum to the perineal seam.
+    midline = [4387, 4205, 4215, 4223, 4232, 4241, 4250, 4259, 4267, 4376]
+    strip = pelvic_quads(body_quads, base, midline, columns=3)
+    for row in range(1, len(midline)-1):
+        indices = [strip[col, row][0][0] for col in range(-3, 3)] + [strip[2, row][1][0]]
+        fade = smoothstep(row/3) * smoothstep((len(midline)-1-row)/3)
+        for points in (base, male):
+            # Relax each cross-section towards its neighbours, pinning the
+            # cheek at either end. This reduces depth and redistributes the
+            # tightly packed inner edges, including on the narrower frame.
+            section = [points[i] for i in indices]
+            for _ in range(4):
+                middle = [interpolate(triple, (.25, .50, .25))
+                          for triple in zip(section, section[1:], section[2:])]
+                section = [section[0], *middle, section[-1]]
+            for i, relaxed in zip(indices[1:-1], section[1:-1]):
+                points[i] = interpolate((points[i], relaxed), (1-fade, fade))
+
+
 def fit_inner_thighs(points, frame):
     # Allow up to 5 mm of medial clearance. Fit each adult mesh to its
     # own femur, feathering the change from the pelvic attachment to the knee.
@@ -111,8 +131,27 @@ def fit_inner_thighs(points, frame):
             points[i] = (x + sign*.05*medial*taper, y, z)
 
 
+def settle_lower_glutes():
+    for i in body_vertices:
+        x, y, z = reference[i]
+        side = abs(x)
+        # The fold rises towards the outer hip. Follow the same skin vertices
+        # on both frames so the underside also settles through a frame morph.
+        fold_y = -.82 + .28 * smoothstep((side-.45)/1.15)
+        across = smoothstep((side-.20)/.50) * smoothstep((1.85-side)/.68)
+        along = smoothstep((y-fold_y+1.20)/1.20) * smoothstep((fold_y+1.65-y)/1.65)
+        weight = across * along * smoothstep((-.04-z)/.39)
+        if weight:
+            for points, drop in ((base, .21), (male, .07)):
+                px, py, pz = points[i]
+                travel = drop * weight
+                points[i] = (px, py-travel, pz-.20*travel)
+
+
+soften_gluteal_cleft()
 fit_inner_thighs(base, 0)
 fit_inner_thighs(male, 1)
+settle_lower_glutes()
 small_chest = load_target(cup + "mincup-averagefirmness")
 targets = {
     "frame": [tuple(y - x - d for x, y, d in zip(a, b, delta)) for a, b, delta in zip(base, male, small_chest)],

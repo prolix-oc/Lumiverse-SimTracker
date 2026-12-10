@@ -10,18 +10,18 @@ MIDLINE = [4329, 4335, 4341, 4347, 4370, 4372, 6431, 4374, 4376]
 STEPS = 12
 
 
-def pelvic_quads(quads, base):
-    """Walk two quad columns on each side of the hm08 sagittal midline."""
+def pelvic_quads(quads, base, midline=MIDLINE, columns=2):
+    """Walk adjacent quad columns on each side of an hm08 midline."""
     edges = defaultdict(list)
     for quad in quads:
         for a, b in zip(quad, quad[1:] + quad[:1]):
             edges[frozenset([a[0], b[0]])].append(quad)
 
     cells = {}
-    for row, (top, bottom) in enumerate(zip(MIDLINE, MIDLINE[1:])):
+    for row, (top, bottom) in enumerate(zip(midline, midline[1:])):
         for side in (-1, 1):
             a, b = top, bottom
-            for depth in range(2):
+            for depth in range(columns):
                 candidates = edges[frozenset([a, b])]
                 quad = max(candidates, key=lambda q: side * sum(base[i][0] for i, _ in q))
                 verts = [i for i, _ in quad]
