@@ -89,9 +89,13 @@ def body_weights(point, pelvic, pivots):
         hand = hand_weights(point, side, pivots)
         if hand:
             return hand
-    if y < 0:
-        # The groin and proximal inner thighs follow the pelvis as one surface.
-        leg = smoothstep((-y - .10 - 1.60 * smoothstep((.90-lateral)/.55)) / 1.05)
+    if y < .25:
+        # The hip crease slopes down toward the perineum. Start the blend
+        # above the outer hip and below the pelvic inset at the midline.
+        # Bring both sides fully onto the femur at the same depth so the
+        # adductors do not bunch up when the leg rotates under the pelvis.
+        crease_depth = .92 - 1.17 * smoothstep(lateral / 1.60)
+        leg = smoothstep((-y - crease_depth) / (2.30 - crease_depth))
         shin = smoothstep((-y - 3.28) / .92)
         foot = smoothstep((-y - 7.12) / .55)
         toe_z = pivots[side+"Toe"][0][2] * 10

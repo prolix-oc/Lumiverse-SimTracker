@@ -89,6 +89,30 @@ female_bounds, male_bounds = [(min(points[i][1] for i in body_vertices), max(poi
              for points in (base, male)]
 scale = (female_bounds[1] - female_bounds[0]) / (male_bounds[1] - male_bounds[0])
 male = [(x * scale, (y - male_bounds[0]) * scale + female_bounds[0], z * scale) for x, y, z in male]
+pivots = rig_pivots(markers, base, male)
+pelvic_cage = {i for cell in pelvic_quads(body_quads, base).values() for i, _ in cell}
+
+
+def fit_inner_thighs(points, frame):
+    # Allow up to 5 mm of medial clearance. Fit each adult mesh to its
+    # own femur, feathering the change from the pelvic attachment to the knee.
+    crotch_y = min(points[i][1] for i in pelvic_cage)
+    for side, sign in (("Left", 1), ("Right", -1)):
+        hip_x, hip_y, _ = (v * 10 for v in pivots[side+"Thigh"][frame])
+        knee_x, knee_y, _ = (v * 10 for v in pivots[side+"Shin"][frame])
+        for i in body_vertices:
+            x, y, z = points[i]
+            if sign*x <= 0 or not knee_y < y < crotch_y:
+                continue
+            along = (hip_y-y) / (hip_y-knee_y)
+            femur_x = hip_x + along*(knee_x-hip_x)
+            medial = smoothstep(sign*(femur_x-x) / (.8*abs(hip_x)))
+            taper = smoothstep((crotch_y-y)/.70) * smoothstep((y-knee_y)/1.15)
+            points[i] = (x + sign*.05*medial*taper, y, z)
+
+
+fit_inner_thighs(base, 0)
+fit_inner_thighs(male, 1)
 small_chest = load_target(cup + "mincup-averagefirmness")
 targets = {
     "frame": [tuple(y - x - d for x, y, d in zip(a, b, delta)) for a, b, delta in zip(base, male, small_chest)],
@@ -124,7 +148,6 @@ for region, cx, cy, cz, rx, ry, rz in [
 
 # Local compliance at the medial thigh. The cage is pinned above the
 # crotch so the contact correction cannot displace the pelvic attachments.
-pelvic_cage = {i for cell in pelvic_quads(body_quads, base).values() for i, _ in cell}
 for side, sign in [("Left", 1), ("Right", -1)]:
     offsets = []
     for i, (x, y, z) in enumerate(reference):
@@ -238,7 +261,6 @@ def accessor(rows, kind, sparse=False):
     return len(accessors) - 1
 
 
-pivots = rig_pivots(markers, base, male)
 materials = ["skin", "eye", "iris"]
 parts = []
 for mat, material in enumerate(materials):

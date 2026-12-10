@@ -117,6 +117,46 @@ test("switching captures blends from the displayed posture and resumes cleanly a
   expect(rig.chest.impulse.length() + rig.hips.impulse.length()).toBe(0);
 });
 
+test("the upper-thigh skin carries through hip rotation without collapsing or overstretching", async () => {
+  const { scene, skin, animations } = await loadModel();
+  const position = skin.geometry.getAttribute("position"), index = skin.geometry.index!;
+  const rig = new StandingRig(skin, animations);
+  const vertices = new Map<number, Vector3>();
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const face = [index.getX(i), index.getX(i+1), index.getX(i+2)];
+    if (!face.every(v => position.getY(v) < -.09 && position.getY(v) > -.23)) continue;
+    for (let j = 0; j < 3; j++) {
+      const a = face[j], b = face[(j+1)%3];
+      if (!vertices.has(a)) vertices.set(a, new Vector3());
+      pairs.push([a,b]);
+    }
+  }
+  for (const [style, clip] of animations.entries()) for (const frame of [style, .5]) {
+    skin.morphTargetInfluences![skin.morphTargetDictionary!.frame] = frame;
+    for (const [i, point] of vertices) Mesh.prototype.getVertexPosition.call(skin, i, point);
+    const edges = pairs.map(([a,b]) => {
+      const start = vertices.get(a)!, end = vertices.get(b)!;
+      return {start, end, rest: start.distanceTo(end)};
+    }).filter(edge => edge.rest > .006);
+    expect(edges.length).toBeGreaterThan(100);
+    let min = 1, max = 1;
+    rig.apply(frame, style, 0, 0);
+    for (let i = 0; i < 48; i++) {
+      rig.apply(frame, style, 0, clip.duration/48);
+      scene.updateMatrixWorld(true);
+      for (const [id, point] of vertices) skin.getVertexPosition(id, point);
+      for (const {start, end, rest} of edges) {
+        const ratio = start.distanceTo(end)/rest;
+        min = Math.min(min, ratio);
+        max = Math.max(max, ratio);
+      }
+    }
+    expect(min).toBeGreaterThan(.55);
+    expect(max).toBeLessThan(1.50);
+  }
+});
+
 test("the bundled rig bends the morphed surface, pins its attachments and settles", async () => {
   const { scene, skin } = await loadModel();
   const rig = new PelvicMotion(skin);
