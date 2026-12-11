@@ -42285,7 +42285,51 @@ var pulse_thread_tracker_default = {
        LIVING PHYSIOLOGY, X-RAY & TACTILE ENGINE
        ========================================= */
 
-    /* Zero wasted GPU when offscreen, older-card idle, collapsed, paused, or reduced-motion */
+    /* The two SVGs share a viewBox and definitions. Keep the masked backdrop
+       out of the live foreground's paint pass without clipping its overflow. */
+    .pt-artwork {
+        position: relative;
+    }
+
+    .pt-backdrop {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    /* White-to-transparent stops encode the same fades in alpha, without
+       converting a color buffer to luminance on every animated paint. */
+    .pt-backdrop mask {
+        mask-type: alpha;
+    }
+
+    .pt-backdrop + svg {
+        position: relative;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        /* Only reserve a separate surface for recurring motion over a masked
+           background. X-Ray hides those masks and needs no layer hint. */
+        .pulse-tabbed-root:not(.is-older-card):not(.is-offscreen)
+        > .pt-root-toggle:checked ~ .pt-motion-toggle:checked
+        ~ .pt-xray-toggle:not(:checked) ~ .pt-root-body {
+            --pt-live-layer: transform;
+        }
+
+        .pt-bio-zone:is(.is-letdown, .is-fertile, .is-penetrated, .is-loaded, .is-aroused, .is-strained,
+            :has(.pt-nipple.engorged, .pt-penis-precum, .pt-flesh-bladder-sphincter.straining, .pt-bladder-drip))
+        .pt-artwork:not(.is-offscreen) > .pt-backdrop + svg {
+            will-change: var(--pt-live-layer, auto);
+        }
+    }
+
+    /* Pause individual stages, too: the card can span several screens. */
+    .pt-artwork.is-offscreen *,
+    .pt-fertility-visuals.is-offscreen *,
+    .pt-root-bar.is-offscreen *,
     .pulse-tabbed-root.is-offscreen *,
     .pulse-tabbed-root.is-older-card:not(:hover):not(:focus-within):not(:has(.is-expressing-milk, .is-leaking-milk, .is-shooting-semen, .is-leaking-semen, .pt-fx-letdown, .pt-fx-twitch)) .pt-root-body *,
     .pt-root-toggle:not(:checked) ~ .pt-root-body *,
@@ -42699,6 +42743,10 @@ var pulse_thread_tracker_default = {
     .pt-zone-womb.pt-fx-oxytocin .pt-cervix-mucus-plug,
     .pt-zone-womb.pt-fx-oxytocin .pt-mucus-introitus-drip {
         opacity: 1;
+    }
+
+    .pt-zone-womb:not(.is-fertile, .is-ovulating, .pt-fx-cervix, .pt-fx-oxytocin) .pt-mucus-wet-glaze {
+        animation-play-state: paused !important;
     }
 
     .pt-mucus-wet-glaze {
@@ -43919,8 +43967,8 @@ var pulse_thread_tracker_default = {
                 <!-- FEMALE: 3D BREASTS, TORSO, MAMMARY DUCTS & LACTATION -->
                 <div class="pt-bio-zone pt-zone-breast {{#if physiology.isMilkLetdown}}is-letdown{{/if}} {{#if physiology.evtMilkLetdown}}evt-letdown{{/if}}">
                         <div class="pt-part-hud" aria-hidden="true"></div>
-                        <div class="pt-breast-vessel">
-                            <svg class="pt-breast-svg" viewBox="-7 4 114 118" aria-hidden="true" focusable="false">
+                        <div class="pt-artwork pt-breast-vessel">
+                            <svg class="pt-backdrop" viewBox="-7 4 114 118" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-breast-clip-l-{{@index}}">
                                         <path data-pt-xray-clip="left" d="{{breastGeometry.pathLeft}}" />
@@ -44000,10 +44048,10 @@ var pulse_thread_tracker_default = {
                                         <path data-pt-flesh-clip="right" d="{{breastGeometry.fleshRightPath}}" />
                                     </clipPath>
                                     <linearGradient id="pt-flesh-breast-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="4" x2="50" y2="120">
-                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
                                         <stop offset="9%" stop-color="#ffffff" />
                                         <stop offset="88%" stop-color="#ffffff" />
-                                        <stop offset="100%" stop-color="#000000" />
+                                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                                     </linearGradient>
                                     <mask id="pt-flesh-breast-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-9" y="4" width="118" height="118">
                                         <rect x="-9" y="4" width="118" height="118" fill="url(#pt-flesh-breast-fade-{{@index}})" />
@@ -44065,7 +44113,7 @@ var pulse_thread_tracker_default = {
                                     </linearGradient>
                                     <!-- Gentle decolletage-to-upper-pole feather mask (y=35.5..45.0) -->
                                     <linearGradient id="pt-flesh-breast-top-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="35.5" x2="50" y2="45.0">
-                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
                                         <stop offset="100%" stop-color="#ffffff" />
                                     </linearGradient>
                                     <mask id="pt-flesh-breast-top-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-9" y="34" width="118" height="88">
@@ -44222,6 +44270,8 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="71.8" cy="92" rx="4.6" ry="14.5" fill="url(#pt-flesh-hollow-{{@index}})" opacity="0.28" />
                                     {{/if}}
                                 </g>
+                            </svg>
+                            <svg class="pt-breast-svg" viewBox="-7 4 114 118" aria-hidden="true" focusable="false">
 
                                 <!-- LEFT BREAST CHEST-ROOTED ELASTIC SOFT-BODY UNIT -->
                                 <g class="pt-jiggle-part pt-breast-unit" data-pt-jiggle="breast-l" data-pt-origin="{{breastGeometry.pivotXLeft}} {{breastGeometry.pivotY}}" data-pt-mass="{{breastGeometry.mass}}" data-pt-cup-x="{{breastGeometry.cupX}}" data-pt-cup-y="{{breastGeometry.cupY}}">
@@ -44498,8 +44548,8 @@ var pulse_thread_tracker_default = {
                 <!-- WOMB, OVARIES, CERVIX & VAGINAL CANAL -->
                 <div class="pt-bio-zone pt-zone-womb {{#if physiology.isOvulating}}is-ovulating{{/if}} {{#if physiology.isFertileMucus}}is-fertile{{/if}} {{#if physiology.isVagPenetrated}}is-penetrated{{/if}} {{#if physiology.isCervixKissed}}is-cervix-kissed{{/if}} {{#if physiology.isWombBreached}}is-breaching{{/if}} {{#if physiology.evtWombFillSurge}}evt-fill-surge{{/if}} {{#if physiology.evtVagThrustIn}}evt-thrust-in{{/if}} {{#if physiology.evtConceivedNow}}evt-conceived-now{{/if}}">
                         <div class="pt-part-hud" aria-hidden="true"></div>
-                        <div class="pt-womb-vessel" style="--cycle-accent: {{#if (eq (cycleStage stats) "ovulation")}}var(--cy-ovu){{else if (eq (cycleStage stats) "menstruation")}}var(--cy-men){{else if (eq (cycleStage stats) "follicular")}}var(--cy-fol){{else if (eq (cycleStage stats) "luteal")}}var(--cy-lut){{else}}var(--cy-preg){{/if}}; --delta-fill-y: {{physiology.wombFillDeltaY}}px; --delta-thrust-y: {{physiology.vagThrustDeltaY}}px;">
-                            <svg class="pt-womb-svg" viewBox="-8 -4 116 172" aria-hidden="true" focusable="false">
+                        <div class="pt-artwork pt-womb-vessel" style="--cycle-accent: {{#if (eq (cycleStage stats) "ovulation")}}var(--cy-ovu){{else if (eq (cycleStage stats) "menstruation")}}var(--cy-men){{else if (eq (cycleStage stats) "follicular")}}var(--cy-fol){{else if (eq (cycleStage stats) "luteal")}}var(--cy-lut){{else}}var(--cy-preg){{/if}}; --delta-fill-y: {{physiology.wombFillDeltaY}}px; --delta-thrust-y: {{physiology.vagThrustDeltaY}}px;">
+                            <svg class="pt-backdrop" viewBox="-8 -4 116 172" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-womb-clip-{{@index}}">
                                         <path d="M 50 24 C 62 24 72 34 72 46 C 72 57 66 66 58 74 C 54 78 52 83 50 88 C 48 83 46 78 42 74 C 34 66 28 57 28 46 C 28 34 38 24 50 24 Z" />
@@ -44625,10 +44675,10 @@ var pulse_thread_tracker_default = {
                                         <path d="M 34 126.4 C 42 122.8 58 122.8 66 126.4 L 66 168 L 34 168 Z" />
                                     </clipPath>
                                     <linearGradient id="pt-flesh-pelvis-fade-{{@index}}" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
                                         <stop offset="13%" stop-color="#ffffff" />
                                         <stop offset="88%" stop-color="#ffffff" />
-                                        <stop offset="100%" stop-color="#000000" />
+                                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                                     </linearGradient>
                                     <mask id="pt-flesh-pelvis-mask-{{@index}}" maskUnits="userSpaceOnUse" x="0" y="20" width="100" height="147">
                                         <rect x="0" y="20" width="100" height="147" fill="url(#pt-flesh-pelvis-fade-{{@index}})" />
@@ -44770,6 +44820,8 @@ var pulse_thread_tracker_default = {
                                 </g>
                                 <!-- Ovarian ligaments (X-Ray only) -->
                                 <path class="pt-xray-only pt-no-hit" d="M 24 41 Q 17 39 12 34 M 76 41 Q 83 39 88 34" fill="none" stroke="rgba(220,140,175,0.28)" stroke-width="1.3" stroke-linecap="round" />
+                            </svg>
+                            <svg class="pt-womb-svg" viewBox="-8 -4 116 172" aria-hidden="true" focusable="false">
 
                                 <!-- Left Fallopian Tube, Fimbriae & Ovary / Left Iliac Cushion -->
                                 <g class="pt-jiggle-part" data-pt-jiggle="ovary-l" data-pt-origin="32 32" data-pt-mass="0.72">
@@ -45194,8 +45246,8 @@ var pulse_thread_tracker_default = {
                 <div class="pt-bio-zone pt-zone-male {{#if physiology.isMaleLoaded}}is-loaded{{/if}} {{#if physiology.isMaleRecovering}}is-recovering{{/if}} {{#if physiology.isHighArousal}}is-aroused{{/if}} {{#if physiology.evtEjaculated}}evt-ejaculated{{/if}}">
                         <div class="pt-part-hud" aria-hidden="true"></div>
                         <div class="pt-male-visuals {{#if (eq stats.sex "futanari")}}pt-futa-accent{{/if}}" style="--delta-semen-y: {{physiology.semenDeltaY}}px;">
-                            <div class="pt-penis-container">
-                                <svg class="pt-penis-svg" viewBox="-6 -18 112 162" data-pt-semen-pct="{{semenPercent stats}}" aria-hidden="true" focusable="false">
+                            <div class="pt-artwork pt-penis-container">
+                                <svg class="pt-backdrop" viewBox="-6 -18 112 162" aria-hidden="true" focusable="false">
                                     <defs>
                                         <clipPath id="pt-testis-clip-l-{{@index}}">
                                             <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" />
@@ -45257,10 +45309,10 @@ var pulse_thread_tracker_default = {
                                         </linearGradient>
                                         <!-- FLESH MODE: Skin-Tone Matched Lower Abdomen, Asymmetrical Scrotum & Organic Phallus -->
                                         <linearGradient id="pt-flesh-male-fade-{{@index}}" x1="0" y1="0" x2="0" y2="1">
-                                            <stop offset="0%" stop-color="#000000" />
+                                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
                                             <stop offset="12%" stop-color="#ffffff" />
                                             <stop offset="87%" stop-color="#ffffff" />
-                                            <stop offset="100%" stop-color="#000000" />
+                                            <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                                         </linearGradient>
                                         <mask id="pt-flesh-male-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-3" y="-8" width="106" height="150">
                                             <rect x="-3" y="-8" width="106" height="150" fill="url(#pt-flesh-male-fade-{{@index}})" />
@@ -45396,6 +45448,8 @@ var pulse_thread_tracker_default = {
                                         <ellipse cx="60" cy="115" rx="7.8" ry="15" fill="url(#pt-flesh-male-hollow-{{@index}})" opacity="0.86" />
                                         {{/if}}
                                     </g>
+                                </svg>
+                                <svg class="pt-penis-svg" viewBox="-6 -18 112 162" data-pt-semen-pct="{{semenPercent stats}}" aria-hidden="true" focusable="false">
 
                                     <!-- Root-Welded Elastic Bilobed Scrotal Sac + Independent Left/Right Testes -->
                                     <g class="pt-jiggle-part pt-scrotum-unit" data-pt-jiggle="scrotum" data-pt-origin="50 84" data-pt-mass="{{physiology.scrotumMass}}">
@@ -45697,8 +45751,8 @@ var pulse_thread_tracker_default = {
                     <!-- ANAL CANAL, PROSTATE, SPHINCTER & LAYERED 3D PENETRATION -->
                 <div class="pt-bio-zone pt-zone-anal {{#if physiology.isAnalPenetrated}}is-penetrated{{/if}} {{#if physiology.isProstateHit}}is-prostate-hit{{/if}} {{#if physiology.evtAnalFillSurge}}evt-fill-surge{{/if}} {{#if physiology.evtAnalThrustIn}}evt-thrust-in{{/if}} {{#if physiology.evtProstateSpike}}evt-prostate-spike{{/if}}">
                         <div class="pt-part-hud" aria-hidden="true"></div>
-                        <div class="pt-anal-vessel" style="--delta-fill-y: {{physiology.analFillDeltaY}}px; --delta-thrust-y: {{physiology.analThrustDeltaY}}px;">
-                            <svg class="pt-anal-svg" viewBox="-4 0 108 136" data-pt-frame="{{#if (isMascFrame stats)}}masc{{else}}fem{{/if}}" data-pt-penetrated="{{#if (gt stats.anal_depth_pct 0)}}1{{else}}0{{/if}}" aria-hidden="true" focusable="false">
+                        <div class="pt-artwork pt-anal-vessel" style="--delta-fill-y: {{physiology.analFillDeltaY}}px; --delta-thrust-y: {{physiology.analThrustDeltaY}}px;">
+                            <svg class="pt-backdrop" viewBox="-4 0 108 136" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-anal-clip-{{@index}}">
                                         <path d="M 40 15 C 32 30 24 50 28 80 C 30 95 42 105 45 106 C 48 107 52 107 55 106 C 58 105 70 95 72 80 C 76 50 68 30 60 15 C 55 20 45 20 40 15 Z" />
@@ -45772,10 +45826,10 @@ var pulse_thread_tracker_default = {
                                         <path d="M 34 92.6 C 42 89.2 58 89.2 66 92.6 L 66 136 L 34 136 Z" />
                                     </clipPath>
                                     <linearGradient id="pt-flesh-anal-fade-{{@index}}" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
                                         <stop offset="11%" stop-color="#ffffff" />
                                         <stop offset="87%" stop-color="#ffffff" />
-                                        <stop offset="100%" stop-color="#000000" />
+                                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                                     </linearGradient>
                                     <mask id="pt-flesh-anal-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-6" y="2" width="112" height="134">
                                         <rect x="-6" y="2" width="112" height="134" fill="url(#pt-flesh-anal-fade-{{@index}})" />
@@ -45792,7 +45846,7 @@ var pulse_thread_tracker_default = {
                                         <path data-pt-glute-clip="right" d="{{glutesGeometry.right.cheekBodyPath}}" />
                                     </clipPath>
                                     <linearGradient id="pt-flesh-glute-top-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="31" x2="50" y2="46">
-                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
                                         <stop offset="100%" stop-color="#ffffff" />
                                     </linearGradient>
                                     <mask id="pt-flesh-glute-top-mask-{{@index}}" maskUnits="userSpaceOnUse" x="-6" y="30" width="112" height="88">
@@ -45952,6 +46006,8 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="56.5" cy="118" rx="5.2" ry="16" transform="rotate(-10 56.5 118)" fill="url(#pt-flesh-anal-hollow-{{@index}})" opacity="0.82" />
                                     {{/if}}
                                 </g>
+                            </svg>
+                            <svg class="pt-anal-svg" viewBox="-4 0 108 136" data-pt-frame="{{#if (isMascFrame stats)}}masc{{else}}fem{{/if}}" data-pt-penetrated="{{#if (gt stats.anal_depth_pct 0)}}1{{else}}0{{/if}}" aria-hidden="true" focusable="false">
 
                                 {{#if (hasProstateTracking stats)}}
                                 <!-- Sculpted 3D Walnut Prostate (X-Ray) + Perineal Pressure Zone (Flesh) -->
@@ -46215,8 +46271,8 @@ var pulse_thread_tracker_default = {
                     <!-- BLADDER, KIDNEYS, URETERS & SEX-ADAPTIVE URETHRAL / GENITAL ANATOMY (FEMALE / FUTANARI / MALE) -->
                 <div class="pt-bio-zone pt-zone-bladder pt-bladder-{{bladderAnatomy stats}} {{#if physiology.isBladderStrained}}is-strained{{/if}} {{#if physiology.evtBladderSurge}}evt-bladder-surge{{/if}}" style="--bladder-belly-scale: {{physiology.bladderBellyScale}};">
                         <div class="pt-part-hud" aria-hidden="true"></div>
-                        <div class="pt-bladder-vessel">
-                            <svg class="pt-bladder-svg" viewBox="-4 0 108 160" aria-hidden="true" focusable="false">
+                        <div class="pt-artwork pt-bladder-vessel">
+                            <svg class="pt-backdrop" viewBox="-4 0 108 160" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-bladder-clip-{{@index}}">
                                         {{#if (isPhallicBladder stats)}}
@@ -46282,17 +46338,17 @@ var pulse_thread_tracker_default = {
                                     </radialGradient>
                                     <!-- FLESH MODE: Vignette-Masked Female/Futanari Hourglass or Athletic Male Pelvis -->
                                     <linearGradient id="pt-flesh-bladder-fade-{{@index}}" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#000000" />
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
                                         <stop offset="10%" stop-color="#ffffff" />
                                         <stop offset="88%" stop-color="#ffffff" />
-                                        <stop offset="100%" stop-color="#000000" />
+                                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                                     </linearGradient>
                                     <mask id="pt-flesh-bladder-mask-{{@index}}" maskUnits="userSpaceOnUse" x="0" y="10" width="100" height="148">
                                         <rect x="0" y="10" width="100" height="148" fill="url(#pt-flesh-bladder-fade-{{@index}})" />
                                     </mask>
                                     <linearGradient id="pt-flesh-bladder-root-fade-{{@index}}" gradientUnits="userSpaceOnUse" x1="50" y1="104.5" x2="50" y2="115.5">
-                                        <stop offset="0%" stop-color="#000000" />
-                                        <stop offset="55%" stop-color="#9a9a9a" />
+                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                                        <stop offset="55%" stop-color="#ffffff" stop-opacity="0.603922" />
                                         <stop offset="100%" stop-color="#ffffff" />
                                     </linearGradient>
                                     <mask id="pt-flesh-bladder-root-mask-{{@index}}" maskUnits="userSpaceOnUse" x="15" y="104.5" width="70" height="46">
@@ -46461,6 +46517,8 @@ var pulse_thread_tracker_default = {
                                     <ellipse cx="56.5" cy="142" rx="5.6" ry="16" transform="rotate(-10 56.5 142)" fill="url(#pt-flesh-bladder-hollow-{{@index}})" opacity="0.84" />
                                     {{/if}}
                                 </g>
+                            </svg>
+                            <svg class="pt-bladder-svg" viewBox="-4 0 108 160" aria-hidden="true" focusable="false">
 
                                 <!-- Urachus & 3-Pass Ureters (X-Ray only) -->
                                 {{#if (isPhallicBladder stats)}}
@@ -59319,13 +59377,18 @@ function observePulseRoots(host) {
       for (const entry of entries) {
         entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
       }
-    }, { rootMargin: "120px 0px", threshold: 0 });
+    }, { rootMargin: "40px", threshold: 0 });
   }
   for (const root of roots) {
     if (root.closest("#sst-lumi-body")) {
       root.classList.add("is-older-card");
     }
-    pulseVisibilityObserver?.observe(root);
+    if (!pulseVisibilityObserver)
+      continue;
+    pulseVisibilityObserver.observe(root);
+    for (const stage of Array.from(root.querySelectorAll(".pt-artwork, .pt-fertility-visuals, .pt-root-bar"))) {
+      pulseVisibilityObserver.observe(stage);
+    }
   }
 }
 function disposePulseVisibilityObserver() {
@@ -59364,7 +59427,7 @@ function createBreastElasticRefs(el, kind) {
   const xS = Number.isFinite(rawX) && rawX > 0.3 ? rawX : CUP_SIZE_DEFAULT.x;
   const yS = Number.isFinite(rawY) && rawY > 0.3 ? rawY : CUP_SIZE_DEFAULT.y;
   const rest = computeBreastSideElastic(side, xS, yS);
-  const svg = el.closest("svg");
+  const artwork = el.closest(".pt-artwork") ?? el.closest("svg");
   const fleshBodyBase = el.querySelector('[data-pt-role="flesh-body-base"]');
   if (!fleshBodyBase)
     return null;
@@ -59374,7 +59437,7 @@ function createBreastElasticRefs(el, kind) {
     yS,
     restApexX: rest.apexX,
     restAreolaY: rest.areolaY,
-    fleshClipPath: svg?.querySelector(`[data-pt-flesh-clip="${side}"]`) || null,
+    fleshClipPath: artwork?.querySelector(`[data-pt-flesh-clip="${side}"]`) || null,
     fleshBodyBase,
     fleshBodyVert: el.querySelector('[data-pt-role="flesh-body-vert"]'),
     fleshUnderShade: el.querySelector('[data-pt-role="flesh-under-shade"]'),
@@ -59386,7 +59449,7 @@ function createBreastElasticRefs(el, kind) {
     fleshDome: el.querySelector('[data-pt-role="flesh-dome"]'),
     fleshSheen: el.querySelector('[data-pt-role="flesh-sheen"]'),
     fleshBlush: el.querySelector('[data-pt-role="flesh-blush"]'),
-    xrayClipPath: svg?.querySelector(`[data-pt-xray-clip="${side}"]`) || null,
+    xrayClipPath: artwork?.querySelector(`[data-pt-xray-clip="${side}"]`) || null,
     xrayVol: el.querySelector('[data-pt-role="xray-vol"]'),
     xrayContour: el.querySelector('[data-pt-role="xray-contour"]'),
     xrayUnderShade: el.querySelector('[data-pt-role="xray-under-shade"]'),
@@ -59416,6 +59479,7 @@ function getOrCreateMaleRig(el, kind) {
   if (!fleshSac)
     return null;
   const rawSemen = Number(svg.getAttribute("data-pt-semen-pct"));
+  const artwork = svg.closest(".pt-artwork") ?? svg;
   const rig = {
     svg,
     semenPct: Number.isFinite(rawSemen) ? rawSemen : 50,
@@ -59430,7 +59494,7 @@ function getOrCreateMaleRig(el, kind) {
     fleshLobeR: svg.querySelector('[data-pt-role="male-flesh-lobe-r"]'),
     fleshRootBridge: svg.querySelector('[data-pt-role="male-flesh-root-bridge"]'),
     fleshRootShadow: svg.querySelector('[data-pt-role="male-flesh-root-shadow"]'),
-    fleshShaftShadow: svg.querySelector('[data-pt-role="male-flesh-shaft-shadow"]'),
+    fleshShaftShadow: artwork.querySelector('[data-pt-role="male-flesh-shaft-shadow"]'),
     fleshShaft: svg.querySelector('[data-pt-role="male-flesh-shaft"]'),
     fleshShaftGleam: svg.querySelector('[data-pt-role="male-flesh-shaft-gleam"]'),
     fleshShaftVein: svg.querySelector('[data-pt-role="male-flesh-shaft-vein"]'),
@@ -59472,6 +59536,7 @@ function getOrCreateGlutesRig(el, kind) {
     return null;
   const frame = svg.getAttribute("data-pt-frame") === "masc" ? "masc" : "fem";
   const penetrated = svg.getAttribute("data-pt-penetrated") === "1";
+  const artwork = svg.closest(".pt-artwork") ?? svg;
   const rig = {
     svg,
     frame,
@@ -59479,12 +59544,12 @@ function getOrCreateGlutesRig(el, kind) {
     leftState: null,
     rightState: null,
     rosetteState: null,
-    bodyClip: svg.querySelector('[data-pt-role="glute-body-clip"]'),
-    bodyBase: svg.querySelector('[data-pt-role="glute-body-base"]'),
-    bodyVert: svg.querySelector('[data-pt-role="glute-body-vert"]'),
-    xrayBody: svg.querySelector('[data-pt-role="glute-xray-body"]'),
+    bodyClip: artwork.querySelector('[data-pt-role="glute-body-clip"]'),
+    bodyBase: artwork.querySelector('[data-pt-role="glute-body-base"]'),
+    bodyVert: artwork.querySelector('[data-pt-role="glute-body-vert"]'),
+    xrayBody: artwork.querySelector('[data-pt-role="glute-xray-body"]'),
     left: {
-      cheekClip: svg.querySelector('[data-pt-glute-clip="left"]'),
+      cheekClip: artwork.querySelector('[data-pt-glute-clip="left"]'),
       cheekBody: svg.querySelector('[data-pt-role="glute-l-body"]'),
       cheekBodyVert: svg.querySelector('[data-pt-role="glute-l-body-v"]'),
       dome: svg.querySelector('[data-pt-role="glute-l-dome"]'),
@@ -59497,7 +59562,7 @@ function getOrCreateGlutesRig(el, kind) {
       hamstringShadow: svg.querySelector('[data-pt-role="glute-l-hamshadow"]')
     },
     right: {
-      cheekClip: svg.querySelector('[data-pt-glute-clip="right"]'),
+      cheekClip: artwork.querySelector('[data-pt-glute-clip="right"]'),
       cheekBody: svg.querySelector('[data-pt-role="glute-r-body"]'),
       cheekBodyVert: svg.querySelector('[data-pt-role="glute-r-body-v"]'),
       dome: svg.querySelector('[data-pt-role="glute-r-dome"]'),
@@ -59939,6 +60004,7 @@ function getOrCreateJiggleState(el) {
   const state = {
     el,
     root: el.closest(".pulse-tabbed-root"),
+    artwork: el.closest(".pt-artwork"),
     zone,
     zoneTensionRing,
     fluidEls,
@@ -60112,7 +60178,7 @@ function stepJiggleLoop(now) {
       ACTIVE_JIGGLES.delete(s);
       continue;
     }
-    if (!s.grabbed && s.root?.classList.contains("is-offscreen")) {
+    if (!s.grabbed && (s.root?.classList.contains("is-offscreen") || s.artwork?.classList.contains("is-offscreen"))) {
       clearJiggleTransform(s);
       ACTIVE_JIGGLES.delete(s);
       continue;

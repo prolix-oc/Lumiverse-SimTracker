@@ -2205,6 +2205,7 @@ interface GleamLeafRef {
 interface JiggleSpringState {
   el: SVGElement;
   root: HTMLElement | null;
+  artwork: Element | null;
   zone: HTMLElement | null;
   zoneTensionRing: HTMLElement | null;
   fluidEls: SVGElement[];
@@ -2273,14 +2274,19 @@ function observePulseRoots(host: Element | null): void {
           entry.target.classList.toggle("is-offscreen", !entry.isIntersecting);
         }
       },
-      { rootMargin: "120px 0px", threshold: 0 },
+      // Allow for artwork overflowing its box and wake just before it scrolls into view.
+      { rootMargin: "40px", threshold: 0 },
     );
   }
   for (const root of roots) {
     if (root.closest("#sst-lumi-body")) {
       root.classList.add("is-older-card");
     }
-    pulseVisibilityObserver?.observe(root);
+    if (!pulseVisibilityObserver) continue;
+    pulseVisibilityObserver.observe(root);
+    for (const stage of Array.from(root.querySelectorAll(".pt-artwork, .pt-fertility-visuals, .pt-root-bar"))) {
+      pulseVisibilityObserver.observe(stage);
+    }
   }
 }
 
@@ -2322,7 +2328,9 @@ function createBreastElasticRefs(el: SVGElement, kind: string): BreastElasticRef
   const xS = Number.isFinite(rawX) && rawX > 0.3 ? rawX : CUP_SIZE_DEFAULT.x;
   const yS = Number.isFinite(rawY) && rawY > 0.3 ? rawY : CUP_SIZE_DEFAULT.y;
   const rest = computeBreastSideElastic(side, xS, yS);
-  const svg = el.closest("svg");
+  // Clip definitions and the silhouettes they drive live in the backdrop SVG.
+  // Single-SVG copies of the preset still keep them alongside the moving parts.
+  const artwork = el.closest(".pt-artwork") ?? el.closest("svg");
   const fleshBodyBase = el.querySelector<SVGPathElement>('[data-pt-role="flesh-body-base"]');
   if (!fleshBodyBase) return null;
   return {
@@ -2331,7 +2339,7 @@ function createBreastElasticRefs(el: SVGElement, kind: string): BreastElasticRef
     yS,
     restApexX: rest.apexX,
     restAreolaY: rest.areolaY,
-    fleshClipPath: svg?.querySelector<SVGPathElement>(`[data-pt-flesh-clip="${side}"]`) || null,
+    fleshClipPath: artwork?.querySelector<SVGPathElement>(`[data-pt-flesh-clip="${side}"]`) || null,
     fleshBodyBase,
     fleshBodyVert: el.querySelector<SVGPathElement>('[data-pt-role="flesh-body-vert"]'),
     fleshUnderShade: el.querySelector<SVGPathElement>('[data-pt-role="flesh-under-shade"]'),
@@ -2343,7 +2351,7 @@ function createBreastElasticRefs(el: SVGElement, kind: string): BreastElasticRef
     fleshDome: el.querySelector<SVGEllipseElement>('[data-pt-role="flesh-dome"]'),
     fleshSheen: el.querySelector<SVGEllipseElement>('[data-pt-role="flesh-sheen"]'),
     fleshBlush: el.querySelector<SVGEllipseElement>('[data-pt-role="flesh-blush"]'),
-    xrayClipPath: svg?.querySelector<SVGPathElement>(`[data-pt-xray-clip="${side}"]`) || null,
+    xrayClipPath: artwork?.querySelector<SVGPathElement>(`[data-pt-xray-clip="${side}"]`) || null,
     xrayVol: el.querySelector<SVGPathElement>('[data-pt-role="xray-vol"]'),
     xrayContour: el.querySelector<SVGPathElement>('[data-pt-role="xray-contour"]'),
     xrayUnderShade: el.querySelector<SVGPathElement>('[data-pt-role="xray-under-shade"]'),
@@ -2370,6 +2378,7 @@ function getOrCreateMaleRig(el: SVGElement, kind: string): MaleGenitalElasticRig
   const fleshSac = svg.querySelector<SVGPathElement>('[data-pt-role="male-flesh-sac"]');
   if (!fleshSac) return null;
   const rawSemen = Number(svg.getAttribute("data-pt-semen-pct"));
+  const artwork = svg.closest(".pt-artwork") ?? svg;
   const rig: MaleGenitalElasticRig = {
     svg,
     semenPct: Number.isFinite(rawSemen) ? rawSemen : 50,
@@ -2384,7 +2393,7 @@ function getOrCreateMaleRig(el: SVGElement, kind: string): MaleGenitalElasticRig
     fleshLobeR: svg.querySelector<SVGEllipseElement>('[data-pt-role="male-flesh-lobe-r"]'),
     fleshRootBridge: svg.querySelector<SVGPathElement>('[data-pt-role="male-flesh-root-bridge"]'),
     fleshRootShadow: svg.querySelector<SVGPathElement>('[data-pt-role="male-flesh-root-shadow"]'),
-    fleshShaftShadow: svg.querySelector<SVGEllipseElement>('[data-pt-role="male-flesh-shaft-shadow"]'),
+    fleshShaftShadow: artwork.querySelector<SVGEllipseElement>('[data-pt-role="male-flesh-shaft-shadow"]'),
     fleshShaft: svg.querySelector<SVGPathElement>('[data-pt-role="male-flesh-shaft"]'),
     fleshShaftGleam: svg.querySelector<SVGPathElement>('[data-pt-role="male-flesh-shaft-gleam"]'),
     fleshShaftVein: svg.querySelector<SVGPathElement>('[data-pt-role="male-flesh-shaft-vein"]'),
@@ -2423,6 +2432,7 @@ function getOrCreateGlutesRig(el: SVGElement, kind: string): GlutesElasticRig | 
   if (!leftCrease) return null;
   const frame: "fem" | "masc" = svg.getAttribute("data-pt-frame") === "masc" ? "masc" : "fem";
   const penetrated = svg.getAttribute("data-pt-penetrated") === "1";
+  const artwork = svg.closest(".pt-artwork") ?? svg;
   const rig: GlutesElasticRig = {
     svg,
     frame,
@@ -2430,12 +2440,12 @@ function getOrCreateGlutesRig(el: SVGElement, kind: string): GlutesElasticRig | 
     leftState: null,
     rightState: null,
     rosetteState: null,
-    bodyClip: svg.querySelector<SVGPathElement>('[data-pt-role="glute-body-clip"]'),
-    bodyBase: svg.querySelector<SVGPathElement>('[data-pt-role="glute-body-base"]'),
-    bodyVert: svg.querySelector<SVGPathElement>('[data-pt-role="glute-body-vert"]'),
-    xrayBody: svg.querySelector<SVGPathElement>('[data-pt-role="glute-xray-body"]'),
+    bodyClip: artwork.querySelector<SVGPathElement>('[data-pt-role="glute-body-clip"]'),
+    bodyBase: artwork.querySelector<SVGPathElement>('[data-pt-role="glute-body-base"]'),
+    bodyVert: artwork.querySelector<SVGPathElement>('[data-pt-role="glute-body-vert"]'),
+    xrayBody: artwork.querySelector<SVGPathElement>('[data-pt-role="glute-xray-body"]'),
     left: {
-      cheekClip: svg.querySelector<SVGPathElement>('[data-pt-glute-clip="left"]'),
+      cheekClip: artwork.querySelector<SVGPathElement>('[data-pt-glute-clip="left"]'),
       cheekBody: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-body"]'),
       cheekBodyVert: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-body-v"]'),
       dome: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-l-dome"]'),
@@ -2448,7 +2458,7 @@ function getOrCreateGlutesRig(el: SVGElement, kind: string): GlutesElasticRig | 
       hamstringShadow: svg.querySelector<SVGPathElement>('[data-pt-role="glute-l-hamshadow"]'),
     },
     right: {
-      cheekClip: svg.querySelector<SVGPathElement>('[data-pt-glute-clip="right"]'),
+      cheekClip: artwork.querySelector<SVGPathElement>('[data-pt-glute-clip="right"]'),
       cheekBody: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-body"]'),
       cheekBodyVert: svg.querySelector<SVGPathElement>('[data-pt-role="glute-r-body-v"]'),
       dome: svg.querySelector<SVGEllipseElement>('[data-pt-role="glute-r-dome"]'),
@@ -2963,6 +2973,7 @@ function getOrCreateJiggleState(el: SVGElement): JiggleSpringState | null {
   const state: JiggleSpringState = {
     el,
     root: el.closest(".pulse-tabbed-root") as HTMLElement | null,
+    artwork: el.closest(".pt-artwork"),
     zone,
     zoneTensionRing,
     fluidEls,
@@ -3136,7 +3147,7 @@ function stepJiggleLoop(now: number): void {
       ACTIVE_JIGGLES.delete(s);
       continue;
     }
-    if (!s.grabbed && s.root?.classList.contains("is-offscreen")) {
+    if (!s.grabbed && (s.root?.classList.contains("is-offscreen") || s.artwork?.classList.contains("is-offscreen"))) {
       clearJiggleTransform(s);
       ACTIVE_JIGGLES.delete(s);
       continue;
