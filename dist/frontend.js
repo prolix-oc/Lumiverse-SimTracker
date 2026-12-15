@@ -18924,6 +18924,7 @@ var BUILTIN_PRESETS = getTemplatePresets();
 var runtimeSeededPresets = [];
 var TEMPLATE_CACHE = new Map;
 var templateStyleInjector = null;
+var templateHtmlSanitizer = null;
 var helpersRegistered = false;
 var panelRoot = null;
 var READY_MIN_VERSION = [1, 0, 6];
@@ -20186,7 +20187,115 @@ function restorePulseUiState(host, snap) {
     }
   }
 }
-function swapPulseViewportMarkup(host, markupHtml) {
+var PULSE_LAZY_ARTWORK_RE = /<!--\s*PT_LAZY_ARTWORK_START\s*-->([\s\S]*?)<!--\s*PT_LAZY_ARTWORK_END\s*-->/g;
+var PULSE_LAZY_ARTWORKS = new WeakMap;
+var PULSE_LAZY_ARTWORK_OBSERVED = new Set;
+var pulseArtworkMountObserver = null;
+function extractPulseLazyArtworks(markupHtml) {
+  const artworks = [];
+  const html = markupHtml.replace(PULSE_LAZY_ARTWORK_RE, (_match, inner) => {
+    artworks.push(inner.trim());
+    return "";
+  });
+  return artworks.length > 0 ? { html, pulseArtworks: artworks } : { html: markupHtml };
+}
+function isPulseArtworkNearViewport(artwork) {
+  if (!artwork.isConnected)
+    return false;
+  const rect = artwork.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0)
+    return false;
+  const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+  return rect.bottom >= -240 && rect.top <= viewportHeight + 240;
+}
+function ensurePulseArtworkMountObserver() {
+  if (!pulseArtworkMountObserver && typeof IntersectionObserver !== "undefined") {
+    pulseArtworkMountObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting)
+          mountPulseArtwork(entry.target);
+        else
+          unmountPulseArtwork(entry.target);
+      }
+    }, { rootMargin: "240px 0px", threshold: 0 });
+  }
+  return pulseArtworkMountObserver;
+}
+function prunePulseArtworkObservations() {
+  if (!pulseArtworkMountObserver) {
+    PULSE_LAZY_ARTWORK_OBSERVED.clear();
+    return;
+  }
+  for (const node of PULSE_LAZY_ARTWORK_OBSERVED) {
+    if (!node.isConnected) {
+      pulseArtworkMountObserver.unobserve(node);
+      PULSE_LAZY_ARTWORK_OBSERVED.delete(node);
+    }
+  }
+}
+function mountPulseArtwork(artwork) {
+  const state = PULSE_LAZY_ARTWORKS.get(artwork);
+  if (!state || state.mounted)
+    return;
+  if (state.sanitizedHtml !== undefined) {
+    artwork.innerHTML = state.sanitizedHtml;
+  } else {
+    const html = state.html;
+    if (!html)
+      return;
+    if (templateHtmlSanitizer) {
+      try {
+        templateHtmlSanitizer(artwork, html);
+      } catch {
+        artwork.innerHTML = html;
+      }
+    } else {
+      artwork.innerHTML = html;
+    }
+    state.sanitizedHtml = artwork.innerHTML;
+    state.html = "";
+  }
+  state.mounted = true;
+  const zone = artwork.closest(".pt-bio-zone");
+  if (zone)
+    awakenPulseZoneTurnEvent(zone);
+}
+function unmountPulseArtwork(artwork) {
+  const state = PULSE_LAZY_ARTWORKS.get(artwork);
+  if (!state || !state.mounted)
+    return;
+  artwork.replaceChildren();
+  state.mounted = false;
+}
+function resetPulseLazyArtworks(host, artworks) {
+  if (!artworks || artworks.length === 0)
+    return;
+  prunePulseArtworkObservations();
+  const nodes = Array.from(host.querySelectorAll(".pt-artwork"));
+  if (nodes.length === 0)
+    return;
+  const observer = ensurePulseArtworkMountObserver();
+  for (let index = 0;index < nodes.length; index += 1) {
+    const html = artworks[index];
+    if (typeof html !== "string")
+      continue;
+    const artwork = nodes[index];
+    const existing = PULSE_LAZY_ARTWORKS.get(artwork);
+    if (existing?.mounted)
+      artwork.replaceChildren();
+    const state = { html, mounted: false };
+    PULSE_LAZY_ARTWORKS.set(artwork, state);
+    if (!observer) {
+      mountPulseArtwork(artwork);
+      continue;
+    }
+    PULSE_LAZY_ARTWORK_OBSERVED.add(artwork);
+    observer.observe(artwork);
+    if (isPulseArtworkNearViewport(artwork))
+      mountPulseArtwork(artwork);
+  }
+}
+function swapPulseViewportMarkup(host, markupHtml, pulseArtworks) {
   const root = host.querySelector(".pulse-tabbed-root");
   const currentViewport = root?.querySelector(".pt-viewport");
   if (!root || !currentViewport)
@@ -20197,6 +20306,7 @@ function swapPulseViewportMarkup(host, markupHtml) {
   if (!nextViewport)
     return false;
   currentViewport.replaceWith(nextViewport);
+  resetPulseLazyArtworks(host, pulseArtworks);
   return true;
 }
 var JIGGLE_PRESETS = {
@@ -20756,6 +20866,7 @@ function observePulseRoots(host) {
       OBSERVED_PULSE_NODES.delete(node);
     }
   }
+  prunePulseArtworkObservations();
   const observeNode = (node) => {
     if (!pulseVisibilityObserver || OBSERVED_PULSE_NODES.has(node))
       return;
@@ -20778,6 +20889,11 @@ function disposePulseVisibilityObserver() {
     pulseVisibilityObserver = null;
   }
   OBSERVED_PULSE_NODES.clear();
+  if (pulseArtworkMountObserver) {
+    pulseArtworkMountObserver.disconnect();
+    pulseArtworkMountObserver = null;
+  }
+  PULSE_LAZY_ARTWORK_OBSERVED.clear();
 }
 function prefersReducedMotion() {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21930,6 +22046,7 @@ function triggerSympatheticJiggle(sourceEl, kind, ivx, ivy, isq) {
   }
 }
 var AWAKENED_PT_ROOTS = new WeakSet;
+var AWAKENED_PT_EVENT_ZONES = new WeakSet;
 function isPulseMotionLive(root) {
   if (!root || prefersReducedMotion())
     return false;
@@ -21974,47 +22091,54 @@ function awakenPulsePageSettle(page, gain = 1) {
     impulseJigglePart(bPhallus, 22 * gain, 30 * gain, 0.85 * gain);
   }
 }
+function awakenPulseZoneTurnEvent(zone) {
+  if (AWAKENED_PT_EVENT_ZONES.has(zone))
+    return;
+  const artwork = zone.querySelector(".pt-artwork");
+  if (!artwork || artwork.childElementCount === 0)
+    return;
+  AWAKENED_PT_EVENT_ZONES.add(zone);
+  const root = zone.closest(".pulse-tabbed-root");
+  if (!isPulseMotionLive(root))
+    return;
+  const page = zone.closest(".pt-page");
+  if (zone.matches(".pt-zone-womb.evt-thrust-in, .pt-zone-womb.evt-fill-surge, .pt-zone-womb.evt-conceived-now")) {
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="womb"]'), 0, -56, 1.45);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="vag-shaft"]'), 0, -68, -1.1);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="vulva"]'), 0, 34, 1.35);
+    if (page) {
+      impulseJigglePart(page.querySelector('[data-pt-jiggle="breast-l"]'), -18, -54, 1.35);
+      impulseJigglePart(page.querySelector('[data-pt-jiggle="breast-r"]'), 18, -54, 1.35);
+    }
+  } else if (zone.matches(".pt-zone-anal.evt-thrust-in, .pt-zone-anal.evt-fill-surge, .pt-zone-anal.evt-prostate-spike")) {
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="glute-l"]'), -38, 62, 1.65);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="glute-r"]'), 38, 56, 1.65);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="anal"]'), 0, -48, 1.2);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="prostate"]'), -22, -36, 1.1);
+    if (page) {
+      impulseJigglePart(page.querySelector('[data-pt-jiggle="penis"]'), 22, -58, -1.25);
+    }
+  } else if (zone.matches(".pt-zone-breast.evt-letdown")) {
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="breast-l"]'), -16, 64, 1.55);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="breast-r"]'), 16, 60, 1.55);
+  } else if (zone.matches(".pt-zone-male.evt-ejaculated")) {
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="penis"]'), 20, -72, -1.55);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="scrotum"]'), -14, -48, 1.35);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="testis-l"]'), -18, -42, 1.2);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="testis-r"]'), 18, -38, 1.2);
+  } else if (zone.matches(".pt-zone-bladder.evt-bladder-surge")) {
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="bladder"]'), 0, 56, 1.5);
+    impulseJigglePart(zone.querySelector('[data-pt-jiggle="bladder-phallus"]'), 28, 38, 1.1);
+  }
+}
 function awakenPulseTurnEvents(host) {
   const roots = host.matches?.(".pulse-tabbed-root") ? [host] : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
   for (const root of roots) {
     if (AWAKENED_PT_ROOTS.has(root))
       continue;
     AWAKENED_PT_ROOTS.add(root);
-    if (!isPulseMotionLive(root))
-      continue;
-    for (const wombZone of Array.from(root.querySelectorAll(".pt-zone-womb.evt-thrust-in, .pt-zone-womb.evt-fill-surge, .pt-zone-womb.evt-conceived-now"))) {
-      const page = wombZone.closest(".pt-page");
-      impulseJigglePart(wombZone.querySelector('[data-pt-jiggle="womb"]'), 0, -56, 1.45);
-      impulseJigglePart(wombZone.querySelector('[data-pt-jiggle="vag-shaft"]'), 0, -68, -1.1);
-      impulseJigglePart(wombZone.querySelector('[data-pt-jiggle="vulva"]'), 0, 34, 1.35);
-      if (page) {
-        impulseJigglePart(page.querySelector('[data-pt-jiggle="breast-l"]'), -18, -54, 1.35);
-        impulseJigglePart(page.querySelector('[data-pt-jiggle="breast-r"]'), 18, -54, 1.35);
-      }
-    }
-    for (const analZone of Array.from(root.querySelectorAll(".pt-zone-anal.evt-thrust-in, .pt-zone-anal.evt-fill-surge, .pt-zone-anal.evt-prostate-spike"))) {
-      const page = analZone.closest(".pt-page");
-      impulseJigglePart(analZone.querySelector('[data-pt-jiggle="glute-l"]'), -38, 62, 1.65);
-      impulseJigglePart(analZone.querySelector('[data-pt-jiggle="glute-r"]'), 38, 56, 1.65);
-      impulseJigglePart(analZone.querySelector('[data-pt-jiggle="anal"]'), 0, -48, 1.2);
-      impulseJigglePart(analZone.querySelector('[data-pt-jiggle="prostate"]'), -22, -36, 1.1);
-      if (page) {
-        impulseJigglePart(page.querySelector('[data-pt-jiggle="penis"]'), 22, -58, -1.25);
-      }
-    }
-    for (const breastZone of Array.from(root.querySelectorAll(".pt-zone-breast.evt-letdown"))) {
-      impulseJigglePart(breastZone.querySelector('[data-pt-jiggle="breast-l"]'), -16, 64, 1.55);
-      impulseJigglePart(breastZone.querySelector('[data-pt-jiggle="breast-r"]'), 16, 60, 1.55);
-    }
-    for (const maleZone of Array.from(root.querySelectorAll(".pt-zone-male.evt-ejaculated"))) {
-      impulseJigglePart(maleZone.querySelector('[data-pt-jiggle="penis"]'), 20, -72, -1.55);
-      impulseJigglePart(maleZone.querySelector('[data-pt-jiggle="scrotum"]'), -14, -48, 1.35);
-      impulseJigglePart(maleZone.querySelector('[data-pt-jiggle="testis-l"]'), -18, -42, 1.2);
-      impulseJigglePart(maleZone.querySelector('[data-pt-jiggle="testis-r"]'), 18, -38, 1.2);
-    }
-    for (const bladZone of Array.from(root.querySelectorAll(".pt-zone-bladder.evt-bladder-surge"))) {
-      impulseJigglePart(bladZone.querySelector('[data-pt-jiggle="bladder"]'), 0, 56, 1.5);
-      impulseJigglePart(bladZone.querySelector('[data-pt-jiggle="bladder-phallus"]'), 28, 38, 1.1);
+    for (const zone of Array.from(root.querySelectorAll(".pt-bio-zone"))) {
+      awakenPulseZoneTurnEvent(zone);
     }
   }
 }
@@ -23948,11 +24072,12 @@ function renderTracker(data, raw, preset, previousData, messageId, injectSanitiz
     return;
   }
   injectSanitized(markup.html);
+  resetPulseLazyArtworks(body, markup.pulseArtworks);
   PULSE_HOST_RERENDERS.set(body, (activeIndex) => {
     const nextMarkup = buildTrackerMarkup(data, preset, previousData, messageId, activeIndex);
     if (!nextMarkup.html)
       return;
-    if (swapPulseViewportMarkup(body, nextMarkup.html)) {
+    if (swapPulseViewportMarkup(body, nextMarkup.html, nextMarkup.pulseArtworks)) {
       restorePulseUiState(body, { activeCharIndex: activeIndex });
       bindPulseThreadInteractions(body);
       return;
@@ -23960,6 +24085,7 @@ function renderTracker(data, raw, preset, previousData, messageId, injectSanitiz
     const prevUi = snapshotPulseUiState(body);
     body.innerHTML = "";
     injectSanitized(nextMarkup.html);
+    resetPulseLazyArtworks(body, nextMarkup.pulseArtworks);
     restoreFormControlState(body);
     restorePulseUiState(body, { ...prevUi || {}, activeCharIndex: activeIndex });
     bindPulseThreadInteractions(body);
@@ -23982,7 +24108,12 @@ function buildTrackerMarkup(data, preset, previousData, messageId, activeCharact
       cardsHtml = inputChars.map((item) => compiled(executeTemplateLogic(item, "single", preset))).join("");
     }
     const wrapped = `<div id="silly-sim-tracker-container" style="width:100%;">${cardsHtml}</div>`;
-    return { html: wrapped, fallbackRaw: prep.fallbackRaw };
+    const lazy = extractPulseLazyArtworks(wrapped);
+    return {
+      html: lazy.html,
+      fallbackRaw: prep.fallbackRaw,
+      ...lazy.pulseArtworks ? { pulseArtworks: lazy.pulseArtworks } : {}
+    };
   } catch {
     return { html: null, fallbackRaw: prep.fallbackRaw };
   }
@@ -24069,6 +24200,12 @@ function setup(ctx) {
       return;
     registeredTemplateCss.add(css);
     ctx.dom.addStyle(css);
+  };
+  templateHtmlSanitizer = (target, html) => {
+    const wrapper = ctx.dom.inject(target, html, "beforeend");
+    while (wrapper.firstChild)
+      target.appendChild(wrapper.firstChild);
+    ctx.dom.uninject(wrapper);
   };
   const pendingResourceRequests = new Map;
   let nextResourceRequestId = 1;
@@ -24504,7 +24641,7 @@ function setup(ctx) {
         const nextMarkup = buildTrackerMarkup(data, preset, previousData, messageId, activeIndex);
         if (!nextMarkup.html)
           return;
-        if (swapPulseViewportMarkup(host, nextMarkup.html)) {
+        if (swapPulseViewportMarkup(host, nextMarkup.html, nextMarkup.pulseArtworks)) {
           restorePulseUiState(host, { activeCharIndex: activeIndex });
           bindPulseThreadInteractions(host);
           return;
@@ -24516,6 +24653,7 @@ function setup(ctx) {
         } else {
           host.innerHTML = `<div class="sst-side-tracker-root sst-side-${sideValue}">${nextMarkup.html}</div>`;
         }
+        resetPulseLazyArtworks(host, nextMarkup.pulseArtworks);
         restoreFormControlState(host);
         restorePulseUiState(host, { ...prevUi || {}, activeCharIndex: activeIndex });
         bindSidePanelTabs(host);
@@ -24535,6 +24673,7 @@ function setup(ctx) {
         } else {
           host.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
         }
+        resetPulseLazyArtworks(host, markup.pulseArtworks);
         restoreFormControlState(host);
         restorePulseUiState(host, prevUi);
         bindSidePanelTabs(host);
@@ -24552,6 +24691,7 @@ function setup(ctx) {
           position: side === "right" ? "end" : "start"
         });
         mount.root.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
+        resetPulseLazyArtworks(mount.root, markup.pulseArtworks);
         sideAppMount = { mount, side };
         bindSidePanelTabs(mount.root);
         installSideRerender(mount.root, side);
@@ -24569,6 +24709,8 @@ function setup(ctx) {
     const sideClass = mode === "side_left" ? "sst-side-left" : "sst-side-right";
     const wrapped = `<div class="sst-side-tracker-root ${sideClass}">${fallbackMarkup.html}</div>`;
     sideTrackerMount = ctx.dom.inject(sidebarRoot, wrapped, "beforeend");
+    if (sideTrackerMount)
+      resetPulseLazyArtworks(sideTrackerMount, fallbackMarkup.pulseArtworks);
     bindSidePanelTabs(sidebarRoot);
     if (sideTrackerMount)
       installSideRerender(sideTrackerMount, side);
@@ -24622,26 +24764,29 @@ function setup(ctx) {
       return false;
     return true;
   };
-  const replaceMessageTrackerMarkup = (mount, html) => {
+  const replaceMessageTrackerMarkup = (mount, html, pulseArtworks) => {
     const hostEl = mount.matches(".sst-message-tracker-host") ? mount : mount.querySelector(".sst-message-tracker-host");
-    if (hostEl)
+    if (hostEl) {
       hostEl.innerHTML = html;
-    else
+      resetPulseLazyArtworks(hostEl, pulseArtworks);
+    } else {
       mount.innerHTML = html;
+      resetPulseLazyArtworks(mount, pulseArtworks);
+    }
   };
   const installMessageRerender = (mount, data, preset, previousData, messageId, mode) => {
     PULSE_HOST_RERENDERS.set(mount, (activeIndex) => {
       const nextMarkup = buildTrackerMarkup(data, preset, previousData, messageId, activeIndex);
       if (!nextMarkup.html)
         return;
-      if (swapPulseViewportMarkup(mount, nextMarkup.html)) {
+      if (swapPulseViewportMarkup(mount, nextMarkup.html, nextMarkup.pulseArtworks)) {
         restorePulseUiState(mount, { activeCharIndex: activeIndex });
         bindPulseThreadInteractions(mount);
         syncMountedPulseCardPriority();
         return;
       }
       const prevUi = snapshotPulseUiState(mount);
-      replaceMessageTrackerMarkup(mount, nextMarkup.html);
+      replaceMessageTrackerMarkup(mount, nextMarkup.html, nextMarkup.pulseArtworks);
       restoreFormControlState(mount);
       restorePulseUiState(mount, { ...prevUi || {}, activeCharIndex: activeIndex });
       bindPulseThreadInteractions(mount);
@@ -24662,7 +24807,7 @@ function setup(ctx) {
       const markup = buildTrackerMarkup(data, preset, previousData, messageId, prevUi?.activeCharIndex ?? 0);
       if (!markup.html)
         return;
-      replaceMessageTrackerMarkup(existingMount, markup.html);
+      replaceMessageTrackerMarkup(existingMount, markup.html, markup.pulseArtworks);
       trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
       restoreFormControlState(existingMount);
       restorePulseUiState(existingMount, prevUi);
@@ -24685,6 +24830,7 @@ function setup(ctx) {
     const mount = ctx.dom.inject(bubbleNode, host, insertPos);
     trackerMessageMounts.set(messageId, mount);
     trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
+    resetPulseLazyArtworks(mount, markup.pulseArtworks);
     restoreFormControlState(mount);
     installMessageRerender(mount, data, preset, previousData, messageId, mode);
     bindPulseThreadInteractions(mount);
@@ -25440,6 +25586,7 @@ function setup(ctx) {
     resetBody3d();
     setOrganAudioSampleLoader(null);
     templateStyleInjector = null;
+    templateHtmlSanitizer = null;
     for (const pending of pendingResourceRequests.values())
       clearTimeout(pending.timer);
     pendingResourceRequests.clear();
