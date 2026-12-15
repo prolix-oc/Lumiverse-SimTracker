@@ -1,13 +1,5 @@
 import { AnimationClip, Bone, Interpolant, Quaternion, SkinnedMesh, Vector3 } from "three";
 
-// A turn gets a repeatable starting point within its frame's capture.
-export function standingSeed(messageId: string | null, name: string) {
-  let hash = 2166136261;
-  const key = JSON.stringify([messageId, name]);
-  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
-  return hash >>> 0;
-}
-
 export const standingIdle = (frame: number) => frame < .5 ? "Female Idle" : "Male Relax Idle";
 
 const point = new Vector3(), velocity = new Vector3(), pivot = new Vector3();

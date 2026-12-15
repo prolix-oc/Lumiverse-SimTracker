@@ -1,0 +1,191 @@
+{
+  "templateName": "Pulse Thread 3D",
+  "templateAuthor": "Prolix OCs",
+  "trackerDesc": "A morphable full-body view driven by Pulse Thread fields.",
+  "templatePosition": "BOTTOM",
+  "htmlTemplate": "<style>\n.pt-body-card {\n  color-scheme: dark;\n  overflow: hidden;\n  font: 14px/1.45 system-ui, sans-serif;\n  color: #e4ede9;\n  background: #182322;\n  border: 1px solid #394b47;\n  border-radius: 14px;\n  width: 100%;\n  box-sizing: border-box;\n}\n.pt-body-card header, .pt-body-footer {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: .5rem 1rem;\n  justify-content: space-between;\n  padding: .7rem 1rem;\n}\n.pt-body-card header strong { font-weight: 600; letter-spacing: .025em }\n.pt-body-card select, .pt-body-card button {\n  font: inherit;\n  color: inherit;\n  background: #243531;\n  border: 1px solid #51645d;\n  border-radius: 6px;\n  padding: .25rem .55rem;\n  max-width: 100%;\n}\n.pt-body-stage {\n  position: relative;\n  height: clamp(270px, 46vh, 460px);\n  background: radial-gradient(ellipse at 50% 45%, #485a52, #243330 65%, #1d2927);\n  display: grid;\n  place-items: center;\n}\n.pt-body-stage canvas {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  touch-action: pan-y;\n  cursor: grab;\n}\n.pt-body-stage canvas:active { cursor: grabbing }\n.pt-body-stage canvas:focus-visible { outline: 2px solid #ace1bf; outline-offset: -3px }\n.pt-body-stage small {\n  color: #dae7df;\n  position: absolute;\n  bottom: .4rem;\n  left: .6rem;\n  z-index: 1;\n  background: #182322db;\n  border-radius: 4px;\n  padding: .12rem .35rem;\n  pointer-events: none;\n}\n.pt-body-info { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .85rem }\n.pt-body-info[hidden] { display: none }\n</style>\n<section class=\"pt-body-card\">\n  <header>\n    <strong>Pulse Thread 3D</strong>\n    {{#if characters.length}}\n      <select aria-label=\"Displayed character\">\n        {{#each characters}}\n          <option value=\"{{@index}}\" data-body=\"{{body3d}}\" data-previous=\"{{previousBody3d}}\">{{name}}</option>\n        {{/each}}\n      </select>\n    {{/if}}\n  </header>\n  {{#if characters.length}}\n    <div class=\"pt-body-stage\">\n      <span role=\"status\">Loading body…</span>\n      <small>Drag background to turn · Tap or drag soft tissue</small>\n    </div>\n    <div class=\"pt-body-footer\">\n      {{#each characters}}\n        <div class=\"pt-body-info\" {{#unless @first}}hidden{{/unless}}>\n          <span>{{skinPalette.label}} · {{textureLabel}}</span>\n          {{#if stats.ap includeZero=true}}<span>Affection {{stats.ap}}</span>{{/if}}\n          {{#if stats.tp includeZero=true}}<span>Trust {{stats.tp}}</span>{{/if}}\n        </div>\n      {{/each}}\n      <div>\n        <button type=\"button\" data-body-idle>Pause idle</button>\n        <button type=\"button\" data-body-view>Torso view</button>\n      </div>\n    </div>\n  {{else}}\n    <div class=\"pt-body-footer\">No characters in this turn.</div>\n  {{/if}}\n</section>\n",
+  "sysPrompt": "## NARRATIVE CHARACTER TRACKER (Pulse Thread)\n\nEmit one tracker per turn: a `worldData` object (`current_date` YYYY-MM-DD, `current_time` 24h HH:MM) and a `characters` array.\n\n### RULES\n\n1. **Full schema, every turn.** Emit every field, always as a `characters` array (even one NPC). No renames, omissions, or shortened forms. Migrate older tracker shapes in history into this schema — never reproduce an old layout.\n2. **Deduce, don't blank.** Infer missing values from narrative cues (dialogue, actions, time, lore). Use `0` / `\"\"` / `false` only when there is truly no signal. Preserve biology, anatomy, and `bg` unless the narrative explicitly changes them.\n3. **Never track `{{user}}`.** Drop any `{{user}}` entry silently, even from history. NPCs only.\n4. **Up to 4 active characters**; mark the rest `\"inactive\": true`.\n5. **Enums are integers**, never strings (`cycle_stage_id`, `cervix_state_id`, `last_react`, `inactiveReason`).\n6. **Don't emit derived fields.** The renderer computes stat deltas, bracket labels, and descriptors.\n\n### SCHEMA\n\n{{sim_format}}\n\n### STAT METERS (hard caps)\n\n| Field | Range | Brackets |\n|---|---|---|\n| `ap` Affection | 0-200 | 0-30 Strangers / 31-60 Acquaintances / 61-90 Friends / 91-120 Romantic / 121-150 Steady / 151-180 Committed / 181-200 Devoted |\n| `dp` Desire | 0-150 | 0-25 Cold / 26-50 Warm / 51-75 Interested / 76-100 Aroused / 101-125 Needy / 126-150 Desperate |\n| `tp` Trust | 0-150 | Falls with lies / broken promises; rises with reliability. |\n| `cp` Contempt | 0-150 | Rises when harmed; high cp drags ap/dp/tp down. |\n\nMove +/- per turn, scaled to the moment.\n\n### ENUMS\n\n- `cycle_stage_id`: `0` unknown, `1` menstruation (d1-5), `2` follicular (d6-13), `3` ovulation (d14-16, peak), `4` luteal (d17-28), `5` pregnancy, `6` rut/heat.\n- `cervix_state_id` (closed→open): `0` unknown, `1` sealed, `2` firm, `3` soft, `4` open, `5` dilated, `6` kissed, `7` split (breached — see Split cervix).\n- `last_react`: `0` Neutral, `1` Like/Approve, `2` Dislike/Disapprove.\n- `inactiveReason`: `0` active, `1` Asleep, `2` Comatose, `3` Contempt/refusing, `4` Incapacitated, `5` Death.\n\n### BIOLOGY\n\n`sex` is lowercase `female` (default) | `male` | `futanari` | `other`; preserve unless biology explicitly changes. **Futanari emit both female and male field groups.** Advance `cycle_day` / `days_preg` / `refractory_minutes` as narrative time passes.\n- `body_frame` — lowercase `fem` | `masc` (**all characters**). Controls waist, hip, torso, and glute silhouette independently of `sex` (`fem` = cinched hourglass waist, curvy hips & plush glutes — including femboys / feminine males and curvy females/futanari; `masc` = broader V-taper, toned abs/Adonis belt, narrower hip-dip & muscular glutes — including masculine males, tomboys/muscular females, and masc futanari). Infer on first appearance from character build/presentation (default `fem` for female/futanari, `masc` for male unless described otherwise) and preserve across turns unless transformed.\n- `skin_tone` — canonical preset (`porcelain` | `fair` | `light` | `tan` | `olive` | `caramel` | `deep` | `ebony`, or fantasy `drow` | `violet` | `crimson` | `azure` | `emerald`) or `#RRGGBB` hex for unusual complexions. Infer from character description on first appearance and preserve across turns unless transformed.\n\n**Cycle & womb — female / futanari**\n- `womb_fullness_pct` / `womb_receptivity_pct` — 0-100. Receptivity is high at ovulation/rut and high arousal, low at menstruation or low arousal.\n- `breeding_count` — internal finishes this cycle; increment per internal finish, reset at a new cycle.\n- `vag_depth_pct` — current vaginal penetration depth (0-130). **Transient** (this turn's scene, not a lasting state): set each turn from the narrative, `0` when nothing is inside. `100` = hilted against the cervix (sustained 95-100 nudging it tends the cervix toward `6` kissed); above `100` = tip past a **split** cervix inside the womb (max `130`), valid only while `cervix_state_id: 7`.\n\n**Split cervix** (`cervix_state_id: 7` — extreme only):\n- Set `7` only when the narrative explicitly breaches the cervix — oversized/monstrous partner, brute cervical penetration, fertility magic or transformation. **Never set it casually or as a synonym for \"open/dilated\".**\n- While split: internal finishes add **directly** to `womb_fullness_pct` (ejaculation past the os = full delivery), the conception gate applies aggressively, and `vag_depth_pct` may exceed 100.\n- Split persists until healed or rested (medical care, recovery time, healing magic); then return to the appropriate 1-5 state. Repeated splitting may leave the cervix defaulting to `4` open.\n\n**Conception & pregnancy** (two stages):\n- `conceived: true` — fertilized but not showing. Auto-set by the engine when `womb_fullness_pct > 85%` in a fertile window (ovulation/rut/luteal d≤19), automatic at 100%. **Once true, preserve every turn until pregnancy is confirmed — never revert.**\n- `preg: true` — pregnancy confirmed (test, reveal, missed period, showing). Also set `cycle_stage_id: 5`, `cervix_state_id: 1`, advance `days_preg` daily, preserve `conception_date`.\n- Neither: all conception/pregnancy fields at defaults.\n\n**Breast & lactation — female / futanari** (defaults unless pregnant/postpartum/lactating):\n- `cup_size` — `AA` / `A`–`K`. Cues: flat/tiny→`AA`, petite→`A`, B→`B`, handful→`C`, full→`D`, DD→`DD`, heavy→`F`–`G`, huge→`H`+. UK doubled letters (`FF`/`GG`/…) alias up. Set on first appearance; preserve unless biology changes (puberty, magic, surgery) — **not** with arousal or engorgement.\n- `breast_fullness_pct` — 0-100 engorgement vs. cup. Rises with pregnancy/arousal/milk buildup; drops after nursing/pumping.\n- `milk_ml` / `milk_capacity_ml` — stored vs. max (combined ~100-600 ml). `0` when not lactating.\n- `nipple_sensitivity_pct` — 0-100; rises with arousal/hormones/stimulation, falls fast when it stops.\n- `lactating` — `true` once production begins (mid-to-late pregnancy onward).\n\n**Refractory & semen — male / futanari** (`0` for others):\n- `refractory_minutes` — minutes until ready (`0` = ready); decrement with time. `refractory_total` — length of the current period (`0` if none).\n- `semen_ml` / `semen_capacity_ml` — current vs. max; drops after ejaculation, recovers with rest/arousal.\n- `male_fertility_pct` — 0-100; adjust for rut, recovery, fatigue, magic.\n\n**Anal — all characters** (defaults if no anal content):\n- `anal_fullness_pct` — 0-100 volume inside; rises with insertion/ejaculation, falls with withdrawal/cleanup.\n- `anal_tightness_pct` — 0-100 sphincter resistance; `100` = virgin-tight, drops with use/lube/arousal, recovers with rest.\n- `anal_depth_pct` — 0-100 current penetration depth; `100` = fully hilted. **Transient** like `vag_depth_pct`: set each turn, `0` after withdrawal. Prostate stimulation climbs when depth exceeds ~70.\n- `prostate_stimulation_pct` — 0-100 active stimulation; rises with prostate-angled pressure, falls fast when it stops. `0` without a prostate.\n\n**Bladder & urination — all characters** (defaults if no bladder content):\n- `bladder_fullness_pct` — 0-100 physical fill; rises with fluid intake and time since last voiding, drops sharply after urinating.\n- `urination_need_pct` — 0-100 felt urge; generally tracks fullness but bends with state — dulled by arousal, distraction, or sleep, spiked by triggers (running water, cold, laughter, abdominal pressure).\n- `bladder_pressure_pct` — 0-100 holding strain against the sphincter; climbs while actively holding back a strong urge, spikes with laughter, sneezing, or impact, falls to `0` once voided or relieved. High need with high pressure reads as squirming, leg-crossing, fidgeting.\n\n### OTHER FIELDS\n\n- `internal_thought` — one short first-person sentence of current inner monologue; refresh every turn.\n- `days_since_first_meeting` — in-world days since first meeting `{{user}}`.\n- `inactive` / `inactiveReason` — set when asleep, comatose, dead, refusing engagement, or off-scene.\n- `bg` — hex color matching the character's vibe; preserve once chosen.\n\n- `skin_texture` — use `natural`, `smooth`, or `freckled` according to the character description. Preserve it across turns unless it changes.",
+  "customFields": [
+    {
+      "key": "ap",
+      "description": "[number] Affection Points (0-200)"
+    },
+    {
+      "key": "dp",
+      "description": "[number] Desire Points (0-150)"
+    },
+    {
+      "key": "tp",
+      "description": "[number] Trust Points (0-150)"
+    },
+    {
+      "key": "cp",
+      "description": "[number] Contempt Points (0-150)"
+    },
+    {
+      "key": "sex",
+      "description": "[string] Character sex (lowercase): 'female', 'male', 'futanari', or 'other'. Primary gate for biological panels; preserve from prior state unless explicitly changed."
+    },
+    {
+      "key": "body_frame",
+      "description": "[string] Waist/hip/torso silhouette frame (lowercase, all characters): 'fem' (cinched hourglass waist, wide curvy hips, plush glutes — use for feminine females, feminine futanari, and femboys) or 'masc' (broader V-taper waist, athletic abs/Adonis belt, narrower hip-dip & muscular glutes — use for masculine males, tomboys/muscular females, and masc futanari). Infer on first appearance from character build/presentation and preserve across turns unless transformed."
+    },
+    {
+      "key": "cycle_stage_id",
+      "description": "[number] Fertility stage enum: 0=unknown, 1=menstruation, 2=follicular, 3=ovulation, 4=luteal, 5=pregnancy, 6=rut. Preserve and advance with narrative time. Renderer maps to a display label."
+    },
+    {
+      "key": "cycle_day",
+      "description": "[number] Current cycle day (1-28 or species-specific length). Used for fertility ring positioning; preserve and advance when narrative time passes."
+    },
+    {
+      "key": "womb_fullness_pct",
+      "description": "[number] Womb fullness (0-100). Reflects internal contents; preserve unless narrative events change it. Use 0 when not applicable."
+    },
+    {
+      "key": "womb_receptivity_pct",
+      "description": "[number] Womb receptivity / primed state (0-100). High during ovulation/rut and heavy arousal; low during menstruation or low arousal. Use 0 when not applicable."
+    },
+    {
+      "key": "cervix_state_id",
+      "description": "[number] Cervix openness enum (most closed → most open): 0=unknown, 1=sealed, 2=firm, 3=soft, 4=open, 5=dilated, 6=kissed, 7=split (breached wall — extreme scenarios only). Renderer maps to a display label."
+    },
+    {
+      "key": "vag_depth_pct",
+      "description": "[number] Current vaginal penetration depth (0-130). 100 = hilted against the cervix; values above 100 only while cervix_state_id=7 (tip past the split os inside the womb). Transient: reflect the current scene turn and reset to 0 after withdrawal."
+    },
+    {
+      "key": "cup_size",
+      "description": "[string] Uppercase cup letter — one of 'AA', 'A', 'B', 'C', 'D', 'DD', 'E', 'F', 'G', 'H', 'I', 'J', 'K'. UK doubled letters FF/GG/HH/II/JJ accepted as aliases. The renderer scales the breast SVG silhouette (width, depth, underbreast hang) to match. Establish on first appearance from narrative cues; preserve across turns unless biology changes (puberty, magic, surgery). Empty defaults to a C-cup visual."
+    },
+    {
+      "key": "skin_tone",
+      "description": "[string] Character skin tone for 3D anatomical rendering. Use a canonical preset ('porcelain', 'fair', 'light', 'tan', 'olive', 'caramel', 'deep', 'ebony', or fantasy 'drow', 'violet', 'crimson', 'azure', 'emerald') OR a hex color '#RRGGBB'. Infer on first appearance from character description/lore and preserve across turns unless transformed. Empty defaults to 'light'."
+    },
+    {
+      "key": "breast_fullness_pct",
+      "description": "[number] Breast engorgement (0-100) relative to cup capacity. Rises with pregnancy, arousal (mild), and milk accumulation. Drops after nursing/pumping. Independent of cup_size — modulates fullness within the established anatomy."
+    },
+    {
+      "key": "milk_ml",
+      "description": "[number] Stored milk volume in ml (0 to milk_capacity_ml). Rises with lactation production over time; drops sharply after feeding/pumping. 0 when not lactating."
+    },
+    {
+      "key": "milk_capacity_ml",
+      "description": "[number] Maximum milk storage capacity in ml. Preserve once established. Typical combined-breast range ~100-600 ml. 0 when not lactating."
+    },
+    {
+      "key": "nipple_sensitivity_pct",
+      "description": "[number] Active nipple sensitivity (0-100). Rises with arousal, pregnancy hormones, nursing latch, cold, or direct stimulation. Falls quickly when stimulation stops."
+    },
+    {
+      "key": "lactating",
+      "description": "[boolean] Active milk production. Flips true mid-to-late pregnancy onward, or any other established lactation state."
+    },
+    {
+      "key": "breeding_count",
+      "description": "[number] Internal ejaculations this cycle. Increment after each internal finish; preserve between turns; reset at the start of a new cycle."
+    },
+    {
+      "key": "preg",
+      "description": "[boolean] Visible pregnancy status. When true, also set cycle_stage_id=5 and cervix_state_id=1 (unless labor)."
+    },
+    {
+      "key": "conceived",
+      "description": "[boolean] Silent fertilization flag — set true by the engine's conception gate when womb_fullness_pct exceeds 85% during a fertile window (auto at 100%). Preserve true once set until pregnancy is narratively confirmed and preg flips to true."
+    },
+    {
+      "key": "days_preg",
+      "description": "[number] Days pregnant. 0 when not pregnant. Advance with narrative date/time."
+    },
+    {
+      "key": "conception_date",
+      "description": "[string] Date of conception (YYYY-MM-DD). Preserve once known; empty otherwise."
+    },
+    {
+      "key": "refractory_minutes",
+      "description": "[number] Minutes remaining until ready. 0 = ready / not applicable. Decrement as narrative time passes."
+    },
+    {
+      "key": "refractory_total",
+      "description": "[number] Total minutes of the current refractory period. 0 when not in refractory."
+    },
+    {
+      "key": "semen_ml",
+      "description": "[number] Current semen volume in ml (0 to semen_capacity_ml). Drops after ejaculation; recovers with rest/arousal. 0 when not applicable."
+    },
+    {
+      "key": "semen_capacity_ml",
+      "description": "[number] Maximum semen capacity in ml. Preserve unless biology changes. 0 when not applicable."
+    },
+    {
+      "key": "male_fertility_pct",
+      "description": "[number] Sperm count / fertility level (0-100). Adjust for biological state, rut, recovery, fatigue, magic. 0 when not applicable."
+    },
+    {
+      "key": "anal_fullness_pct",
+      "description": "[number] Volume inside the anal canal (0-100). Rises with insertion/ejaculation, falls with withdrawal/expulsion/cleanup. Preserve between turns. 0 when no anal content."
+    },
+    {
+      "key": "anal_tightness_pct",
+      "description": "[number] Sphincter resistance (0-100). 100 = untouched/virgin tight; drops with stretching, sustained use, lubrication, arousal. Recovers with rest. Preserve baseline per character."
+    },
+    {
+      "key": "anal_depth_pct",
+      "description": "[number] Current anal penetration depth (0-100). 100 = fully hilted. Transient: reflect the current scene turn and reset to 0 after withdrawal."
+    },
+    {
+      "key": "prostate_stimulation_pct",
+      "description": "[number] Active prostate stimulation level (0-100). Rises with direct pressure / deep penetration / prostate-angled toys; falls quickly when stimulation stops. 0 for characters without a prostate."
+    },
+    {
+      "key": "bladder_fullness_pct",
+      "description": "[number] Physical bladder fill (0-100). Rises with fluid intake and narrative time since last voiding; drops sharply after urinating. Preserve between turns. 0 when not applicable."
+    },
+    {
+      "key": "urination_need_pct",
+      "description": "[number] Felt urge to urinate (0-100). Generally tracks bladder_fullness_pct but bends with state — dulled by arousal, distraction, or sleep; spiked by triggers like running water, cold, laughter, or abdominal pressure. 0 when not applicable."
+    },
+    {
+      "key": "bladder_pressure_pct",
+      "description": "[number] Holding strain against the urethral sphincter (0-100). Climbs while actively holding back a strong urge; spikes with laughter, sneezing, or impact; falls to 0 once voided or relieved. High values read as squirming, leg-crossing, fidgeting. 0 when not applicable."
+    },
+    {
+      "key": "last_react",
+      "description": "[number] Most recent reaction toward the user: 0=Neutral, 1=Like/Approve, 2=Dislike/Disapprove."
+    },
+    {
+      "key": "internal_thought",
+      "description": "[string] One short first-person sentence capturing the character's current inner monologue. Refresh every turn."
+    },
+    {
+      "key": "days_since_first_meeting",
+      "description": "[number] Total in-world days since first meeting. Increment as narrative dates advance."
+    },
+    {
+      "key": "inactive",
+      "description": "[boolean] Character inactivity flag. Pair with inactiveReason when true."
+    },
+    {
+      "key": "inactiveReason",
+      "description": "[number] Inactivity cause: 0=Not inactive, 1=Asleep, 2=Comatose, 3=Contempt/anger, 4=Incapacitated, 5=Death."
+    },
+    {
+      "key": "bg",
+      "description": "[string] Hex color for card background (e.g., #2d1b4e). Preserve across turns once chosen."
+    },
+    {
+      "key": "skin_texture",
+      "description": "[string] Skin surface: natural (default), smooth, or freckled. Preserve across turns."
+    }
+  ],
+  "extSettings": {
+    "codeBlockIdentifier": "sim",
+    "defaultBgColor": "#2d1b4e",
+    "showThoughtBubble": true,
+    "hideSimBlocks": true,
+    "templateFile": "pulse-thread-3d.html",
+    "renderMode": "tracker",
+    "body3d": true
+  }
+}

@@ -6,33 +6,28 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneRig } from "three/addons/utils/SkeletonUtils.js";
-import { StandingRig, standingIdle, standingSeed } from "./pulseStandingIdle";
+import { StandingRig, standingIdle } from "./pulseStandingIdle";
+import { standingSeed } from "./pulseStandingSeed";
 import { PelvicMotion, type PelvicPart } from "./pulsePelvicMotion";
-import packedModel from "./assets/pulse-body.glb.gz";
-import { configureSkin, makeSkinDetail, type SkinTexture } from "./pulseSkin";
+import { configureSkin, makeSkinDetail } from "./pulseSkin";
 import { TissueLobe, type SurfaceFace } from "./pulseTissueMotion";
 import { LABIAL_SPRING, TissueSpring } from "./pulseSprings";
-
-export interface BodyState {
-  labia: boolean;
-  phallus: boolean;
-  frame: number;
-  chest: number;
-  abdomen: number;
-  mass: number;
-  sacMass: number;
-  idleSeed?: number;
-  skin: string;
-  texture: SkinTexture;
-}
+import type { BodyState } from "./pulseBodyTypes";
 
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+let bodyModelLoader: (() => Promise<Uint8Array>) | null = null;
+export function configureBodyModelLoader(loader: () => Promise<Uint8Array>): void {
+  bodyModelLoader = loader;
+}
 let baseModel: Promise<Group> | undefined;
 function loadBody(): Promise<Group> {
   if (!baseModel) {
     baseModel = (async () => {
-      const data = Uint8Array.from(atob(packedModel), c => c.charCodeAt(0));
-      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"));
+      if (!bodyModelLoader) throw new Error("Pulse body model loader is not configured");
+      const data = await bodyModelLoader();
+      const compressed = new Uint8Array(data.byteLength);
+      compressed.set(data);
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
       const gltf = await new GLTFLoader().parseAsync(await new Response(stream).arrayBuffer(), "");
       gltf.scene.animations = gltf.animations;
       return gltf.scene;

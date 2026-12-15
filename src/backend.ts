@@ -1,5 +1,6 @@
 import { getTemplatePresetById, getTemplatePresets, mergeTemplatePresets, type TemplatePreset } from "./templatePresets";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import { EMBEDDED_DRAG_LOOP_MULAW, EMBEDDED_ONESHOT_MULAW } from "./organAudioSamples";
 import {
   applyFastLaneAnswers,
   buildConceptionQuestions,
@@ -1604,6 +1605,9 @@ async function loadConfig(userId: string): Promise<void> {
     throw new Error(`Unable to load saved settings: ${message}`);
   }
   loadedConfigUserId = userId;
+  // Seed-backed presets (Pulse Thread Tracker / 3D) must be available before
+  // pushMacroValues resolves the active preset's system prompt.
+  await loadSeededTemplatePresets();
   pushMacroValues();
 }
 
@@ -3213,10 +3217,127 @@ async function handleImportPresetFile(payload: Record<string, unknown>, userId: 
   await trackEvent("sst.import.preset", { fileName, templateId: preset.id }, { level: "info" });
 }
 
+// Large browser-side resources (the 3D viewer bundle, the compressed body
+// model, and the organ SFX sample bank) live in extension storage instead of
+// the eagerly evaluated frontend bundle. The frontend requests them on demand;
+// chunks stay well below the WebSocket frame limit (4 MiB).
+const BODY3D_MODULE_STORAGE_PATH = "body3d.js";
+const BODY_MODEL_STORAGE_PATH = "assets/pulse-body.glb.gz";
+
+const BASE64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+function encodeBytesBase64(bytes: Uint8Array): string {
+  const parts: string[] = [];
+  const chunkBytes = 3 * 4096;
+  for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
+    const end = Math.min(bytes.length, offset + chunkBytes);
+    let out = "";
+    let index = offset;
+    for (; index + 2 < end; index += 3) {
+      const value = (bytes[index] << 16) | (bytes[index + 1] << 8) | bytes[index + 2];
+      out += BASE64_ALPHABET[(value >>> 18) & 63]
+        + BASE64_ALPHABET[(value >>> 12) & 63]
+        + BASE64_ALPHABET[(value >>> 6) & 63]
+        + BASE64_ALPHABET[value & 63];
+    }
+    if (index < end) {
+      const b0 = bytes[index];
+      const b1 = index + 1 < end ? bytes[index + 1] : 0;
+      const b2 = index + 2 < end ? bytes[index + 2] : 0;
+      const value = (b0 << 16) | (b1 << 8) | b2;
+      out += BASE64_ALPHABET[(value >>> 18) & 63]
+        + BASE64_ALPHABET[(value >>> 12) & 63]
+        + (index + 1 < end ? BASE64_ALPHABET[(value >>> 6) & 63] : "=")
+        + (index + 2 < end ? BASE64_ALPHABET[value & 63] : "=");
+    }
+    parts.push(out);
+  }
+  return parts.join("");
+}
+
+let body3dModuleSourcePromise: Promise<string> | null = null;
+let bodyModelBase64Promise: Promise<string> | null = null;
+let organAudioSamplesJsonPromise: Promise<string> | null = null;
+
+function loadBody3dModuleSource(): Promise<string> {
+  if (!body3dModuleSourcePromise) {
+    body3dModuleSourcePromise = spindle.storage.read(BODY3D_MODULE_STORAGE_PATH)
+      .catch((error) => { body3dModuleSourcePromise = null; throw error; });
+  }
+  return body3dModuleSourcePromise;
+}
+
+function loadBodyModelBase64(): Promise<string> {
+  if (!bodyModelBase64Promise) {
+    bodyModelBase64Promise = spindle.storage.readBinary(BODY_MODEL_STORAGE_PATH)
+      .then((bytes) => encodeBytesBase64(bytes))
+      .catch((error) => { bodyModelBase64Promise = null; throw error; });
+  }
+  return bodyModelBase64Promise;
+}
+
+function loadOrganAudioSamplesJson(): Promise<string> {
+  if (!organAudioSamplesJsonPromise) {
+    try {
+      organAudioSamplesJsonPromise = Promise.resolve(JSON.stringify({
+        oneShot: EMBEDDED_ONESHOT_MULAW,
+        dragLoop: EMBEDDED_DRAG_LOOP_MULAW,
+      }));
+    } catch (error) {
+      organAudioSamplesJsonPromise = null;
+      return Promise.reject(error);
+    }
+  }
+  return organAudioSamplesJsonPromise;
+}
+
+function sendResourceChunks(
+  userId: string,
+  resource: string,
+  requestId: number,
+  data: string,
+  chunkChars: number,
+): void {
+  const total = Math.max(1, Math.ceil(data.length / chunkChars));
+  for (let index = 0; index < total; index += 1) {
+    spindle.sendToFrontend({
+      type: "resource_chunk",
+      resource,
+      requestId,
+      index,
+      total,
+      data: data.slice(index * chunkChars, (index + 1) * chunkChars),
+    }, userId);
+  }
+}
+
 spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
   if (!payload || typeof payload !== "object") return;
   activeUserId = userId;
   const message = payload as Record<string, unknown>;
+
+  if (message.type === "get_resource") {
+    const resource = typeof message.resource === "string" ? message.resource : "";
+    const requestId = typeof message.requestId === "number" && Number.isFinite(message.requestId)
+      ? Math.trunc(message.requestId)
+      : 0;
+    try {
+      if (resource === "body3d_module") {
+        sendResourceChunks(userId, resource, requestId, await loadBody3dModuleSource(), 256 * 1024);
+      } else if (resource === "body_model") {
+        sendResourceChunks(userId, resource, requestId, await loadBodyModelBase64(), 512 * 1024);
+      } else if (resource === "organ_audio_samples") {
+        sendResourceChunks(userId, resource, requestId, await loadOrganAudioSamplesJson(), 256 * 1024);
+      } else {
+        throw new Error(`Unknown resource: ${resource}`);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      spindle.log.warn(`get_resource(${resource}) failed: ${msg}`);
+      spindle.sendToFrontend({ type: "resource_error", resource, requestId, message: msg }, userId);
+    }
+    return;
+  }
 
   if (message.type === "get_config") {
     try {

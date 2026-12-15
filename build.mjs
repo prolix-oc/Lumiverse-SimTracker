@@ -51,21 +51,14 @@ export const binary = {
   },
 };
 
-// Spindle imports the frontend from a blob URL, so the model must travel in
-// the entry bundle. Keep it compressed until a visible viewer needs it.
-const pulseBodyAsset = {
-  name: "pulse-body-asset",
-  setup(build) {
-    build.onLoad({ filter: /pulse-body\.glb\.gz$/ }, async ({ path }) => ({
-      contents: Buffer.from(await Bun.file(path).arrayBuffer()).toString("base64"),
-      loader: "text",
-    }));
-  },
-};
-
+// The 3D body viewer is a separate self-contained bundle seeded into Spindle
+// storage and imported on demand. The frontend entry bundle carries no
+// Three.js and no base64 model. Keep the deferred bundle minified because it
+// is transferred to the browser over the Spindle message channel.
 const targets = [
-  { entrypoint: "src/backend.ts", target: "bun" },
-  { entrypoint: "src/frontend.ts", target: "browser" },
+  { entrypoint: "src/backend.ts", target: "bun", minify: false },
+  { entrypoint: "src/frontend.ts", target: "browser", minify: false },
+  { entrypoint: "src/body3d.ts", target: "browser", minify: true },
 ];
 
 let failed = false;
@@ -74,7 +67,8 @@ for (const t of targets) {
     entrypoints: [t.entrypoint],
     outdir: "dist",
     target: t.target,
-    plugins: [yamlForSpindle, pulseBodyAsset],
+    minify: t.minify,
+    plugins: [yamlForSpindle],
   });
 
   if (!result.success) {

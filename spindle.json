@@ -25,7 +25,19 @@
       "to": "templates",
       "overwrite": true,
       "required": true
+    },
+    {
+      "from": "src/assets/pulse-body.glb.gz",
+      "to": "assets/pulse-body.glb.gz",
+      "overwrite": true,
+      "required": true
+    },
+    {
+      "from": "dist/body3d.js",
+      "to": "body3d.js",
+      "overwrite": true,
+      "required": true
     }
   ],
-  "minimum_lumiverse_version": "1.2.5"
+  "minimum_lumiverse_version": "1.3.0"
 }

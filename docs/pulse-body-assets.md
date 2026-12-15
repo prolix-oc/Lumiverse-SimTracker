@@ -10,7 +10,7 @@ The skin material takes broad pelvic coloration from the shared body atlas. It p
 
 The standing motions come from the supplied Reallusion ActorCore Blender exports. Archive `391107` contains `idle-378963.fbx` (female, 920 samples) and `402017` contains `relax-378947.fbx` (male, 1,061 samples). The exporter retargets both takes at 60 samples per second using the hm08 joint landmarks and the FBX bind poses. A two-link leg solve preserves the captured foot placements at the tracker’s proportions. The hands and fingers follow the capture, and chest and pelvis acceleration feed the secondary-motion springs.
 
-The Bun build embeds the prepacked model and both clips in the frontend. To regenerate the asset, install the project’s Bun dependencies and run the following with Python 3 and ImageMagick installed.
+The Bun build compiles the 3D viewer into a separate `dist/body3d.js` bundle, and `spindle.json` seeds that bundle plus the gzipped model (`src/assets/pulse-body.glb.gz`) into Spindle storage. The frontend requests the module and model from the backend only when a Pulse Thread 3D body card is rendered, keeping Three.js and the base64 model out of the always-loaded frontend bundle. To regenerate the asset, install the project’s Bun dependencies and run the following with Python 3 and ImageMagick installed.
 
 ```sh
 python3 scripts/pack-pulse-body.py /path/to/makehuman/makehuman/data /path/to/makehuman_system_assets_cc0.zip /path/to/Actorcore-Blender-1209-391107.zip /path/to/Actorcore-Blender-1209-402017.zip

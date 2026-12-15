@@ -2,8 +2,6 @@ import bentoStyleTracker from "../tracker-card-templates/bento-style-tracker.jso
 import datingCardTemplate from "../tracker-card-templates/dating-card-template.json";
 import tacticalHudSidebarTabs from "../tracker-card-templates/tactical-hud-sidebar-tabs.json";
 import rpgSidebarPreset from "../tracker-card-templates/rpg-sidebar-preset.json";
-import pulseThreadTracker from "../tracker-card-templates/pulse-thread-tracker.json";
-import pulseBodyMarkup from "../tracker-card-templates/pulse-thread-3d.html" with { type: "text" };
 import narrativeWeaveSimTracker from "../tracker-card-templates/narrative-weave-simtracker.json";
 
 export type TemplateField = {
@@ -51,26 +49,13 @@ const PRESETS: TemplatePreset[] = [
     ...rpgSidebarPreset,
   },
   {
-    id: "pulse-thread-tracker",
-    ...pulseThreadTracker,
-  },
-  {
-    ...pulseThreadTracker,
-    id: "pulse-thread-3d",
-    templateName: "Pulse Thread 3D",
-    trackerDesc: "A morphable full-body view driven by Pulse Thread fields.",
-    htmlTemplate: pulseBodyMarkup,
-    sysPrompt: pulseThreadTracker.sysPrompt + "\n- `skin_texture` — use `natural`, `smooth`, or `freckled` according to the character description. Preserve it across turns unless it changes.",
-    customFields: [...pulseThreadTracker.customFields, {
-      key: "skin_texture",
-      description: "[string] Skin surface: natural (default), smooth, or freckled. Preserve across turns.",
-    }],
-    extSettings: { ...pulseThreadTracker.extSettings, templateFile: "pulse-thread-3d.html", renderMode: "tracker", body3d: true },
-  },
-  {
     id: "narrative-weave-simtracker",
     ...narrativeWeaveSimTracker,
   },
+  // Pulse Thread Tracker and Pulse Thread 3D are seeded into extension
+  // storage from tracker-card-templates/*.json and delivered by the backend.
+  // Keeping their ~500 KB HTML out of the frontend entry bundle is required:
+  // the extension frontend is evaluated eagerly on Home as well as in chat.
 ];
 
 export function getTemplatePresets(): TemplatePreset[] {

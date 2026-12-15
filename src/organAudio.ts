@@ -16,13 +16,10 @@
  *      plain HTTP LAN, or still `"suspended"` on the initial gesture.
  */
 
-import {
-  EMBEDDED_DRAG_LOOP_MULAW,
-  EMBEDDED_ONESHOT_MULAW,
-  FOLEY_SAMPLE_RATE,
-  SMOOTH_MULAW_ALPHA,
-  SMOOTH_MULAW_SCALE,
-} from "./organAudioSamples";
+// Sample constants mirror organAudioSamples.ts (backend-only data module).
+const FOLEY_SAMPLE_RATE = 48000;
+const SMOOTH_MULAW_ALPHA = 0.72;
+const SMOOTH_MULAW_SCALE = 0.88;
 
 export type OrganSoundKind =
   | "slap-heavy"
@@ -207,6 +204,57 @@ const dragLoopBank = new Map<DragLoopKind, DecodedSampleAsset>();
 const roundRobinCursor = new Map<OrganSoundKind, number>();
 const lastPlayedAt = new Map<OrganSoundKind, number>();
 
+// The sample bank is several hundred KB of base64 mu-law audio. It is seeded
+// into extension storage and requested from the backend only when a Pulse
+// Thread tracker with SFX enabled is on screen, keeping it out of the eagerly
+// evaluated frontend bundle.
+type OrganAudioSampleLoader = () => Promise<unknown>;
+let sampleLoader: OrganAudioSampleLoader | null = null;
+let samplesState: "idle" | "loading" | "loaded" | "failed" = "idle";
+let embeddedOneShotMulaw: Record<string, string[]> = {};
+let embeddedDragLoopMulaw: Record<string, string> = {};
+
+export function setOrganAudioSampleLoader(loader: OrganAudioSampleLoader | null): void {
+  sampleLoader = loader;
+  if (!loader) {
+    samplesState = "idle";
+    embeddedOneShotMulaw = {};
+    embeddedDragLoopMulaw = {};
+    oneShotBank.clear();
+    dragLoopBank.clear();
+  }
+}
+
+export function ensureOrganAudioSamples(): void {
+  if (samplesState !== "idle" || !sampleLoader) return;
+  const loader = sampleLoader;
+  samplesState = "loading";
+  void loader().then((payload) => {
+    if (!payload || typeof payload !== "object") throw new Error("Invalid organ audio sample payload");
+    const record = payload as Record<string, unknown>;
+    const oneShot = record.oneShot && typeof record.oneShot === "object" ? record.oneShot as Record<string, unknown> : {};
+    const dragLoop = record.dragLoop && typeof record.dragLoop === "object" ? record.dragLoop as Record<string, unknown> : {};
+    const nextOneShot: Record<string, string[]> = {};
+    for (const [key, value] of Object.entries(oneShot)) {
+      if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) {
+        nextOneShot[key] = value as string[];
+      }
+    }
+    const nextDragLoop: Record<string, string> = {};
+    for (const [key, value] of Object.entries(dragLoop)) {
+      if (typeof value === "string") nextDragLoop[key] = value;
+    }
+    embeddedOneShotMulaw = nextOneShot;
+    embeddedDragLoopMulaw = nextDragLoop;
+    oneShotBank.clear();
+    dragLoopBank.clear();
+    samplesState = "loaded";
+  }).catch((error) => {
+    samplesState = "failed";
+    console.warn("[SimTracker] Failed to load organ audio samples", error);
+  });
+}
+
 let webAudioCtx: AudioContext | null = null;
 let webAudioMaster: GainNode | null = null;
 let webAudioFailed = false;
@@ -275,13 +323,15 @@ export function syncOrganSfxCheckboxes(scope?: ParentNode | null, fallbackEnable
   });
   if (!desired) {
     stopOrganDragAudio();
+  } else if (toggles.length > 0) {
+    ensureOrganAudioSamples();
   }
 }
 
 function getOneShotVariations(kind: OrganSoundKind): DecodedSampleAsset[] {
   let list = oneShotBank.get(kind);
   if (!list) {
-    const encodedList = EMBEDDED_ONESHOT_MULAW[kind] || [];
+    const encodedList = embeddedOneShotMulaw[kind] || [];
     list = encodedList.map((b64) => ({
       samples: decodeSmoothMuLawFromBase64(b64, false),
       wavBytes: null,
@@ -297,7 +347,7 @@ function getOneShotVariations(kind: OrganSoundKind): DecodedSampleAsset[] {
 function getDragLoopAsset(loopKind: DragLoopKind): DecodedSampleAsset | null {
   let asset = dragLoopBank.get(loopKind);
   if (!asset) {
-    const b64 = EMBEDDED_DRAG_LOOP_MULAW[loopKind];
+    const b64 = embeddedDragLoopMulaw[loopKind];
     if (!b64) return null;
     asset = {
       samples: decodeSmoothMuLawFromBase64(b64, true),
@@ -633,7 +683,10 @@ export function playOrganSound(
   lastPlayedAt.set(kind, now);
 
   const variations = getOneShotVariations(kind);
-  if (variations.length === 0) return false;
+  if (variations.length === 0) {
+    ensureOrganAudioSamples();
+    return false;
+  }
   const cursor = roundRobinCursor.get(kind) ?? 0;
   const variation = variations[cursor % variations.length];
   roundRobinCursor.set(kind, cursor + 1);
@@ -1150,7 +1203,10 @@ export function startOrganDragAudio(el: Element, kind: string, zone: Element | n
 
   const profile = buildDragProfile(el, kind, zone);
   const primaryAsset = getDragLoopAsset(profile.primaryLoop);
-  if (!primaryAsset) return;
+  if (!primaryAsset) {
+    ensureOrganAudioSamples();
+    return;
+  }
   const secondaryAsset = profile.secondaryLoop ? getDragLoopAsset(profile.secondaryLoop) : null;
 
   const root = el.closest?.(".pulse-tabbed-root");

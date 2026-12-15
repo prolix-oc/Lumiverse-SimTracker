@@ -1,6 +1,6 @@
 import { CHEST_SPRING, HIP_SPRING, LABIAL_SPRING, SAC_SWING, SHAFT_SWING, springMassScales, strainStiffness } from "./pulseSprings";
-import { standingSeed } from "./pulseStandingIdle";
-import { bindBodyView, disposeBodyViews, releaseBodyView, type BodyState } from "./pulseBodyView";
+import { standingSeed } from "./pulseStandingSeed";
+import { bindBodyView, configureBody3d, disposeBodyViews, releaseBodyView, resetBody3d, type Body3dModule, type BodyState } from "./pulseBodyRuntime";
 import Handlebars from "handlebars";
 import type { SpindleFrontendContext, SpindleModelComboboxHandle } from "lumiverse-spindle-types";
 import { getTemplatePresets, mergeTemplatePresets, type TemplatePreset } from "./templatePresets";
@@ -17,6 +17,7 @@ import {
   playOrganSound,
   playOrganTouchFoley,
   setGlobalOrganSfxEnabled,
+  setOrganAudioSampleLoader,
   startOrganDragAudio,
   stopOrganDragAudio,
   syncOrganSfxCheckboxes,
@@ -130,6 +131,7 @@ type CompiledTemplateCacheEntry = {
 };
 
 const TEMPLATE_CACHE = new Map<string, CompiledTemplateCacheEntry>();
+let templateStyleInjector: ((css: string) => void) | null = null;
 let helpersRegistered = false;
 let panelRoot: Element | null = null;
 const READY_MIN_VERSION = [1, 0, 6] as const;
@@ -1468,6 +1470,95 @@ function computePulsePhysiology(
 
 const BOUND_PT_INTERACTION_HOSTS = new WeakSet<Element>();
 const BOUND_PT_TAB_BARS = new WeakSet<HTMLElement>();
+// Per-host callback that re-renders a tracker host with a newly selected
+// character page. Only the active .pt-page is materialized in the DOM.
+const PULSE_HOST_RERENDERS = new WeakMap<Element, (activeIndex: number) => void>();
+
+function restoreFormControlState(host: Element): void {
+  const checkboxes = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="checkbox"][checked]'));
+  for (const cb of checkboxes) {
+    if (!cb.checked) cb.checked = true;
+  }
+  const radios = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+  const groups = new Map<string, HTMLInputElement[]>();
+  for (const r of radios) {
+    const name = r.name || "";
+    let list = groups.get(name);
+    if (!list) { list = []; groups.set(name, list); }
+    list.push(r);
+  }
+  for (const group of groups.values()) {
+    if (group.some((r) => r.checked)) continue;
+    const defaultChecked = group.find((r) => r.hasAttribute("checked"));
+    if (defaultChecked) defaultChecked.checked = true;
+  }
+}
+
+type PulseUiSnapshot = {
+  rootOpen?: boolean;
+  motionOn?: boolean;
+  xrayOn?: boolean;
+  sfxOn?: boolean;
+  activeCharIndex?: number;
+};
+
+function snapshotPulseUiState(host: Element): PulseUiSnapshot | null {
+  const root = host.querySelector(".pulse-tabbed-root");
+  if (!root) return null;
+  const rootCb = root.querySelector<HTMLInputElement>(".pt-root-toggle");
+  const motionCb = root.querySelector<HTMLInputElement>(".pt-motion-toggle");
+  const xrayCb = root.querySelector<HTMLInputElement>(".pt-xray-toggle");
+  const sfxCb = root.querySelector<HTMLInputElement>(".pt-sfx-toggle");
+  const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
+  const activeIdx = radios.findIndex((r) => r.checked);
+  return {
+    rootOpen: rootCb ? rootCb.checked : undefined,
+    motionOn: motionCb ? motionCb.checked : undefined,
+    xrayOn: xrayCb ? xrayCb.checked : undefined,
+    sfxOn: sfxCb ? sfxCb.checked : undefined,
+    activeCharIndex: activeIdx >= 0 ? activeIdx : undefined,
+  };
+}
+
+function restorePulseUiState(host: Element, snap: PulseUiSnapshot | null): void {
+  if (!snap) return;
+  const root = host.querySelector(".pulse-tabbed-root");
+  if (!root) return;
+  const applyCb = (sel: string, val: boolean | undefined) => {
+    if (val === undefined) return;
+    const cb = root.querySelector<HTMLInputElement>(sel);
+    if (!cb) return;
+    cb.checked = val;
+    if (val) cb.setAttribute("checked", "");
+    else cb.removeAttribute("checked");
+  };
+  applyCb(".pt-root-toggle", snap.rootOpen);
+  applyCb(".pt-motion-toggle", snap.motionOn);
+  applyCb(".pt-xray-toggle", snap.xrayOn);
+  applyCb(".pt-sfx-toggle", snap.sfxOn);
+  if (snap.activeCharIndex !== undefined) {
+    const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
+    if (radios[snap.activeCharIndex]) {
+      radios.forEach((r, idx) => {
+        r.checked = idx === snap.activeCharIndex;
+      });
+    }
+  }
+}
+
+// Tab switches only need the active page content. Replacing the viewport
+// leaves the root controls, tab bar, radio focus, and collapse state intact.
+function swapPulseViewportMarkup(host: Element, markupHtml: string): boolean {
+  const root = host.querySelector(".pulse-tabbed-root");
+  const currentViewport = root?.querySelector(".pt-viewport");
+  if (!root || !currentViewport) return false;
+  const template = document.createElement("template");
+  template.innerHTML = markupHtml;
+  const nextViewport = template.content.querySelector(".pt-viewport");
+  if (!nextViewport) return false;
+  currentViewport.replaceWith(nextViewport);
+  return true;
+}
 
 // -- Interactive Continuum Soft-Body Viscoelastic Engine --------------
 //
@@ -2260,6 +2351,7 @@ const DIRTY_GLUTES_RIGS = new Set<GlutesElasticRig>();
 let jiggleRafId: number | null = null;
 let jiggleLastTs = 0;
 let pulseVisibilityObserver: IntersectionObserver | null = null;
+const OBSERVED_PULSE_NODES = new Set<Element>();
 
 function observePulseRoots(host: Element | null): void {
   if (!host || typeof document === "undefined") return;
@@ -2278,14 +2370,26 @@ function observePulseRoots(host: Element | null): void {
       { rootMargin: "40px", threshold: 0 },
     );
   }
+  // Re-renders replace the whole pulse root subtree. Unobserve detached nodes
+  // so the observer does not retain the previous 200 KB page DOM.
+  for (const node of OBSERVED_PULSE_NODES) {
+    if (!node.isConnected) {
+      pulseVisibilityObserver?.unobserve(node);
+      OBSERVED_PULSE_NODES.delete(node);
+    }
+  }
+  const observeNode = (node: Element) => {
+    if (!pulseVisibilityObserver || OBSERVED_PULSE_NODES.has(node)) return;
+    OBSERVED_PULSE_NODES.add(node);
+    pulseVisibilityObserver.observe(node);
+  };
   for (const root of roots) {
     if (root.closest("#sst-lumi-body")) {
       root.classList.add("is-older-card");
     }
-    if (!pulseVisibilityObserver) continue;
-    pulseVisibilityObserver.observe(root);
+    observeNode(root);
     for (const stage of Array.from(root.querySelectorAll(".pt-artwork, .pt-fertility-visuals, .pt-root-bar"))) {
-      pulseVisibilityObserver.observe(stage);
+      observeNode(stage);
     }
   }
 }
@@ -2295,6 +2399,7 @@ function disposePulseVisibilityObserver(): void {
     pulseVisibilityObserver.disconnect();
     pulseVisibilityObserver = null;
   }
+  OBSERVED_PULSE_NODES.clear();
 }
 
 function prefersReducedMotion(): boolean {
@@ -3955,7 +4060,19 @@ function bindPulseThreadInteractions(host: Element | null): void {
   host.addEventListener("change", (event) => {
     const input = event.target as HTMLInputElement | null;
     if (!input || !host.contains(input)) return;
-    if (input.classList.contains("pt-tab-radio") && input.checked) {
+    if (input.classList.contains("pt-char-radio") && input.checked) {
+      const root = input.closest(".pulse-tabbed-root");
+      if (!root) return;
+      const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
+      const idx = radios.indexOf(input);
+      if (idx >= 0) {
+        const rerender = PULSE_HOST_RERENDERS.get(host);
+        if (rerender) {
+          rerender(idx);
+          return;
+        }
+      }
+    } else if (input.classList.contains("pt-tab-radio") && input.checked) {
       const root = input.closest(".pulse-tabbed-root");
       if (!root) return;
       const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-tab-radio"));
@@ -5605,6 +5722,11 @@ function registerTemplateHelpers(): void {
   });
   Handlebars.registerHelper("tabZIndex", (i) => 5 - (Number(i) || 0));
   Handlebars.registerHelper("tabOffset", (i) => (Number(i) || 0) * 65);
+  Handlebars.registerHelper("isActiveCharacterPage", (index: unknown, options: { data?: { root?: Record<string, unknown> } }) => {
+    const root = options?.data?.root || {};
+    const active = Number(root.activeCharacterIndex ?? 0) || 0;
+    return Number(index) === active;
+  });
   Handlebars.registerHelper("initials", (name) => (typeof name === "string" && name.length ? name.charAt(0).toUpperCase() : "?"));
   Handlebars.registerHelper("rawFirstLetter", (name) => (typeof name === "string" && name.length ? name.charAt(0) : "?"));
   Handlebars.registerHelper("slugifyUnderscore", (name) => (typeof name === "string" ? name.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s-]+/g, "_") : ""));
@@ -5642,9 +5764,23 @@ function extractCardTemplate(htmlTemplate?: string): string {
   return raw.trim();
 }
 
+function splitTemplateStyles(source: string): { html: string; styles: string[] } {
+  const styles: string[] = [];
+  const html = source.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (_match, css: string) => {
+    styles.push(css);
+    return "";
+  });
+  return { html, styles };
+}
+
 function compileTemplate(preset: TemplatePreset): Handlebars.TemplateDelegate | null {
-  const html = extractCardTemplate(preset.htmlTemplate);
-  if (!html) return null;
+  const rawHtml = extractCardTemplate(preset.htmlTemplate);
+  if (!rawHtml) return null;
+  const { html, styles } = splitTemplateStyles(rawHtml);
+  // Tracker CSS is global regardless of where the <style> tag sits in the
+  // rendered host. Register each unique stylesheet once instead of embedding
+  // a ~115 KB <style> inside every message's tracker DOM.
+  if (styles.length > 0) templateStyleInjector?.(styles.join("\n"));
   const cached = TEMPLATE_CACHE.get(preset.id);
   if (cached?.source === html) return cached.compiled;
   try {
@@ -5688,6 +5824,7 @@ function buildTemplateData(
   preset: TemplatePreset,
   previousData: TrackerData | null,
   messageId: string | null,
+  activeCharacterIndex = 0,
 ): {
   renderMode: "single" | "tabbed" | "tracker";
   input: Record<string, unknown>;
@@ -5699,6 +5836,9 @@ function buildTemplateData(
     ? Math.floor(configuredMaxCharacters)
     : Number.POSITIVE_INFINITY;
   const characters = normalizeCharacters(data).slice(0, maxCharacters);
+  const resolvedActiveCharacterIndex = characters.length > 0
+    ? Math.max(0, Math.min(characters.length - 1, Math.trunc(Number(activeCharacterIndex)) || 0))
+    : 0;
   const currentDate = typeof worldData.current_date === "string" ? worldData.current_date : "Unknown Date";
   const currentTime = typeof worldData.current_time === "string" ? worldData.current_time : "Unknown Time";
   const tabbed = (preset.htmlTemplate || "").includes("sim-tracker-tabs") || preset.id.includes("tabs");
@@ -5808,6 +5948,7 @@ function buildTemplateData(
         worldData,
         currentDate,
         currentTime,
+        activeCharacterIndex: resolvedActiveCharacterIndex,
       },
       fallbackRaw: JSON.stringify(data, null, 2),
     };
@@ -5820,6 +5961,7 @@ function buildTemplateData(
       worldData,
       currentDate,
       currentTime,
+      activeCharacterIndex: resolvedActiveCharacterIndex,
     },
     fallbackRaw: JSON.stringify(data, null, 2),
   };
@@ -5851,6 +5993,21 @@ function renderTracker(
     return;
   }
   injectSanitized(markup.html);
+  PULSE_HOST_RERENDERS.set(body, (activeIndex) => {
+    const nextMarkup = buildTrackerMarkup(data, preset, previousData, messageId, activeIndex);
+    if (!nextMarkup.html) return;
+    if (swapPulseViewportMarkup(body, nextMarkup.html)) {
+      restorePulseUiState(body, { activeCharIndex: activeIndex });
+      bindPulseThreadInteractions(body);
+      return;
+    }
+    const prevUi = snapshotPulseUiState(body);
+    body.innerHTML = "";
+    injectSanitized(nextMarkup.html);
+    restoreFormControlState(body);
+    restorePulseUiState(body, { ...(prevUi || {}), activeCharIndex: activeIndex });
+    bindPulseThreadInteractions(body);
+  });
   bindPulseThreadInteractions(body);
 }
 
@@ -5859,6 +6016,7 @@ function buildTrackerMarkup(
   preset: TemplatePreset,
   previousData: TrackerData | null,
   messageId: string | null,
+  activeCharacterIndex = 0,
 ): { html: string | null; fallbackRaw: string } {
 
   const compiled = compileTemplate(preset);
@@ -5866,7 +6024,7 @@ function buildTrackerMarkup(
     return { html: null, fallbackRaw: rawJson(data) };
   }
 
-  const prep = buildTemplateData(data, preset, previousData, messageId);
+  const prep = buildTemplateData(data, preset, previousData, messageId, activeCharacterIndex);
   try {
     let cardsHtml = "";
     if (prep.renderMode !== "single") {
@@ -5972,6 +6130,68 @@ export function setup(ctx: SpindleFrontendContext) {
   const readyGate = createReadyGate(ctx);
   registerTemplateHelpers();
   ctx.dom.cleanup();
+
+  const registeredTemplateCss = new Set<string>();
+  templateStyleInjector = (css: string) => {
+    if (!css || registeredTemplateCss.has(css)) return;
+    registeredTemplateCss.add(css);
+    ctx.dom.addStyle(css);
+  };
+
+  type PendingResourceRequest = {
+    parts: string[];
+    total: number;
+    received: number;
+    resolve: (value: string) => void;
+    reject: (error: Error) => void;
+    timer: number;
+  };
+  const pendingResourceRequests = new Map<string, PendingResourceRequest>();
+  let nextResourceRequestId = 1;
+
+  const requestResource = (
+    resource: "body3d_module" | "body_model" | "organ_audio_samples",
+    timeoutMs = 45000,
+  ): Promise<string> => new Promise((resolve, reject) => {
+    const requestId = nextResourceRequestId++;
+    const key = `${resource}:${requestId}`;
+    const timer = window.setTimeout(() => {
+      pendingResourceRequests.delete(key);
+      reject(new Error(`Timed out loading ${resource}`));
+    }, timeoutMs);
+    pendingResourceRequests.set(key, { parts: [], total: 0, received: 0, resolve, reject, timer });
+    ctx.sendToBackend({ type: "get_resource", resource, requestId });
+  });
+
+  const decodeBase64Bytes = (base64: string): Uint8Array => {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  };
+
+  configureBody3d({
+    moduleLoader: async () => {
+      const source = await requestResource("body3d_module");
+      const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      try {
+        // Static import cannot work: Spindle imports the manifest frontend as
+        // a blob module, so the deferred 3D bundle has no build-time URL and
+        // is delivered on demand as a storage-backed resource.
+        const mod = (await import(/* @vite-ignore */ url)) as Partial<Body3dModule>;
+        if (typeof mod.bindBodyView !== "function" || typeof mod.configureBodyModelLoader !== "function") {
+          throw new Error("Invalid 3D module");
+        }
+        return mod as Body3dModule;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    },
+    modelLoader: async () => decodeBase64Bytes(await requestResource("body_model")),
+  });
+  setOrganAudioSampleLoader(async () => JSON.parse(await requestResource("organ_audio_samples")));
 
   let config: TrackerConfig = { ...DEFAULT_CONFIG };
   let removeHideStyle: (() => void) | null = null;
@@ -6393,29 +6613,55 @@ export function setup(ctx: SpindleFrontendContext) {
     mode: TrackerMountMode,
     messageId: string | null,
   ) => {
-    const markup = buildTrackerMarkup(data, preset, previousData, messageId);
-    if (!markup.html) return;
-
     const side = mode === "side_left" ? "left" : "right";
+    const installSideRerender = (host: Element, sideValue: "left" | "right") => {
+      PULSE_HOST_RERENDERS.set(host, (activeIndex) => {
+        const nextMarkup = buildTrackerMarkup(data, preset, previousData, messageId, activeIndex);
+        if (!nextMarkup.html) return;
+        if (swapPulseViewportMarkup(host, nextMarkup.html)) {
+          restorePulseUiState(host, { activeCharIndex: activeIndex });
+          bindPulseThreadInteractions(host);
+          return;
+        }
+        const prevUi = snapshotPulseUiState(host);
+        const wrapper = host.querySelector(".sst-side-tracker-root");
+        if (wrapper) {
+          wrapper.innerHTML = nextMarkup.html;
+        } else {
+          host.innerHTML = `<div class="sst-side-tracker-root sst-side-${sideValue}">${nextMarkup.html}</div>`;
+        }
+        restoreFormControlState(host);
+        restorePulseUiState(host, { ...(prevUi || {}), activeCharIndex: activeIndex });
+        bindSidePanelTabs(host);
+        bindPulseThreadInteractions(host);
+      });
+    };
 
     // Use mountApp if app_manipulation permission is granted
     if (hasPermission("app_manipulation")) {
       // Reuse existing mount on the same side — just update content
       if (sideAppMount && sideAppMount.side === side) {
-        const prevUi = snapshotPulseUiState(sideAppMount.mount.root);
-        const wrapper = sideAppMount.mount.root.querySelector(".sst-side-tracker-root");
+        const host = sideAppMount.mount.root;
+        const prevUi = snapshotPulseUiState(host);
+        const markup = buildTrackerMarkup(data, preset, previousData, messageId, prevUi?.activeCharIndex ?? 0);
+        if (!markup.html) return;
+        const wrapper = host.querySelector(".sst-side-tracker-root");
         if (wrapper) {
           wrapper.innerHTML = markup.html;
         } else {
-          sideAppMount.mount.root.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
+          host.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
         }
-        restorePulseUiState(sideAppMount.mount.root, prevUi);
-        bindSidePanelTabs(sideAppMount.mount.root);
-        bindPulseThreadInteractions(sideAppMount.mount.root);
+        restoreFormControlState(host);
+        restorePulseUiState(host, prevUi);
+        bindSidePanelTabs(host);
+        installSideRerender(host, side);
+        bindPulseThreadInteractions(host);
         return;
       }
 
       // Switching sides or first mount — tear down old one, create new
+      const markup = buildTrackerMarkup(data, preset, previousData, messageId);
+      if (!markup.html) return;
       clearSideTrackerRender();
 
       try {
@@ -6427,6 +6673,7 @@ export function setup(ctx: SpindleFrontendContext) {
         mount.root.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
         sideAppMount = { mount, side };
         bindSidePanelTabs(mount.root);
+        installSideRerender(mount.root, side);
         bindPulseThreadInteractions(mount.root);
         return;
       } catch {
@@ -6435,95 +6682,17 @@ export function setup(ctx: SpindleFrontendContext) {
     }
 
     // Fallback: legacy ctx.ui.mount("sidebar")
+    const fallbackMarkup = buildTrackerMarkup(data, preset, previousData, messageId);
+    if (!fallbackMarkup.html) return;
     clearSideTrackerRender();
     const sidebarRoot = ctx.ui.mount("sidebar");
     if (!sidebarRoot) return;
     const sideClass = mode === "side_left" ? "sst-side-left" : "sst-side-right";
-    const wrapped = `<div class="sst-side-tracker-root ${sideClass}">${markup.html}</div>`;
+    const wrapped = `<div class="sst-side-tracker-root ${sideClass}">${fallbackMarkup.html}</div>`;
     sideTrackerMount = ctx.dom.inject(sidebarRoot, wrapped, "beforeend");
     bindSidePanelTabs(sidebarRoot);
+    if (sideTrackerMount) installSideRerender(sideTrackerMount, side);
     bindPulseThreadInteractions(sideTrackerMount);
-  };
-
-  // Pulse Thread (and similar CSS-only tab templates) gate visibility on
-  // `:checked` of radio/checkbox inputs. When React reconciles the bubble
-  // subtree around our injected host (e.g. on scroll-back through TanStack
-  // Virtual's overscan boundary), the browser sometimes drops the live
-  // `.checked` property even though the `checked` HTML attribute stays.
-  // Result: the host is in the DOM but per-character pages are all hidden
-  // until the user clicks a tab (which re-asserts the property). We do the
-  // same thing programmatically — but only when the group has no checked
-  // member, so user tab clicks stay sticky.
-  const restoreFormControlState = (host: Element): void => {
-    const checkboxes = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="checkbox"][checked]'));
-    for (const cb of checkboxes) {
-      if (!cb.checked) cb.checked = true;
-    }
-    const radios = Array.from(host.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
-    const groups = new Map<string, HTMLInputElement[]>();
-    for (const r of radios) {
-      const name = r.name || "";
-      let list = groups.get(name);
-      if (!list) { list = []; groups.set(name, list); }
-      list.push(r);
-    }
-    for (const group of groups.values()) {
-      if (group.some((r) => r.checked)) continue;
-      const defaultChecked = group.find((r) => r.hasAttribute("checked"));
-      if (defaultChecked) defaultChecked.checked = true;
-    }
-  };
-
-  type PulseUiSnapshot = {
-    rootOpen?: boolean;
-    motionOn?: boolean;
-    xrayOn?: boolean;
-    sfxOn?: boolean;
-    activeCharIndex?: number;
-  };
-
-  const snapshotPulseUiState = (host: Element): PulseUiSnapshot | null => {
-    const root = host.querySelector(".pulse-tabbed-root");
-    if (!root) return null;
-    const rootCb = root.querySelector<HTMLInputElement>(".pt-root-toggle");
-    const motionCb = root.querySelector<HTMLInputElement>(".pt-motion-toggle");
-    const xrayCb = root.querySelector<HTMLInputElement>(".pt-xray-toggle");
-    const sfxCb = root.querySelector<HTMLInputElement>(".pt-sfx-toggle");
-    const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
-    const activeIdx = radios.findIndex((r) => r.checked);
-    return {
-      rootOpen: rootCb ? rootCb.checked : undefined,
-      motionOn: motionCb ? motionCb.checked : undefined,
-      xrayOn: xrayCb ? xrayCb.checked : undefined,
-      sfxOn: sfxCb ? sfxCb.checked : undefined,
-      activeCharIndex: activeIdx >= 0 ? activeIdx : undefined,
-    };
-  };
-
-  const restorePulseUiState = (host: Element, snap: PulseUiSnapshot | null): void => {
-    if (!snap) return;
-    const root = host.querySelector(".pulse-tabbed-root");
-    if (!root) return;
-    const applyCb = (sel: string, val: boolean | undefined) => {
-      if (val === undefined) return;
-      const cb = root.querySelector<HTMLInputElement>(sel);
-      if (!cb) return;
-      cb.checked = val;
-      if (val) cb.setAttribute("checked", "");
-      else cb.removeAttribute("checked");
-    };
-    applyCb(".pt-root-toggle", snap.rootOpen);
-    applyCb(".pt-motion-toggle", snap.motionOn);
-    applyCb(".pt-xray-toggle", snap.xrayOn);
-    applyCb(".pt-sfx-toggle", snap.sfxOn);
-    if (snap.activeCharIndex !== undefined) {
-      const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-char-radio"));
-      if (radios[snap.activeCharIndex]) {
-        radios.forEach((r, idx) => {
-          r.checked = idx === snap.activeCharIndex;
-        });
-      }
-    }
   };
 
   const showGeneratingIndicator = (messageId: string) => {
@@ -6583,6 +6752,40 @@ export function setup(ctx: SpindleFrontendContext) {
     return true;
   };
 
+  const replaceMessageTrackerMarkup = (mount: Element, html: string) => {
+    const hostEl = mount.matches(".sst-message-tracker-host")
+      ? mount
+      : mount.querySelector(".sst-message-tracker-host");
+    if (hostEl) hostEl.innerHTML = html;
+    else mount.innerHTML = html;
+  };
+
+  const installMessageRerender = (
+    mount: Element,
+    data: TrackerData,
+    preset: TemplatePreset,
+    previousData: TrackerData | null,
+    messageId: string,
+    mode: TrackerMountMode,
+  ) => {
+    PULSE_HOST_RERENDERS.set(mount, (activeIndex) => {
+      const nextMarkup = buildTrackerMarkup(data, preset, previousData, messageId, activeIndex);
+      if (!nextMarkup.html) return;
+      if (swapPulseViewportMarkup(mount, nextMarkup.html)) {
+        restorePulseUiState(mount, { activeCharIndex: activeIndex });
+        bindPulseThreadInteractions(mount);
+        syncMountedPulseCardPriority();
+        return;
+      }
+      const prevUi = snapshotPulseUiState(mount);
+      replaceMessageTrackerMarkup(mount, nextMarkup.html);
+      restoreFormControlState(mount);
+      restorePulseUiState(mount, { ...(prevUi || {}), activeCharIndex: activeIndex });
+      bindPulseThreadInteractions(mount);
+      syncMountedPulseCardPriority();
+    });
+  };
+
   const renderTrackerIntoMessage = (
     messageId: string,
     data: TrackerData,
@@ -6605,13 +6808,14 @@ export function setup(ctx: SpindleFrontendContext) {
     // Warm path: mount is still in place, only the payload changed. Swap
     // the innerHTML so there's no detach/attach gap in the paint pipeline.
     if (stillMounted && cachedInputs && cachedInputs.preset.id === preset.id && cachedInputs.mode === mode) {
-      const markup = buildTrackerMarkup(data, preset, previousData, messageId);
-      if (!markup.html) return;
       const prevUi = snapshotPulseUiState(existingMount!);
-      existingMount!.innerHTML = markup.html;
+      const markup = buildTrackerMarkup(data, preset, previousData, messageId, prevUi?.activeCharIndex ?? 0);
+      if (!markup.html) return;
+      replaceMessageTrackerMarkup(existingMount!, markup.html);
       trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
       restoreFormControlState(existingMount!);
       restorePulseUiState(existingMount!, prevUi);
+      installMessageRerender(existingMount!, data, preset, previousData, messageId, mode);
       bindPulseThreadInteractions(existingMount!);
       syncMountedPulseCardPriority();
       return;
@@ -6638,6 +6842,7 @@ export function setup(ctx: SpindleFrontendContext) {
     trackerMessageMounts.set(messageId, mount);
     trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
     restoreFormControlState(mount);
+    installMessageRerender(mount, data, preset, previousData, messageId, mode);
     bindPulseThreadInteractions(mount);
     syncMountedPulseCardPriority();
   };
@@ -6791,6 +6996,38 @@ export function setup(ctx: SpindleFrontendContext) {
 
   const backendUnsub = ctx.onBackendMessage((payload: unknown) => {
     const obj = payload as Record<string, unknown>;
+    if (obj?.type === "resource_chunk") {
+      const resource = typeof obj.resource === "string" ? obj.resource : "";
+      const requestId = typeof obj.requestId === "number" ? obj.requestId : -1;
+      const key = `${resource}:${requestId}`;
+      const pending = pendingResourceRequests.get(key);
+      if (!pending) return;
+      const index = typeof obj.index === "number" ? obj.index : -1;
+      const total = typeof obj.total === "number" ? obj.total : 0;
+      const data = typeof obj.data === "string" ? obj.data : "";
+      if (!Number.isInteger(index) || index < 0 || !Number.isInteger(total) || total <= 0 || index >= total) return;
+      if (pending.total === 0) pending.total = total;
+      if (pending.total !== total || pending.parts[index] !== undefined) return;
+      pending.parts[index] = data;
+      pending.received += 1;
+      if (pending.received >= pending.total) {
+        clearTimeout(pending.timer);
+        pendingResourceRequests.delete(key);
+        pending.resolve(pending.parts.join(""));
+      }
+      return;
+    }
+    if (obj?.type === "resource_error") {
+      const resource = typeof obj.resource === "string" ? obj.resource : "";
+      const requestId = typeof obj.requestId === "number" ? obj.requestId : -1;
+      const key = `${resource}:${requestId}`;
+      const pending = pendingResourceRequests.get(key);
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      pendingResourceRequests.delete(key);
+      pending.reject(new Error(typeof obj.message === "string" ? obj.message : `Failed to load ${resource}`));
+      return;
+    }
     if (obj?.type === "tag_interceptor_config") {
       config = {
         ...config,
@@ -7431,6 +7668,11 @@ export function setup(ctx: SpindleFrontendContext) {
     hideAllGeneratingIndicators();
     inlineProcessor.destroy();
     disposeBodyViews();
+    resetBody3d();
+    setOrganAudioSampleLoader(null);
+    templateStyleInjector = null;
+    for (const pending of pendingResourceRequests.values()) clearTimeout(pending.timer);
+    pendingResourceRequests.clear();
     disposePulseVisibilityObserver();
     removePanelStyle();
     ctx.dom.cleanup();

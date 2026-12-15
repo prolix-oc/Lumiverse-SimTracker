@@ -184,7 +184,7 @@ See the guides in `docs/`:
 
 ## Build
 
-This repo ships pre-built `dist/backend.js` and `dist/frontend.js`. To rebuild:
+This repo ships pre-built `dist/backend.js`, `dist/frontend.js`, and the lazily loaded 3D viewer bundle `dist/body3d.js`. To rebuild:
 
 ```bash
 bun install
