@@ -20186,6 +20186,7 @@ function restorePulseUiState(host, snap) {
       });
     }
   }
+  syncPulseArtworkMode(host);
 }
 var PULSE_LAZY_ARTWORK_RE = /<!--\s*PT_LAZY_ARTWORK_START\s*-->([\s\S]*?)<!--\s*PT_LAZY_ARTWORK_END\s*-->/g;
 var PULSE_LAZY_ARTWORKS = new WeakMap;
@@ -20198,6 +20199,140 @@ function extractPulseLazyArtworks(markupHtml) {
     return "";
   });
   return artworks.length > 0 ? { html, pulseArtworks: artworks } : { html: markupHtml };
+}
+function compactPulseTree(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ALL);
+  const remove = [];
+  let node;
+  while (node = walker.nextNode()) {
+    if (node.nodeType === 8) {
+      remove.push(node);
+      continue;
+    }
+    if (node.nodeType !== 3)
+      continue;
+    const text = node.nodeValue || "";
+    if (text.trim())
+      continue;
+    const parent = node.parentElement;
+    if (parent?.closest("pre, textarea, text, tspan, textPath, title, desc"))
+      continue;
+    remove.push(node);
+  }
+  for (const dead of remove)
+    dead.parentNode?.removeChild(dead);
+}
+function compactPulseRoots(host) {
+  const roots = host.matches?.(".pulse-tabbed-root") ? [host] : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
+  for (const root of roots)
+    compactPulseTree(root);
+}
+var PULSE_SVG_URL_REF_RE = /url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/gi;
+function collectPulseSvgRefs(el, refs) {
+  for (const attr of Array.from(el.attributes)) {
+    if (attr.name === "href" || attr.name === "xlink:href") {
+      const value = attr.value.trim();
+      if (value.startsWith("#"))
+        refs.add(value.slice(1));
+      continue;
+    }
+    if (!/url\(/i.test(attr.value))
+      continue;
+    PULSE_SVG_URL_REF_RE.lastIndex = 0;
+    let match;
+    while (match = PULSE_SVG_URL_REF_RE.exec(attr.value))
+      refs.add(match[1]);
+  }
+}
+function pruneUnusedPulseSvgDefs(artwork) {
+  const defsList = Array.from(artwork.querySelectorAll("defs"));
+  if (defsList.length === 0)
+    return;
+  const defById = new Map;
+  for (const defs of defsList) {
+    for (const child of Array.from(defs.children)) {
+      const id = child.getAttribute("id");
+      if (id)
+        defById.set(id, child);
+    }
+  }
+  if (defById.size === 0)
+    return;
+  const keep = new Set;
+  const nodes = artwork.querySelectorAll("*");
+  for (const node of Array.from(nodes)) {
+    if (node.closest("defs"))
+      continue;
+    collectPulseSvgRefs(node, keep);
+  }
+  const queue = Array.from(keep);
+  const inspected = new Set;
+  while (queue.length > 0) {
+    const id = queue.pop();
+    if (inspected.has(id))
+      continue;
+    inspected.add(id);
+    const def = defById.get(id);
+    if (!def)
+      continue;
+    const nestedRefs = new Set;
+    collectPulseSvgRefs(def, nestedRefs);
+    for (const child of Array.from(def.querySelectorAll("*")))
+      collectPulseSvgRefs(child, nestedRefs);
+    for (const ref of nestedRefs) {
+      if (keep.has(ref))
+        continue;
+      keep.add(ref);
+      queue.push(ref);
+    }
+  }
+  for (const [id, def] of defById) {
+    if (!keep.has(id))
+      def.remove();
+  }
+  for (const defs of defsList) {
+    if (defs.childElementCount === 0)
+      defs.remove();
+  }
+}
+function pulseArtworkMode(artwork) {
+  const root = artwork.closest(".pulse-tabbed-root");
+  const toggle = root?.querySelector(".pt-xray-toggle");
+  return toggle?.checked ? "xray" : "flesh";
+}
+function applyPulseArtworkMode(artwork, mode) {
+  const hiddenSelector = mode === "xray" ? ".pt-flesh-only" : ".pt-xray-only, .pt-xray-layer";
+  for (const el of Array.from(artwork.querySelectorAll(hiddenSelector)))
+    el.remove();
+  pruneUnusedPulseSvgDefs(artwork);
+}
+function clearPulseArtworkJiggles(artwork) {
+  for (const state of Array.from(ACTIVE_JIGGLES)) {
+    if (state.artwork !== artwork)
+      continue;
+    if (!state.grabbed)
+      clearJiggleTransform(state);
+    ACTIVE_JIGGLES.delete(state);
+  }
+}
+function remountPulseArtworkForMode(artwork, mode) {
+  const state = PULSE_LAZY_ARTWORKS.get(artwork);
+  if (!state || !state.mounted || state.sanitizedHtml === undefined || state.mode === mode)
+    return;
+  clearPulseArtworkJiggles(artwork);
+  artwork.innerHTML = state.sanitizedHtml;
+  applyPulseArtworkMode(artwork, mode);
+  state.mode = mode;
+}
+function syncPulseArtworkMode(host) {
+  const roots = host.matches?.(".pulse-tabbed-root") ? [host] : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
+  for (const root of roots) {
+    const toggle = root.querySelector(".pt-xray-toggle");
+    const mode = toggle?.checked ? "xray" : "flesh";
+    for (const artwork of Array.from(root.querySelectorAll(".pt-artwork"))) {
+      remountPulseArtworkForMode(artwork, mode);
+    }
+  }
 }
 function isPulseArtworkNearViewport(artwork) {
   if (!artwork.isConnected)
@@ -20252,10 +20387,14 @@ function mountPulseArtwork(artwork) {
     } else {
       artwork.innerHTML = html;
     }
+    compactPulseTree(artwork);
     state.sanitizedHtml = artwork.innerHTML;
     state.html = "";
   }
+  const mode = pulseArtworkMode(artwork);
+  applyPulseArtworkMode(artwork, mode);
   state.mounted = true;
+  state.mode = mode;
   const zone = artwork.closest(".pt-bio-zone");
   if (zone)
     awakenPulseZoneTurnEvent(zone);
@@ -20268,6 +20407,7 @@ function unmountPulseArtwork(artwork) {
   state.mounted = false;
 }
 function resetPulseLazyArtworks(host, artworks) {
+  compactPulseRoots(host);
   if (!artworks || artworks.length === 0)
     return;
   prunePulseArtworkObservations();
@@ -22045,7 +22185,6 @@ function triggerSympatheticJiggle(sourceEl, kind, ivx, ivy, isq) {
       break;
   }
 }
-var AWAKENED_PT_ROOTS = new WeakSet;
 var AWAKENED_PT_EVENT_ZONES = new WeakSet;
 function isPulseMotionLive(root) {
   if (!root || prefersReducedMotion())
@@ -22097,10 +22236,10 @@ function awakenPulseZoneTurnEvent(zone) {
   const artwork = zone.querySelector(".pt-artwork");
   if (!artwork || artwork.childElementCount === 0)
     return;
-  AWAKENED_PT_EVENT_ZONES.add(zone);
   const root = zone.closest(".pulse-tabbed-root");
   if (!isPulseMotionLive(root))
     return;
+  AWAKENED_PT_EVENT_ZONES.add(zone);
   const page = zone.closest(".pt-page");
   if (zone.matches(".pt-zone-womb.evt-thrust-in, .pt-zone-womb.evt-fill-surge, .pt-zone-womb.evt-conceived-now")) {
     impulseJigglePart(zone.querySelector('[data-pt-jiggle="womb"]'), 0, -56, 1.45);
@@ -22134,9 +22273,6 @@ function awakenPulseZoneTurnEvent(zone) {
 function awakenPulseTurnEvents(host) {
   const roots = host.matches?.(".pulse-tabbed-root") ? [host] : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
   for (const root of roots) {
-    if (AWAKENED_PT_ROOTS.has(root))
-      continue;
-    AWAKENED_PT_ROOTS.add(root);
     for (const zone of Array.from(root.querySelectorAll(".pt-bio-zone"))) {
       awakenPulseZoneTurnEvent(zone);
     }
@@ -22443,11 +22579,26 @@ function bindPulseThreadInteractions(host) {
       const root = input.closest(".pulse-tabbed-root");
       if (!root)
         return;
+      syncPulseArtworkMode(root);
       const radios = Array.from(root.querySelectorAll(".pt-tab-radio"));
       const idx = Math.max(0, radios.findIndex((r) => r.checked));
       const pages = Array.from(root.querySelectorAll(".pt-page"));
       if (pages[idx]) {
         awakenPulsePageSettle(pages[idx], 0.72);
+      }
+    } else if (input.classList.contains("pt-motion-toggle")) {
+      const root = input.closest(".pulse-tabbed-root");
+      if (!root)
+        return;
+      if (input.checked) {
+        awakenPulseTurnEvents(root);
+      } else {
+        for (const state of Array.from(ACTIVE_JIGGLES)) {
+          if (state.root !== root || state.grabbed)
+            continue;
+          clearJiggleTransform(state);
+          ACTIVE_JIGGLES.delete(state);
+        }
       }
     }
   });
@@ -22984,6 +23135,8 @@ function bindPulseThreadInteractions(host) {
           xrayCb.setAttribute("checked", "");
         else
           xrayCb.removeAttribute("checked");
+        if (root)
+          syncPulseArtworkMode(root);
       }
       unlockOrganAudio();
       playOrganSound("dial-tick", xrayBtn, { gain: 0.3, rate: xrayCb?.checked ? 1.02 : 0.88 });
@@ -23907,14 +24060,19 @@ function splitTemplateStyles(source) {
   });
   return { html, styles };
 }
+function compactTemplateCss(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "").split(`
+`).map((line) => line.trim()).filter(Boolean).join(`
+`);
+}
 function compileTemplate(preset) {
   const rawHtml = extractCardTemplate(preset.htmlTemplate);
   if (!rawHtml)
     return null;
   const { html, styles } = splitTemplateStyles(rawHtml);
   if (styles.length > 0)
-    templateStyleInjector?.(styles.join(`
-`));
+    templateStyleInjector?.(compactTemplateCss(styles.join(`
+`)));
   const cached = TEMPLATE_CACHE.get(preset.id);
   if (cached?.source === html)
     return cached.compiled;

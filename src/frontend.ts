@@ -1545,13 +1545,16 @@ function restorePulseUiState(host: Element, snap: PulseUiSnapshot | null): void 
       });
     }
   }
+  syncPulseArtworkMode(host);
 }
 
 const PULSE_LAZY_ARTWORK_RE = /<!--\s*PT_LAZY_ARTWORK_START\s*-->([\s\S]*?)<!--\s*PT_LAZY_ARTWORK_END\s*-->/g;
+type PulseArtworkMode = "flesh" | "xray";
 type PulseLazyArtworkState = {
   html: string;
   sanitizedHtml?: string;
   mounted: boolean;
+  mode?: PulseArtworkMode;
 };
 const PULSE_LAZY_ARTWORKS = new WeakMap<Element, PulseLazyArtworkState>();
 const PULSE_LAZY_ARTWORK_OBSERVED = new Set<Element>();
@@ -1568,6 +1571,141 @@ function extractPulseLazyArtworks(markupHtml: string): { html: string; pulseArtw
     return "";
   });
   return artworks.length > 0 ? { html, pulseArtworks: artworks } : { html: markupHtml };
+}
+
+// Formatting whitespace and author comments become real DOM nodes (most of
+// them inside SVG), so strip them once from Pulse Thread markup. Nothing in
+// the tracker relies on whitespace-only inline nodes or comments for layout.
+function compactPulseTree(root: Node): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ALL);
+  const remove: Node[] = [];
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    if (node.nodeType === 8) {
+      remove.push(node);
+      continue;
+    }
+    if (node.nodeType !== 3) continue;
+    const text = node.nodeValue || "";
+    if (text.trim()) continue;
+    const parent = node.parentElement;
+    if (parent?.closest("pre, textarea, text, tspan, textPath, title, desc")) continue;
+    remove.push(node);
+  }
+  for (const dead of remove) dead.parentNode?.removeChild(dead);
+}
+
+function compactPulseRoots(host: Element): void {
+  const roots = host.matches?.(".pulse-tabbed-root")
+    ? [host]
+    : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
+  for (const root of roots) compactPulseTree(root);
+}
+
+const PULSE_SVG_URL_REF_RE = /url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/gi;
+function collectPulseSvgRefs(el: Element, refs: Set<string>): void {
+  for (const attr of Array.from(el.attributes)) {
+    if (attr.name === "href" || attr.name === "xlink:href") {
+      const value = attr.value.trim();
+      if (value.startsWith("#")) refs.add(value.slice(1));
+      continue;
+    }
+    if (!/url\(/i.test(attr.value)) continue;
+    PULSE_SVG_URL_REF_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = PULSE_SVG_URL_REF_RE.exec(attr.value))) refs.add(match[1]);
+  }
+}
+
+// X-Ray and Flesh layers share one defs block per zone. After removing the
+// inactive mode layer, drop every paint/clip/mask definition that the live
+// layer no longer references; switching modes restores the full compact
+// markup and prunes the other mode instead.
+function pruneUnusedPulseSvgDefs(artwork: Element): void {
+  const defsList = Array.from(artwork.querySelectorAll("defs"));
+  if (defsList.length === 0) return;
+  const defById = new Map<string, Element>();
+  for (const defs of defsList) {
+    for (const child of Array.from(defs.children)) {
+      const id = child.getAttribute("id");
+      if (id) defById.set(id, child);
+    }
+  }
+  if (defById.size === 0) return;
+
+  const keep = new Set<string>();
+  const nodes = artwork.querySelectorAll("*");
+  for (const node of Array.from(nodes)) {
+    if (node.closest("defs")) continue;
+    collectPulseSvgRefs(node, keep);
+  }
+
+  const queue = Array.from(keep);
+  const inspected = new Set<string>();
+  while (queue.length > 0) {
+    const id = queue.pop()!;
+    if (inspected.has(id)) continue;
+    inspected.add(id);
+    const def = defById.get(id);
+    if (!def) continue;
+    const nestedRefs = new Set<string>();
+    collectPulseSvgRefs(def, nestedRefs);
+    for (const child of Array.from(def.querySelectorAll("*"))) collectPulseSvgRefs(child, nestedRefs);
+    for (const ref of nestedRefs) {
+      if (keep.has(ref)) continue;
+      keep.add(ref);
+      queue.push(ref);
+    }
+  }
+
+  for (const [id, def] of defById) {
+    if (!keep.has(id)) def.remove();
+  }
+  for (const defs of defsList) {
+    if (defs.childElementCount === 0) defs.remove();
+  }
+}
+
+function pulseArtworkMode(artwork: Element): PulseArtworkMode {
+  const root = artwork.closest(".pulse-tabbed-root");
+  const toggle = root?.querySelector<HTMLInputElement>(".pt-xray-toggle");
+  return toggle?.checked ? "xray" : "flesh";
+}
+
+function applyPulseArtworkMode(artwork: Element, mode: PulseArtworkMode): void {
+  const hiddenSelector = mode === "xray" ? ".pt-flesh-only" : ".pt-xray-only, .pt-xray-layer";
+  for (const el of Array.from(artwork.querySelectorAll(hiddenSelector))) el.remove();
+  pruneUnusedPulseSvgDefs(artwork);
+}
+
+function clearPulseArtworkJiggles(artwork: Element): void {
+  for (const state of Array.from(ACTIVE_JIGGLES)) {
+    if (state.artwork !== artwork) continue;
+    if (!state.grabbed) clearJiggleTransform(state);
+    ACTIVE_JIGGLES.delete(state);
+  }
+}
+
+function remountPulseArtworkForMode(artwork: Element, mode: PulseArtworkMode): void {
+  const state = PULSE_LAZY_ARTWORKS.get(artwork);
+  if (!state || !state.mounted || state.sanitizedHtml === undefined || state.mode === mode) return;
+  clearPulseArtworkJiggles(artwork);
+  artwork.innerHTML = state.sanitizedHtml;
+  applyPulseArtworkMode(artwork, mode);
+  state.mode = mode;
+}
+
+function syncPulseArtworkMode(host: Element): void {
+  const roots = host.matches?.(".pulse-tabbed-root")
+    ? [host]
+    : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
+  for (const root of roots) {
+    const toggle = root.querySelector<HTMLInputElement>(".pt-xray-toggle");
+    const mode: PulseArtworkMode = toggle?.checked ? "xray" : "flesh";
+    for (const artwork of Array.from(root.querySelectorAll(".pt-artwork"))) {
+      remountPulseArtworkForMode(artwork, mode);
+    }
+  }
 }
 
 function isPulseArtworkNearViewport(artwork: Element): boolean {
@@ -1620,10 +1758,14 @@ function mountPulseArtwork(artwork: Element): void {
     } else {
       artwork.innerHTML = html;
     }
+    compactPulseTree(artwork);
     state.sanitizedHtml = artwork.innerHTML;
     state.html = "";
   }
+  const mode = pulseArtworkMode(artwork);
+  applyPulseArtworkMode(artwork, mode);
   state.mounted = true;
+  state.mode = mode;
   const zone = artwork.closest(".pt-bio-zone");
   if (zone) awakenPulseZoneTurnEvent(zone);
 }
@@ -1636,6 +1778,7 @@ function unmountPulseArtwork(artwork: Element): void {
 }
 
 function resetPulseLazyArtworks(host: Element, artworks?: string[]): void {
+  compactPulseRoots(host);
   if (!artworks || artworks.length === 0) return;
   prunePulseArtworkObservations();
   const nodes = Array.from(host.querySelectorAll<HTMLElement>(".pt-artwork"));
@@ -3798,7 +3941,6 @@ function triggerSympatheticJiggle(
       break;
   }
 }
-const AWAKENED_PT_ROOTS = new WeakSet<Element>();
 const AWAKENED_PT_EVENT_ZONES = new WeakSet<Element>();
 
 function isPulseMotionLive(root: Element | null): boolean {
@@ -3846,9 +3988,9 @@ function awakenPulseZoneTurnEvent(zone: Element): void {
   if (AWAKENED_PT_EVENT_ZONES.has(zone)) return;
   const artwork = zone.querySelector(".pt-artwork");
   if (!artwork || artwork.childElementCount === 0) return;
-  AWAKENED_PT_EVENT_ZONES.add(zone);
   const root = zone.closest(".pulse-tabbed-root");
   if (!isPulseMotionLive(root)) return;
+  AWAKENED_PT_EVENT_ZONES.add(zone);
   const page = zone.closest(".pt-page");
 
   // Trigger real viscoelastic soft-body jiggle when physiological turn-delta events arrive!
@@ -3887,8 +4029,6 @@ function awakenPulseTurnEvents(host: Element): void {
     ? [host]
     : Array.from(host.querySelectorAll(".pulse-tabbed-root"));
   for (const root of roots) {
-    if (AWAKENED_PT_ROOTS.has(root)) continue;
-    AWAKENED_PT_ROOTS.add(root);
     for (const zone of Array.from(root.querySelectorAll(".pt-bio-zone"))) {
       awakenPulseZoneTurnEvent(zone);
     }
@@ -4211,11 +4351,24 @@ function bindPulseThreadInteractions(host: Element | null): void {
     } else if (input.classList.contains("pt-xray-toggle")) {
       const root = input.closest(".pulse-tabbed-root");
       if (!root) return;
+      syncPulseArtworkMode(root);
       const radios = Array.from(root.querySelectorAll<HTMLInputElement>(".pt-tab-radio"));
       const idx = Math.max(0, radios.findIndex((r) => r.checked));
       const pages = Array.from(root.querySelectorAll(".pt-page"));
       if (pages[idx]) {
         awakenPulsePageSettle(pages[idx], 0.72);
+      }
+    } else if (input.classList.contains("pt-motion-toggle")) {
+      const root = input.closest(".pulse-tabbed-root");
+      if (!root) return;
+      if (input.checked) {
+        awakenPulseTurnEvents(root);
+      } else {
+        for (const state of Array.from(ACTIVE_JIGGLES)) {
+          if (state.root !== root || state.grabbed) continue;
+          clearJiggleTransform(state);
+          ACTIVE_JIGGLES.delete(state);
+        }
       }
     }
   });
@@ -4868,6 +5021,7 @@ function bindPulseThreadInteractions(host: Element | null): void {
         xrayCb.checked = !xrayCb.checked;
         if (xrayCb.checked) xrayCb.setAttribute("checked", "");
         else xrayCb.removeAttribute("checked");
+        if (root) syncPulseArtworkMode(root);
       }
       unlockOrganAudio();
       playOrganSound("dial-tick", xrayBtn, { gain: 0.30, rate: xrayCb?.checked ? 1.02 : 0.88 });
@@ -5900,6 +6054,17 @@ function splitTemplateStyles(source: string): { html: string; styles: string[] }
   return { html, styles };
 }
 
+function compactTemplateCss(css: string): string {
+  // Strip comments and indentation only; selectors and declarations stay
+  // verbatim so this cannot alter strings, calc() spacing, or at-rules.
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
 function compileTemplate(preset: TemplatePreset): Handlebars.TemplateDelegate | null {
   const rawHtml = extractCardTemplate(preset.htmlTemplate);
   if (!rawHtml) return null;
@@ -5907,7 +6072,7 @@ function compileTemplate(preset: TemplatePreset): Handlebars.TemplateDelegate | 
   // Tracker CSS is global regardless of where the <style> tag sits in the
   // rendered host. Register each unique stylesheet once instead of embedding
   // a ~115 KB <style> inside every message's tracker DOM.
-  if (styles.length > 0) templateStyleInjector?.(styles.join("\n"));
+  if (styles.length > 0) templateStyleInjector?.(compactTemplateCss(styles.join("\n")));
   const cached = TEMPLATE_CACHE.get(preset.id);
   if (cached?.source === html) return cached.compiled;
   try {
